@@ -1573,6 +1573,15 @@ would close loops wrongly. What would answer the question is ground that is not 
 camera looking down (item 51), or a world whose ground carries an orthophoto. Stage 4's absolute correction stays the
 way to 2 m at a goal never seen before (the register).
 
+**How a goal over the open sky without the signal is judged (2026-11-28, the owner's word; R2, K95).** The stereo
+estimate's published sigma was its filter's covariance, 0.03 percent of the path, while the estimate stood 0.34
+percent of the path from the truth at the median: it now carries half a percent of the path flown with no absolute
+position, and a flight that reads no fix at all has every goal judged within two sigma plus the capture radius, as a
+flight whose signal a fault takes already was. Three loops flown on it (r4349 to r4351, 1.6 km each, 1.52 to
+1.62 m/s): the goals 1.05 to 9.90 m from the truth against 7.3 m allowed at the first, 12.9 at the second and 18.1
+to 18.4 at the third, no check failed; the acceptance after them 1.375 and 2.342 m/s (r4353 to r4362), no contact.
+The vehicle is no nearer its goals for it; it no longer says it is.
+
 **Stages 0 to 2 done (2026-11-01, the commits 8c3c4974 to 2d6a5f1c):** the
 open-sky world `open_sky_baylands` (the autopilot's baylands park as a
 fixture of the environment pipeline, its truth grid at 0.5 m, the
@@ -1841,7 +1850,8 @@ flight under the host's load, the register's row). B and back was not flown (the
 surveys were flown: 33 closures and none wrong, home 0.25 to 0.81 m from the truth, 8, 9 and 13 displaced sheets
 (r4299 to r4301), the acceptance after them 1.374 and 2.380 m/s (r4302 to r4311). What remains open for the stereo
 set is in the register: the memory is left as laid, so the first pass's sheets stay; the open sky's ground is not
-recognised. A survey's replay repeats its flight since the same day (K62: the image source holds its frames until
+recognised (since 2026-11-28 a goal there without the satellite signal is judged by the estimate's published
+drift, R2 and K95, and a camera looking down was probed and not built: item 39). A survey's replay repeats its flight since the same day (K62: the image source holds its frames until
 the recorder listens, the camera's gain is recorded; r4317 and r4319 replay to 0.000 m at the 95th percentile). Replayed
 with the closures off those two surveys stand 0.94 and 0.95 m from the truth at the 95th percentile and 0.15 and
 0.32 m at the return, against 0.79 and 0.32 m, and 0.03 m, as flown (23 and 102 closures, none wrong; 5 and 14

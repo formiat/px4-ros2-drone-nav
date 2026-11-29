@@ -727,6 +727,16 @@ the flight's memory cell for cell):
 
 Every sheet left stands 0.56 m off the truth: the estimate's on its first pass.
 
+Over the open sky without the satellite signal nothing brings the estimate
+back, and what it publishes of its own error was wrong by an order: the
+filter's sigma 0.44 m after 1.6 km with the estimate 3 to 11 m from the truth.
+Since 2026-11-28 the published horizontal sigma carries the drift (K95: half a
+percent of the path flown with no absolute position; `tools/drift_share.py`
+reads the share on any flights), and such a flight's goals are judged within
+two sigma plus the capture radius (R2). Over ten loops of 1.6 km the error is
+0.43 percent of the path at the median, 0.88 at the 95th percentile and 1.16
+at the most.
+
 Flown on the rule (897b2169, 2026-11-28), three Urban surveys and the
 acceptance after them (r4338 to r4347: 1.403 and 2.295 m/s, no check failed,
 no contact; `tools/survey_map_check.py`, `tools/survey_sheets.py`,
