@@ -36,8 +36,10 @@ bool PlannerLattice3D::edgeRefinementBudgetRemaining() const noexcept {
 
 std::optional<Point3>
 PlannerLattice3D::refineBlockedEdge(const PersistentPlannerNode3D first,
-                                    const PersistentPlannerNode3D second) {
-  if (config_->edge_refinement_offsets == 0U || !edgeRefinementBudgetRemaining()) {
+                                    const PersistentPlannerNode3D second,
+                                    bool& left_to_budget) {
+  left_to_budget = false;
+  if (config_->edge_refinement_offsets == 0U) {
     return std::nullopt;
   }
   const Point3 first_point = pointFor(first);
@@ -67,6 +69,7 @@ PlannerLattice3D::refineBlockedEdge(const PersistentPlannerNode3D first,
   const auto offsets = static_cast<int>(config_->edge_refinement_offsets);
   const double step_m =
       config_->minimum_horizontal_step_m / static_cast<double>(offsets + 1);
+  bool fan_started{false};
   // Nearest first: the shortest detour that clears the body wins.
   for (int magnitude = 1; magnitude <= offsets; ++magnitude) {
     const double distance_m = static_cast<double>(magnitude) * step_m;
@@ -75,12 +78,21 @@ PlannerLattice3D::refineBlockedEdge(const PersistentPlannerNode3D first,
         const Point3 waypoint{middle.x + sign * distance_m * axis.x,
                               middle.y + sign * distance_m * axis.y,
                               middle.z + sign * distance_m * axis.z};
-        if (!pointInsideFlightEnvelope(waypoint)) {
+        // A waypoint the body cannot occupy ends both legs: one point's
+        // validation answers for it, and no probe of the budget is spent. A
+        // wall between two nodes that stand is refused whole this way.
+        if (!pointInsideFlightEnvelope(waypoint) ||
+            !rawSegmentValid(waypoint, waypoint)) {
           continue;
         }
-        if (!edgeRefinementBudgetRemaining()) {
+        // The budget is asked once, before the fan's first probe: a fan cut
+        // halfway would start over when it is tried again, and under a budget
+        // smaller than a fan would never end.
+        if (!fan_started && !edgeRefinementBudgetRemaining()) {
+          left_to_budget = true;
           return std::nullopt;
         }
+        fan_started = true;
         ++edge_refinement_probes_;
         if (routePiecesValid(first_point, waypoint) &&
             routePiecesValid(waypoint, second_point)) {
@@ -296,34 +308,52 @@ double PlannerLattice3D::rawEdgeCost(const PersistentPlannerNode3D first,
       }
       if (state == kLevelZeroEdgeUnknown) {
         ++raw_edge_validation_checks_;
+        bool left_to_budget{false};
         // Priced as the path is accepted: an edge clear only when swept
         // whole is refused by the acceptance, and a search pricing it clear
         // finds it again after every refusal (r693 searched 90 s within
         // 0.4 m of the goal, refusing one such edge after another).
-        if (routePiecesValid(pointFor(first), pointFor(second))) {
-          state = kLevelZeroEdgeClear;
-          setLevelZeroState(slot, state);
-        } else if (const std::optional<Point3> waypoint =
-                       refineBlockedEdge(edge.first, edge.second);
-                   waypoint.has_value()) {
-          rememberRefinedWaypoint(edge, *waypoint);
-          state = kLevelZeroEdgeRefined;
-          setLevelZeroState(slot, state);
-        } else {
-          // The straight sweep answered: this edge is blocked. Refinement is an
-          // opportunistic upgrade on top of that answer, so an edge the probe
-          // budget could not reach is cached blocked exactly as it was before
-          // refinement existed. Leaving it unknown instead would re-run the
-          // straight sweep on every later query in the same update, and a
-          // search that revalidates the same edges cannot converge inside its
-          // budget.
-          if (!edgeRefinementBudgetRemaining()) {
-            ++edges_left_to_refinement_budget_;
-          }
+        if (!nodeStands(first) || !nodeStands(second)) {
+          // An end the body cannot occupy anywhere in its cell: the sweep to
+          // it fails at the end, and so does every detour's second leg. Asked
+          // of the sweeps, such an edge cost one sweep and a whole fan of the
+          // update's detour probes, and the edges into walls took the budget
+          // from the doorways (r2918: the budget spent in 594 updates of 611,
+          // 372749 blocked edges left without one probe).
           state = kLevelZeroEdgeBlocked;
           setLevelZeroState(slot, state);
+        } else if (routePiecesValid(pointFor(first), pointFor(second))) {
+          state = kLevelZeroEdgeClear;
+          setLevelZeroState(slot, state);
+        } else {
+          if (const std::optional<Point3> waypoint =
+                  refineBlockedEdge(edge.first, edge.second, left_to_budget);
+              waypoint.has_value()) {
+            rememberRefinedWaypoint(edge, *waypoint);
+            state = kLevelZeroEdgeRefined;
+          } else {
+            // The straight sweep answered: this edge is blocked, and it is
+            // cached so whether or not its detours were tried. Left unknown,
+            // an edge the probe budget did not reach would have its straight
+            // sweep run again on every later query in the same update, and a
+            // search that revalidates the same edges cannot converge inside
+            // its budget. What the budget did not try is kept beside the
+            // state: cached as refused, a doorway the budget reached too late
+            // stayed shut until an obstacle left the map (naipi11's finding).
+            if (left_to_budget) {
+              ++edges_left_to_refinement_budget_;
+            }
+            state = kLevelZeroEdgeBlocked;
+          }
+          setLevelZeroState(slot, state);
         }
+        setRefinementLeft(slot, left_to_budget);
       }
+    }
+    if (state == kLevelZeroEdgeBlocked && edgeRefinementBudgetRemaining() &&
+        refinementLeft(slot)) {
+      // Asked again with a budget in hand: the detours it was owed.
+      state = finishLeftRefinement(edge, slot);
     }
     if (state == kLevelZeroEdgeClear) {
       // The table holds the canonical geometry; an end placed off its
@@ -546,12 +576,102 @@ PlannerLattice3D::forgetRefinedEdgesTouching(const LatticeChangesByChunk3D& chan
   return forgotten;
 }
 
+bool PlannerLattice3D::refinementLeft(const LevelZeroSlot slot) const noexcept {
+  return !refinement_left_.empty() &&
+         ((refinement_left_[slot.node] >> slot.direction) & 1U) != 0U;
+}
+
+void PlannerLattice3D::setRefinementLeft(const LevelZeroSlot slot, const bool left) {
+  if (refinement_left_.empty()) {
+    if (!left) {
+      return;
+    }
+    refinement_left_.assign(nodeCount(), 0U);
+  }
+  std::uint16_t& word = refinement_left_[slot.node];
+  const auto bit = static_cast<std::uint16_t>(1U << slot.direction);
+  if (((word & bit) != 0U) == left) {
+    return;
+  }
+  word = static_cast<std::uint16_t>(word ^ bit);
+  if (left) {
+    ++refinement_left_count_;
+  } else {
+    --refinement_left_count_;
+  }
+}
+
+unsigned PlannerLattice3D::finishLeftRefinement(const PersistentPlannerEdge3D& edge,
+                                                const LevelZeroSlot slot) {
+  bool left_to_budget{false};
+  const std::optional<Point3> waypoint =
+      refineBlockedEdge(edge.first, edge.second, left_to_budget);
+  setRefinementLeft(slot, left_to_budget);
+  if (!waypoint.has_value()) {
+    return kLevelZeroEdgeBlocked;
+  }
+  rememberRefinedWaypoint(edge, *waypoint);
+  setLevelZeroState(slot, kLevelZeroEdgeRefined);
+  late_refined_edges_.push_back(edge);
+  return kLevelZeroEdgeRefined;
+}
+
+void PlannerLattice3D::retryRefinementsLeftToBudget(
+    const std::chrono::steady_clock::time_point deadline) {
+  const std::size_t nodes = refinement_left_.size();
+  for (std::size_t scanned = 0U; scanned < nodes && refinement_left_count_ != 0U &&
+                                 edgeRefinementBudgetRemaining();
+       ++scanned) {
+    const std::size_t index = refinement_left_cursor_;
+    if (refinement_left_[index] == 0U) {
+      refinement_left_cursor_ = (index + 1U) % nodes;
+      continue;
+    }
+    if (std::chrono::steady_clock::now() >= deadline) {
+      return;
+    }
+    refinement_left_cursor_ = (index + 1U) % nodes;
+    const PersistentPlannerNode3D first = nodeAt(index);
+    for (std::size_t direction = 0U; direction < kLevelZeroDirections; ++direction) {
+      const LevelZeroSlot slot{.node = index, .direction = direction};
+      if (!refinementLeft(slot)) {
+        continue;
+      }
+      const LevelZeroOffset3D offset = kLevelZeroOffsets.at(direction);
+      const PersistentPlannerNode3D second{first.x + offset.x, first.y + offset.y,
+                                           first.z + offset.z};
+      // A state overwritten since belongs to whatever derived it.
+      if (!nodeInside(second) || levelZeroState(slot) != kLevelZeroEdgeBlocked) {
+        setRefinementLeft(slot, false);
+        continue;
+      }
+      if (!edgeRefinementBudgetRemaining()) {
+        return;
+      }
+      placeNode(first);
+      placeNode(second);
+      static_cast<void>(finishLeftRefinement(canonicalEdge(first, second), slot));
+    }
+  }
+}
+
+std::vector<PersistentPlannerEdge3D> PlannerLattice3D::takeLateRefinedEdges() {
+  std::vector<PersistentPlannerEdge3D> taken;
+  taken.swap(late_refined_edges_);
+  return taken;
+}
+
+std::size_t PlannerLattice3D::refinementsLeftToBudget() const noexcept {
+  return refinement_left_count_;
+}
+
 void PlannerLattice3D::reset() noexcept {
   raw_bounds_ = {};
   width_ = 0;
   height_ = 0;
   depth_ = 0;
   level_zero_edge_states_.clear();
+  refinement_left_.clear();
   refined_edge_waypoints_.clear();
   refined_edges_by_chunk_.clear();
   chunk_change_epoch_.clear();
@@ -564,6 +684,9 @@ void PlannerLattice3D::reset() noexcept {
 
 void PlannerLattice3D::resetEdgeEvidence() noexcept {
   std::ranges::fill(level_zero_edge_states_, 0U);
+  std::ranges::fill(refinement_left_, std::uint16_t{0U});
+  refinement_left_count_ = 0U;
+  late_refined_edges_.clear();
   refined_edge_waypoints_.clear();
   refined_edges_by_chunk_.clear();
   sweep_rejected_edges_.clear();

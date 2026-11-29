@@ -261,6 +261,10 @@ public:
   void placeNode(PersistentPlannerNode3D node) const;
   // Whether the node was placed off its canonical point.
   [[nodiscard]] bool nodeDisplaced(PersistentPlannerNode3D node) const noexcept;
+  // Whether the body can occupy the node where it was placed. False only for
+  // a placed node that found no position in its cell; such a node ends no
+  // edge, straight or through a waypoint.
+  [[nodiscard]] bool nodeStands(PersistentPlannerNode3D node) const noexcept;
   // The furthest a placed node can stand from its canonical point, so every
   // reach measured on canonical geometry can allow for it.
   [[nodiscard]] double maximumNodePlacementOffsetM() const noexcept;
@@ -395,8 +399,12 @@ public:
   // still admit no straight node-to-node segment. Both legs are validated by
   // the ordinary raw rule, so this widens what the search can express, not
   // what the body may touch.
+  // `left_to_budget` reports a fan the update's probe budget had ended before:
+  // none of the waypoints the body can occupy was tried, and such an edge is
+  // not known to be without a detour. A fan that starts is finished.
   [[nodiscard]] std::optional<Point3> refineBlockedEdge(PersistentPlannerNode3D first,
-                                                        PersistentPlannerNode3D second);
+                                                        PersistentPlannerNode3D second,
+                                                        bool& left_to_budget);
   // The waypoint of a refined edge, for path extraction. Empty unless the
   // edge's cached state still says refined.
   [[nodiscard]] std::optional<Point3>
@@ -404,6 +412,18 @@ public:
   // Resets the per-update refinement probe budget.
   void beginEdgeRefinementBudget() noexcept;
   [[nodiscard]] bool edgeRefinementBudgetRemaining() const noexcept;
+  // Spends what the update left of its probe budget on the blocked edges an
+  // earlier budget ended before their detours were tried, in the order of the
+  // lattice and from where the last call stopped. Such an edge asked again by
+  // a search gets its detours there, if the budget lasts; this pass is for
+  // the ones no search asks again, which on a world that stands still is all
+  // of them.
+  void retryRefinementsLeftToBudget(std::chrono::steady_clock::time_point deadline);
+  // The edges a later budget found a detour for since the last call. The
+  // searches priced them blocked and have to be told.
+  [[nodiscard]] std::vector<PersistentPlannerEdge3D> takeLateRefinedEdges();
+  // Blocked edges whose detours are still untried.
+  [[nodiscard]] std::size_t refinementsLeftToBudget() const noexcept;
   // Forgets refined edges that an occupied cell that appeared can move: the
   // cell has to touch one of the edge's two legs through its waypoint, which
   // is the geometry the vehicle flies and lies off the straight segment the
@@ -665,6 +685,20 @@ private:
   // whole compute budget and the search stops converging.
   std::size_t edge_refinement_probes_{0U};
   std::size_t edges_left_to_refinement_budget_{0U};
+  // A bit an edge, by node and direction like the states: the edge is cached
+  // blocked on its straight sweep alone, the budget having ended before its
+  // detours were tried. Read only while the state says blocked; a bit an
+  // overwritten state left behind is dropped where it is next met. Allocated
+  // with the first such edge.
+  std::vector<std::uint16_t> refinement_left_;
+  std::size_t refinement_left_count_{0U};
+  std::size_t refinement_left_cursor_{0U};
+  std::vector<PersistentPlannerEdge3D> late_refined_edges_;
+  [[nodiscard]] bool refinementLeft(LevelZeroSlot slot) const noexcept;
+  void setRefinementLeft(LevelZeroSlot slot, bool left);
+  // The detours of a blocked edge the budget had left; returns its state.
+  [[nodiscard]] unsigned finishLeftRefinement(const PersistentPlannerEdge3D& edge,
+                                              LevelZeroSlot slot);
 
   struct CachedNodeClearance {
     double clearance_m{0.0};
@@ -684,12 +718,14 @@ private:
           changed_chunks) const;
 
   // Placement of every node, dense over the lattice: the offset from the
-  // canonical position, and whether it has been derived on this world.
+  // canonical position, whether it has been derived on this world, and
+  // whether the body can occupy the position it derived.
   struct NodePlacement {
     float x{0.0F};
     float y{0.0F};
     float z{0.0F};
     bool placed{false};
+    bool stands{true};
   };
 
   mutable std::vector<NodePlacement> node_placements_;
@@ -825,6 +861,11 @@ public:
   // the last call: a label priced through such an edge is stale, and the
   // change scheduling never sees a rejection the sweep made on a candidate.
   void scheduleSweepRejectedEdges();
+  // Queues both ends of an edge that opened without the world changing (a
+  // detour found late). The end beyond a blocked edge usually holds no
+  // record, being what the search could not reach, and it is the one whose
+  // label the edge can lower.
+  void scheduleOpenedEdge(const PersistentPlannerEdge3D& edge);
   void scheduleMovedClearances();
   [[nodiscard]] bool shortestPathComplete();
   [[nodiscard]] bool computeShortestPath(std::chrono::steady_clock::time_point deadline,

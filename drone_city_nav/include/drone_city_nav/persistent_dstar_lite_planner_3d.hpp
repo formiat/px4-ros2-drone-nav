@@ -301,6 +301,11 @@ struct PlannerTelemetry3D {
   // blocked edges the budget ended before their fan was finished.
   std::size_t edge_refinement_probes{0U};
   std::size_t edges_left_to_refinement_budget{0U};
+  // Blocked edges whose detours are still untried when the update ends, and
+  // the edges a detour opened in this update after an earlier budget had
+  // left them.
+  std::size_t refinements_left_to_budget{0U};
+  std::size_t edges_refined_late{0U};
   std::size_t adaptive_edge_queries{0U};
   std::size_t adaptive_edges_in_extracted_path{0U};
   std::size_t maximum_queried_lattice_level{0U};

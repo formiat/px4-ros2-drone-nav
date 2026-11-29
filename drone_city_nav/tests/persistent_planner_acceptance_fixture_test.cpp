@@ -202,7 +202,11 @@ void expectRequiredMotion(const PersistentPlannerAcceptanceMission& mission,
           plan.points | std::views::transform([&](const Point3& point) {
             return distance3D(point, mission.goal);
           }));
-      EXPECT_GT(maximum_distance_m, initial_distance_m + 0.5);
+      // The wall's end is the measure: the tightest turn the body can make
+      // round it lies 0.4 m further from the goal than the start does, and
+      // a route may be that tight (it was not while the detours' probes went
+      // to the edges into the wall).
+      EXPECT_GT(maximum_distance_m, initial_distance_m + 0.3);
       return;
     }
     case RequiredRouteMotion::kBeyondLocalDistanceCache: {

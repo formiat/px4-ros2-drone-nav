@@ -564,7 +564,8 @@ PersistentDStarLitePlanner3DImpl::plan(const PersistentPlannerRequest3D& request
       !departure_from_escape && feasibility_search_.closedComponentMarked() &&
       departure.anchor.has_value() &&
       feasibility_search_.inClosedComponent(*departure.anchor) &&
-      world_update.changed_cells.empty();
+      world_update.changed_cells.empty() && !late_refinement_opened_;
+  late_refinement_opened_ = false;
   telemetry.feasibility_anchor_in_closed_component = anchor_in_closed_component;
   // A closest-approach incumbent is not a route to the goal: the searches run
   // on as though the vehicle held none, and the moment one of them reaches
@@ -896,6 +897,7 @@ PersistentDStarLitePlanner3DImpl::plan(const PersistentPlannerRequest3D& request
   telemetry.open_entries = dstar_session_.openEntries();
   telemetry.lattice_edge_queries = lattice_.edgeQueries();
   telemetry.raw_edge_validation_checks = lattice_.rawEdgeValidationChecks();
+  finishRefinementsLeftToBudget(deadline, telemetry);
   telemetry.edge_refinement_probes = lattice_.edgeRefinementProbes();
   telemetry.edges_left_to_refinement_budget = lattice_.edgesLeftToRefinementBudget();
   telemetry.schedule_clearances_rederived = lattice_.clearancesRederived();

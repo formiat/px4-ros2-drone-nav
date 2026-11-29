@@ -43,6 +43,24 @@ void PersistentDStarLitePlanner3DImpl::installWorld(
   lattice_.installWorld(world_);
 }
 
+void PersistentDStarLitePlanner3DImpl::finishRefinementsLeftToBudget(
+    const std::chrono::steady_clock::time_point deadline,
+    PlannerTelemetry3D& telemetry) {
+  lattice_.retryRefinementsLeftToBudget(deadline);
+  const std::vector<PersistentPlannerEdge3D> opened = lattice_.takeLateRefinedEdges();
+  for (const PersistentPlannerEdge3D& edge : opened) {
+    dstar_session_.scheduleOpenedEdge(edge);
+  }
+  if (!opened.empty()) {
+    // An opened edge lowers costs as a removed obstacle does: until the
+    // labels behind it settle, the retained cost to the goal overestimates.
+    dstar_session_.markCostToGoalInadmissible();
+    late_refinement_opened_ = true;
+  }
+  telemetry.edges_refined_late = opened.size();
+  telemetry.refinements_left_to_budget = lattice_.refinementsLeftToBudget();
+}
+
 void PersistentDStarLitePlanner3DImpl::installDepartureEvidence(
     const PersistentPlannerWorld3D& world) {
   world_.proprioceptive_free_space_seed = world.proprioceptive_free_space_seed;
@@ -102,12 +120,12 @@ PersistentDStarLitePlanner3DImpl::retreatConnection(
   // departure body, so a corridor that has genuinely closed yields nothing.
   telemetry.retreat_attempted = true;
   std::vector<Point3> chain;
-  for (auto point = flown_trail_.rbegin(); point != flown_trail_.rend(); ++point) {
-    if (distance3D(start, *point) <= 1.0e-6) {
+  for (const Point3& point : std::views::reverse(flown_trail_)) {
+    if (distance3D(start, point) <= 1.0e-6) {
       continue;
     }
-    chain.push_back(*point);
-    const PersistentPlannerNode3D anchor = lattice_.nearestNode(*point);
+    chain.push_back(point);
+    const PersistentPlannerNode3D anchor = lattice_.nearestNode(point);
     if (!lattice_.nodeValid(anchor) || feasibility_search_.inClosedComponent(anchor)) {
       continue;
     }

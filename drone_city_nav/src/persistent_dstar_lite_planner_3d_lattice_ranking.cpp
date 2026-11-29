@@ -216,11 +216,17 @@ void PlannerLattice3D::resetNodeClearances() noexcept {
 void PlannerLattice3D::noteChangedChunks(
     const std::unordered_set<OccupancyChunkIndex3D, OccupancyChunkIndex3DHash>&
         changed_chunks) {
-  if (changed_chunks.empty() || clearanceRankingReachM() <= 0.0) {
+  if (changed_chunks.empty()) {
+    return;
+  }
+  // The placements answer the raw world, whatever the ranking's reach: left
+  // behind the ranking's early return, a planner without clearance ranking
+  // kept every node where the first world had placed it.
+  forgetPlacementsNear(changed_chunks);
+  if (clearanceRankingReachM() <= 0.0) {
     return;
   }
   ++change_epoch_;
-  forgetPlacementsNear(changed_chunks);
   for (const OccupancyChunkIndex3D& chunk : changed_chunks) {
     const std::optional<std::size_t> slot = chunkSlot(chunk);
     if (!slot.has_value()) {

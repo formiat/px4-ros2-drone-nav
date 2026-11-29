@@ -605,6 +605,14 @@ private:
   // The feasibility search exhausted the start's component and the escape
   // search has work to do on the next updates.
   bool escape_search_pending_{false};
+  // A detour found late opened an edge since the feasibility search last ran:
+  // the component it closed is not closed any more.
+  bool late_refinement_opened_{false};
+  // Ends an update: what is left of its probe budget goes to the edges an
+  // earlier budget left untried, and the edges that opened so, here or under
+  // a search's own query, reach the searches that had priced them blocked.
+  void finishRefinementsLeftToBudget(std::chrono::steady_clock::time_point deadline,
+                                     PlannerTelemetry3D& telemetry);
   // Consecutive updates in which the searches' component was closed and no
   // route was held. The fallbacks behind the fill answer a pocket, which
   // lasts; an exhaustion the next scan undoes is not one, and sending the

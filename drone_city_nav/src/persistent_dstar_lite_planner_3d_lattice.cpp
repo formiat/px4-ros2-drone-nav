@@ -57,10 +57,13 @@ void PlannerLattice3D::configureGridGeometry(const GridBounds3D& bounds) {
                config_->physical_footprint.upper_extent_m) +
       raw_half_diagonal;
   level_zero_edge_states_.assign(nodeCount(), 0U);
+  refinement_left_.clear();
+  refinement_left_count_ = 0U;
+  refinement_left_cursor_ = 0U;
   const PersistentPlannerNode3D origin{1, 1, 1};
   for (std::size_t direction = 0U; direction < kLevelZeroDirections; ++direction) {
-    const LevelZeroOffset3D offset = kLevelZeroOffsets[direction];
-    level_zero_edge_time_s_[direction] = minimumFlightTranslationTime3D(
+    const LevelZeroOffset3D offset = kLevelZeroOffsets.at(direction);
+    level_zero_edge_time_s_.at(direction) = minimumFlightTranslationTime3D(
         pointFor(origin),
         pointFor(PersistentPlannerNode3D{origin.x + offset.x, origin.y + offset.y,
                                          origin.z + offset.z}),
@@ -352,6 +355,11 @@ bool PlannerLattice3D::nodeDisplaced(
   return placed.x != 0.0F || placed.y != 0.0F || placed.z != 0.0F;
 }
 
+bool PlannerLattice3D::nodeStands(const PersistentPlannerNode3D node) const noexcept {
+  return node_placements_.empty() || !nodeInside(node) ||
+         node_placements_[linearIndex(node)].stands;
+}
+
 Point3 PlannerLattice3D::pointFor(const PersistentPlannerNode3D node) const noexcept {
   const Point3 canonical = canonicalPointFor(node);
   if (node_placements_.empty() || !nodeInside(node)) {
@@ -378,7 +386,8 @@ void PlannerLattice3D::placeNode(const PersistentPlannerNode3D node) const {
            resident_collision_oracle_->validatePoint(point).clear();
   };
   Vec3 offset{};
-  if (!stands(canonical)) {
+  bool placed{stands(canonical)};
+  if (!placed) {
     // Nearest first, horizontally before vertically: the body is wider than
     // it is tall, and a passage is missed across the lattice, not along it.
     // Half a step keeps every placed node inside its own lattice cell.
@@ -394,7 +403,6 @@ void PlannerLattice3D::placeNode(const PersistentPlannerNode3D node) const {
                                               Vec3{-diagonal, diagonal, 0.0},
                                               Vec3{diagonal, -diagonal, 0.0},
                                               Vec3{-diagonal, -diagonal, 0.0}};
-    bool placed{false};
     for (const double fraction : fractions) {
       for (const Vec3& axis : horizontal_axes) {
         const Vec3 candidate{fraction * horizontal_m * axis.x,
@@ -425,7 +433,8 @@ void PlannerLattice3D::placeNode(const PersistentPlannerNode3D node) const {
   placement = NodePlacement{.x = static_cast<float>(offset.x),
                             .y = static_cast<float>(offset.y),
                             .z = static_cast<float>(offset.z),
-                            .placed = true};
+                            .placed = true,
+                            .stands = placed};
 }
 
 void PlannerLattice3D::forgetPlacementsNear(

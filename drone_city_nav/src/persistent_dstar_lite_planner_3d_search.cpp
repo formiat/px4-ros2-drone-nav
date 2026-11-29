@@ -543,6 +543,14 @@ void DStarLiteSession3D::scheduleSweepRejectedEdges() {
   }
 }
 
+void DStarLiteSession3D::scheduleOpenedEdge(const PersistentPlannerEdge3D& edge) {
+  for (const PersistentPlannerNode3D node : {edge.first, edge.second}) {
+    if (pending_repair_members_.insert(node).second) {
+      pending_repair_nodes_.push_back(node);
+    }
+  }
+}
+
 void DStarLiteSession3D::scheduleMovedClearances() {
   for (const PersistentPlannerNode3D node : lattice_->takeMovedClearances()) {
     const auto schedule = [&](const PersistentPlannerNode3D candidate) {

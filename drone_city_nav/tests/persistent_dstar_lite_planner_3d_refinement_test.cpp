@@ -102,6 +102,7 @@ struct RefinedDoorwayFixture {
   [[nodiscard]] static std::vector<OccupancyChunkIndex3D>
   chunksOf(const std::vector<GridIndex3D>& cells) {
     std::vector<OccupancyChunkIndex3D> chunks;
+    chunks.reserve(cells.size());
     for (const GridIndex3D cell : cells) {
       chunks.push_back(ObservedOccupancyGrid3D::chunkIndex(cell));
     }
@@ -125,12 +126,12 @@ TEST(PersistentDStarLitePlanner3DTest, ARouteThroughARefinedEdgeCarriesItsWaypoi
   PersistentPlannerConfig3D unrefined_config = fixture.config;
   unrefined_config.edge_refinement_offsets = 0U;
   PersistentDStarLitePlanner3D unrefined{unrefined_config};
-  const PlannerUpdate3D stuck = fixture.planUntilPublishable(
+  const PlannerUpdate3D stuck = RefinedDoorwayFixture::planUntilPublishable(
       unrefined, request(fixture.start, fixture.goal, world(fixture.occupancy, 1U)));
   ASSERT_FALSE(stuck.publishable()) << "the fixture no longer needs a refined edge";
 
   PersistentDStarLitePlanner3D planner{fixture.config};
-  const PlannerUpdate3D update = fixture.planUntilPublishable(
+  const PlannerUpdate3D update = RefinedDoorwayFixture::planUntilPublishable(
       planner, request(fixture.start, fixture.goal, world(fixture.occupancy, 1U)));
   ASSERT_TRUE(update.publishable())
       << "edge refinement did not open the doorway: input="
@@ -161,18 +162,21 @@ TEST(PersistentDStarLitePlanner3DTest, ARejectedSegmentNamesTheEdgeThatAdmittedI
   const std::optional<Point3> waypoint =
       lattice.edgeWaypoint(fixture.door_west, fixture.door_east);
   ASSERT_TRUE(waypoint.has_value()) << "the doorway edge was not refined";
-  EXPECT_NEAR(waypoint->x, 8.0, 1.0e-9);
-  EXPECT_NEAR(waypoint->y, 3.5, 1.0e-9);
+  EXPECT_NEAR(waypoint.value_or(Point3{}).x, 8.0, 1.0e-9);
+  EXPECT_NEAR(waypoint.value_or(Point3{}).y, 3.5, 1.0e-9);
   const Point3 west = lattice.pointFor(fixture.door_west);
   const Point3 east = lattice.pointFor(fixture.door_east);
 
-  const std::vector<Point3> through_waypoint{fixture.start, west, *waypoint, east};
+  const std::vector<Point3> through_waypoint{fixture.start, west,
+                                             waypoint.value_or(Point3{}), east};
   for (const std::size_t leg : {2U, 3U}) {
     const std::optional<detail::PlannerLattice3D::PathSegmentEdge3D> priced =
         lattice.pricedEdgeForSegment(through_waypoint, leg);
     ASSERT_TRUE(priced.has_value()) << "leg " << leg;
-    EXPECT_EQ(priced->from, fixture.door_west);
-    EXPECT_EQ(priced->to, fixture.door_east);
+    EXPECT_EQ(priced.value_or(detail::PlannerLattice3D::PathSegmentEdge3D{}).from,
+              fixture.door_west);
+    EXPECT_EQ(priced.value_or(detail::PlannerLattice3D::PathSegmentEdge3D{}).to,
+              fixture.door_east);
   }
   // The departure from the exact start is not a lattice edge.
   EXPECT_FALSE(
@@ -181,8 +185,10 @@ TEST(PersistentDStarLitePlanner3DTest, ARejectedSegmentNamesTheEdgeThatAdmittedI
   const std::optional<detail::PlannerLattice3D::PathSegmentEdge3D> straight =
       lattice.pricedEdgeForSegment({west, lattice.pointFor({2, 1, 1})}, 1U);
   ASSERT_TRUE(straight.has_value());
-  EXPECT_EQ(straight->from, fixture.door_west);
-  EXPECT_EQ(straight->to, (detail::PersistentPlannerNode3D{2, 1, 1}));
+  EXPECT_EQ(straight.value_or(detail::PlannerLattice3D::PathSegmentEdge3D{}).from,
+            fixture.door_west);
+  EXPECT_EQ(straight.value_or(detail::PlannerLattice3D::PathSegmentEdge3D{}).to,
+            (detail::PersistentPlannerNode3D{2, 1, 1}));
 
   const detail::PersistentPlannerEdge3D edge =
       detail::canonicalEdge(fixture.door_west, fixture.door_east);
@@ -197,6 +203,166 @@ TEST(PersistentDStarLitePlanner3DTest, ARejectedSegmentNamesTheEdgeThatAdmittedI
   EXPECT_TRUE(lattice.takeSweepRejectedEdges().empty());
 }
 
+TEST(PersistentDStarLitePlanner3DTest,
+     AnEdgeToANodeTheBodyCannotOccupyTakesNoDetourProbe) {
+  // The update's detour probes are few, and near walls most blocked edges end
+  // at a node inside the wall: no detour ends anywhere else, so every probe
+  // spent on one is taken from a doorway. A block four metres thick, x in
+  // [6, 10), holds the nodes at x = 7 whole; the node at x = 5 stands.
+  RefinedDoorwayFixture fixture;
+  auto block = std::make_shared<ObservedOccupancyGrid3D>(*fixture.occupancy);
+  for (int x = 24; x < 40; ++x) {
+    for (int y = 0; y < RefinedDoorwayFixture::kHeight; ++y) {
+      for (int z = 0; z < RefinedDoorwayFixture::kDepth; ++z) {
+        // False for the thin wall's own cells, which are occupied already.
+        static_cast<void>(block->setState({x, y, z}, ObservedVoxelState::kOccupied));
+      }
+    }
+  }
+  detail::PlannerLattice3D solid{fixture.config};
+  const PersistentPlannerWorld3D solid_world = world(block, 1U);
+  solid.configureGridGeometry(*solid_world.bounds());
+  solid.installWorld(solid_world);
+  solid.beginEdgeRefinementBudget();
+  EXPECT_FALSE(std::isfinite(solid.rankedEdgeCost({2, 1, 1}, {3, 1, 1})));
+  EXPECT_EQ(solid.edgeRefinementProbes(), 0U)
+      << "an edge into the block was asked of the detours";
+  EXPECT_FALSE(solid.edgeWaypoint({2, 1, 1}, {3, 1, 1}).has_value());
+
+  // The thin wall's closed row, both of whose ends stand: the waypoints of
+  // its fan that lie in the wall are refused by a point's validation each,
+  // without a probe; the one beyond the grid's edge, where nothing is
+  // occupied, takes the row's only probe, and the row is blocked for good.
+  // The doorway beside it takes one more.
+  detail::PlannerLattice3D thin{fixture.config};
+  const PersistentPlannerWorld3D thin_world = world(fixture.occupancy, 1U);
+  thin.configureGridGeometry(*thin_world.bounds());
+  thin.installWorld(thin_world);
+  thin.beginEdgeRefinementBudget();
+  EXPECT_FALSE(std::isfinite(thin.rankedEdgeCost({3, 0, 1}, {4, 0, 1})));
+  EXPECT_EQ(thin.edgeRefinementProbes(), 1U);
+  EXPECT_EQ(thin.refinementsLeftToBudget(), 0U);
+  EXPECT_TRUE(std::isfinite(thin.rankedEdgeCost(fixture.door_west, fixture.door_east)));
+  EXPECT_EQ(thin.edgeRefinementProbes(), 2U);
+}
+
+// Roadmap item 43, point 3 (found by naipi11; the first two tests follow their
+// a690f87d): the probe budget is per update, and an edge it did not reach was
+// cached blocked like an edge whose every detour was refused, until an
+// obstacle left the map. One probe an update: the lower doorway takes it, and
+// the upper doorway's straight sweep fails with nothing left for its detours.
+struct BudgetSpentBeforeTheUpperDoorway {
+  RefinedDoorwayFixture fixture;
+  detail::PlannerLattice3D lattice;
+
+  BudgetSpentBeforeTheUpperDoorway()
+      : lattice{(fixture.config.maximum_edge_refinement_probes = 1U, fixture.config)} {
+    const PersistentPlannerWorld3D initial = world(fixture.occupancy, 1U);
+    lattice.configureGridGeometry(*initial.bounds());
+    lattice.installWorld(initial);
+    lattice.beginEdgeRefinementBudget();
+    if (!std::isfinite(lattice.rankedEdgeCost({3, 1, 0}, {4, 1, 0})) ||
+        lattice.edgeRefinementProbes() != 1U) {
+      throw std::logic_error{"the lower doorway no longer opens on the first probe"};
+    }
+    if (std::isfinite(lattice.rankedEdgeCost(fixture.door_west, fixture.door_east))) {
+      throw std::logic_error{"the upper doorway was refined on a spent budget"};
+    }
+  }
+};
+
+TEST(PersistentDStarLitePlanner3DTest,
+     AnEdgeTheProbeBudgetDidNotReachGetsItsDetoursOnALaterUpdate) {
+  BudgetSpentBeforeTheUpperDoorway spent;
+  detail::PlannerLattice3D& lattice = spent.lattice;
+  const RefinedDoorwayFixture& fixture = spent.fixture;
+  EXPECT_EQ(lattice.edgesLeftToRefinementBudget(), 1U);
+  EXPECT_EQ(lattice.refinementsLeftToBudget(), 1U);
+  EXPECT_FALSE(lattice.edgeWaypoint(fixture.door_west, fixture.door_east).has_value());
+  // Asked again within the update it stays blocked, as cached.
+  EXPECT_FALSE(
+      std::isfinite(lattice.rankedEdgeCost(fixture.door_west, fixture.door_east)));
+  EXPECT_TRUE(lattice.takeLateRefinedEdges().empty());
+
+  // The next update's pass spends its budget on what was left.
+  lattice.beginEdgeRefinementBudget();
+  lattice.retryRefinementsLeftToBudget(std::chrono::steady_clock::time_point::max());
+  const std::vector<detail::PersistentPlannerEdge3D> opened =
+      lattice.takeLateRefinedEdges();
+  ASSERT_EQ(opened.size(), 1U) << "the edge the budget left was not tried again";
+  EXPECT_EQ(opened.front(),
+            detail::canonicalEdge(fixture.door_west, fixture.door_east));
+  EXPECT_EQ(lattice.refinementsLeftToBudget(), 0U);
+  const Point3 waypoint =
+      lattice.edgeWaypoint(fixture.door_west, fixture.door_east).value_or(Point3{});
+  EXPECT_NEAR(waypoint.x, 8.0, 1.0e-9);
+  EXPECT_NEAR(waypoint.y, 3.5, 1.0e-9);
+  EXPECT_TRUE(
+      std::isfinite(lattice.rankedEdgeCost(fixture.door_west, fixture.door_east)));
+  // The detour is one the sweep admits, as any refined edge's.
+  EXPECT_TRUE(lattice.pathTraversable({lattice.pointFor(fixture.door_west), waypoint,
+                                       lattice.pointFor(fixture.door_east)}));
+}
+
+TEST(PersistentDStarLitePlanner3DTest,
+     AnEdgeTheProbeBudgetDidNotReachGetsItsDetoursWhenASearchAsksAgain) {
+  BudgetSpentBeforeTheUpperDoorway spent;
+  detail::PlannerLattice3D& lattice = spent.lattice;
+  const RefinedDoorwayFixture& fixture = spent.fixture;
+  lattice.beginEdgeRefinementBudget();
+  EXPECT_TRUE(
+      std::isfinite(lattice.rankedEdgeCost(fixture.door_west, fixture.door_east)));
+  const std::vector<detail::PersistentPlannerEdge3D> opened =
+      lattice.takeLateRefinedEdges();
+  ASSERT_EQ(opened.size(), 1U);
+  EXPECT_EQ(opened.front(),
+            detail::canonicalEdge(fixture.door_west, fixture.door_east));
+  EXPECT_EQ(lattice.refinementsLeftToBudget(), 0U);
+}
+
+TEST(PersistentDStarLitePlanner3DTest,
+     APlannerWhoseProbeBudgetIsBelowItsBlockedEdgesLeavesNoDetourUntried) {
+  // The same wall asked of the planner with one probe an update, on a world
+  // that never changes: whichever doorway the first probe opens, the other
+  // and every closed row are owed their detours, and the planner pays them
+  // update by update and tells its searches of the doorway it opens so, with
+  // the feasibility search first and without it.
+  for (const bool feasibility_first : {false, true}) {
+    RefinedDoorwayFixture fixture;
+    fixture.config.maximum_edge_refinement_probes = 1U;
+    fixture.config.feasibility_first_enabled = feasibility_first;
+    PersistentDStarLitePlanner3D planner{fixture.config};
+    const PersistentPlannerRequest3D req =
+        request(fixture.start, fixture.goal, world(fixture.occupancy, 1U));
+    // A route is published once, by the update that finds it; the detours
+    // still owed are paid on after it.
+    std::optional<PlannerUpdate3D> route;
+    std::size_t opened_late{0U};
+    std::size_t left_at_first{0U};
+    std::size_t left{0U};
+    for (int updates = 0; updates < 400; ++updates) {
+      PlannerUpdate3D update = planner.plan(req);
+      opened_late += update.telemetry.edges_refined_late;
+      left = update.telemetry.refinements_left_to_budget;
+      if (updates == 0) {
+        left_at_first = left;
+      }
+      if (update.publishable() && !route.has_value()) {
+        route = std::move(update);
+      }
+      if (route.has_value() && left == 0U) {
+        break;
+      }
+    }
+    EXPECT_GT(left_at_first, 0U) << "the fixture no longer outruns one probe";
+    EXPECT_EQ(left, 0U) << "feasibility first " << feasibility_first;
+    EXPECT_GT(opened_late, 0U) << "no doorway was opened by a later update";
+    ASSERT_TRUE(route.has_value()) << "feasibility first " << feasibility_first;
+    expectRawValid(candidate(route.value_or(PlannerUpdate3D{})).points,
+                   *fixture.occupancy, planner.config().physical_footprint);
+  }
+}
+
 TEST(PersistentDStarLitePlanner3DTest, APathIsAcceptedOnlyAsItsRoutePiecesClear) {
   // A plate over a street, z in [7.75, 8.0), and a segment descending past
   // its edge that the body barely clears. Swept whole it passes; cut into the pieces
@@ -205,12 +371,15 @@ TEST(PersistentDStarLitePlanner3DTest, APathIsAcceptedOnlyAsItsRoutePiecesClear)
   // minutes while the activation refused the same path on every update.
   auto occupancy = std::make_shared<ObservedOccupancyGrid3D>(
       GridBounds3D{-30.0, -30.0, 0.0, 0.25, 160, 160, 80});
-  for (double x = -18.375; x < -17.0; x += 0.25) {
-    for (double y = 5.125; y < 9.0; y += 0.25) {
+  for (int column = 0; column < 6; ++column) {
+    const double x = -18.375 + 0.25 * column;
+    for (int row = 0; row < 16; ++row) {
+      const double y = 5.125 + 0.25 * row;
       const std::optional<GridIndex3D> cell =
           occupancy->worldToCell(Point3{x, y, 7.875});
       ASSERT_TRUE(cell.has_value());
-      ASSERT_TRUE(occupancy->setState(*cell, ObservedVoxelState::kOccupied));
+      ASSERT_TRUE(occupancy->setState(cell.value_or(GridIndex3D{}),
+                                      ObservedVoxelState::kOccupied));
     }
   }
   PersistentPlannerConfig3D config = testConfig();
@@ -265,7 +434,7 @@ TEST(PersistentDStarLitePlanner3DTest,
   lattice.installWorld(after);
   const Point3 west = lattice.pointFor(fixture.door_west);
   const Point3 east = lattice.pointFor(fixture.door_east);
-  ASSERT_FALSE(lattice.pathTraversable({west, *waypoint, east}))
+  ASSERT_FALSE(lattice.pathTraversable({west, waypoint.value_or(Point3{}), east}))
       << "the cells do not block the refined legs";
   ASSERT_TRUE(lattice.edgeWaypoint(fixture.door_west, fixture.door_east).has_value())
       << "installing the world must not forget edges by itself";
@@ -287,7 +456,7 @@ TEST(PersistentDStarLitePlanner3DTest,
   RefinedDoorwayFixture fixture;
   fixture.config.feasibility_first_enabled = true;
   PersistentDStarLitePlanner3D planner{fixture.config};
-  PlannerUpdate3D update = fixture.planUntilPublishable(
+  PlannerUpdate3D update = RefinedDoorwayFixture::planUntilPublishable(
       planner, request(fixture.start, fixture.goal, world(fixture.occupancy, 1U)));
   ASSERT_TRUE(update.publishable());
 
@@ -397,12 +566,13 @@ TEST(PersistentDStarLitePlanner3DTest, TheStartAnchorIsKeptWhileItStaysAdmissibl
   const detail::PlannerLattice3D::DepartureConnection3D nearest =
       lattice.selectDepartureConnection(nearer_the_next);
   ASSERT_TRUE(nearest.available());
-  EXPECT_EQ(*nearest.anchor, next);
+  EXPECT_EQ(nearest.anchor.value_or(detail::PersistentPlannerNode3D{}), next);
 
   const detail::PlannerLattice3D::DepartureConnection3D kept =
       lattice.selectDepartureConnection(nearer_the_next, 0U, first);
   ASSERT_TRUE(kept.available());
-  EXPECT_EQ(*kept.anchor, first) << "the anchor flipped to the nearest node";
+  EXPECT_EQ(kept.anchor.value_or(detail::PersistentPlannerNode3D{}), first)
+      << "the anchor flipped to the nearest node";
 
   const detail::PlannerLattice3D::DepartureConnection3D walked =
       lattice.selectDepartureConnection(nearer_the_next, 1U, first);
@@ -410,7 +580,8 @@ TEST(PersistentDStarLitePlanner3DTest, TheStartAnchorIsKeptWhileItStaysAdmissibl
       lattice.selectDepartureConnection(nearer_the_next, 1U);
   ASSERT_TRUE(walked.available());
   ASSERT_TRUE(walked_unpreferred.available());
-  EXPECT_EQ(*walked.anchor, *walked_unpreferred.anchor)
+  EXPECT_EQ(walked.anchor.value_or(detail::PersistentPlannerNode3D{}),
+            walked_unpreferred.anchor.value_or(detail::PersistentPlannerNode3D{}))
       << "the preference must not alter the walk on exhaustion";
 
   // A preferred anchor the body no longer reaches is not kept.
@@ -424,7 +595,7 @@ TEST(PersistentDStarLitePlanner3DTest, TheStartAnchorIsKeptWhileItStaysAdmissibl
   const detail::PlannerLattice3D::DepartureConnection3D released =
       lattice.selectDepartureConnection(nearer_the_next, 0U, first);
   ASSERT_TRUE(released.available());
-  EXPECT_EQ(*released.anchor, next);
+  EXPECT_EQ(released.anchor.value_or(detail::PersistentPlannerNode3D{}), next);
 }
 
 // Two rooms joined by a corridor 1.5 m wide whose centreline lies half a
@@ -875,7 +1046,8 @@ TEST(PersistentDStarLitePlanner3DTest,
   PersistentDStarLitePlanner3D planner{config};
   // The vehicle flies east through the doorway; every update records where it
   // stands.
-  for (double x = 5.0; x <= 11.0; x += 0.5) {
+  for (int step = 0; step <= 12; ++step) {
+    const double x = 5.0 + 0.5 * step;
     static_cast<void>(
         planner.plan(request(Point3{x, 5.75, 3.0}, goal, world(occupancy, 1U))));
   }
