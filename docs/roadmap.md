@@ -66,7 +66,7 @@ reached when all of the following hold on one commit:
 **Not in 1.0.** These stay items and may land in a 1.x release or later:
 items 15 and 48 (the fleet, a project of its own), 22, 26, 27's later
 blocks, 30, 36, 37, 50, 51, 52 (recurring), 53 (R8's aim of 20 m/s), 54, 55,
-56, 60 and 61; item 62 is recurring.
+56, 60, 61 and 63; item 62 is recurring.
 
 **The order proposed:** item 43's remainder and item 21's look at a body;
 items 45, 44 and 46; item 41; item 49, written after the items that change
@@ -1570,7 +1570,7 @@ scale of five to ten between the two views; within 3 m of height and 20 m of dis
 recognised), and the park's ground is one grass texture laid as tiles, so that places a hundred metres apart are the
 same picture. The camera is not built into the stack: in this world its look at the ground proves nothing and
 would close loops wrongly. What would answer the question is ground that is not tiled: a recorded aerial set with a
-camera looking down (item 51), or a world whose ground carries an orthophoto. Stage 4's absolute correction stays the
+camera looking down (item 51), or a world whose ground no two places share (item 63). Stage 4's absolute correction stays the
 way to 2 m at a goal never seen before (the register).
 
 **How a goal over the open sky without the signal is judged (2026-11-28, the owner's word; R2, K95).** The stereo
@@ -2696,6 +2696,59 @@ Google, LinkedIn, Reddit and the ROS Discourse post).
 
 Never: stars bought or exchanged, automated posting, pull requests to lists
 the project does not belong in.
+
+## 63. A Ground That Can Be Told Apart: An Open-Sky World Of Our Own
+
+**Type:** simulation and validation; the owner's proposal of 2026-11-29, after
+the probe of a camera looking down (item 39, stage 3). Not in 1.0.
+
+**Hard prerequisites:** none; the environment pipeline of item 11 and the
+scenario tool of item 39 stage 0 are in place. **Validation prerequisite:**
+`tools/down_recognition.py` and the evaluation camera of the probe.
+
+The open sky's world is the autopilot's baylands park (a Fuel model): its
+ground is one grass texture laid as tiles, and from above places a hundred
+metres apart are the same picture (17 of 225 pairs of places out of each
+other's sight accepted as one, r4348). It was chosen for the speed, the
+signal's faults and its trees and buildings, and serves them; it cannot
+answer whether a look at the ground brings an estimate home, and it would
+teach a recogniser to close loops wrongly.
+
+The proposal: a world generated here, with a seed, whose ground no two
+places share. Not realism and not beauty: enough for a place to be told from
+every other.
+
+- **What varies:** the ground's picture itself (no period: patches of grass,
+  soil, gravel, drawn over the whole extent and not repeated), and things on
+  it that have an outline: a road with its kerbs and markings, paths, bushes,
+  stones, a few structures. What has height is geometry with collisions and
+  enters the truth grid, as every world's obstacles do.
+- **How it is accepted, before any estimator reads it:** by the measurement
+  that refused the park. On a recorded loop, `tools/down_recognition.py`
+  accepts no pair of places out of each other's sight, and recognises a place
+  flown twice at one height. The world's own figure, not a flight's.
+- **What it does not prove.** How distinct the ground is here is our choice,
+  so a recogniser that works on it has shown its mechanism and nothing of
+  real ground; that is what a recorded aerial set with a camera looking down
+  shows (item 51). An aerial photograph with a licence that allows it,
+  draped over the same terrain, is the other candidate for the ground's
+  picture and carries the real statistics; stage 0 weighs the two.
+- **What the world does not repair.** The probe's second cause is the
+  route's: the vehicle came back over its track 9 to 12 m higher or lower
+  than it had flown it, a scale of five to ten between the views. That is a
+  matter of the mission (the height of a return) or of the matcher, in item
+  39.
+
+**Stage 0:** what the renderer carries: a picture without a period over the
+route's extent at the resolution a camera 2 to 10 m up needs (a centimetre
+or two a pixel under the vehicle is some hundreds of megapixels over a square
+kilometre: tiles that differ, a detail layer over a coarse one, or a strip
+along the route), its cost in the simulator's real-time factor and the
+GPU's memory; the generated picture against an aerial photograph. **Stage
+1:** the generator as a tool with a seed, the world as a fixture of the
+environment pipeline with its truth grid and a scenario drawn by
+`tools/open_sky_scenario.py`. **Stage 2:** the probe flown again on it; then
+item 39's stage 3 is decided on a world that can answer.
 
 ## Completed
 
