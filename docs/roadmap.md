@@ -2208,7 +2208,10 @@ schedule, repeated over its own map); the inspection of an object (a surface
 flown at a set distance, covered by pictures, on the distance field); a
 search of an area by heat; the following of a target the operator names (new
 and large: an open-sky speed, a ground station; re-acquiring a lost target is
-where a neural detector may be proposed, item 50). Three parts shared by all:
+where a neural detector may be proposed, item 50); a relay (a vehicle that
+holds the place from which the others keep their link to the station: named
+in the discussion and not begun before the fleet, item 48, whose model of the
+channel says where such a place is). Three parts shared by all:
 a ground station and its command link (item 59), a dock (a landing on a marker,
 charging, a takeoff on command), a fleet (item 48).
 
