@@ -47,6 +47,24 @@ flights of the released code. Check before flying:
 
 - `main`, the tree clean, the last gate green (`log/tools/gate_flag.txt`
   reads `X=0`), `grep -c "this commit" docs/specification.md` reads 0.
+- CI is green in both places ([`testing.md`](testing.md), "Continuous
+  Integration"). On the workstation: the whole gate (`./tools/gates.sh`,
+  which runs what CI's x86-64 job runs, with the GPU's tests the runners
+  leave out) and the replay of the kept bags (`./tools/gates.sh --replay`,
+  which no runner can run), each ending `X=0` on this commit. On GitHub:
+  the commit is on `origin/main` and its run of the `CI` workflow has ended
+  in success, both jobs (x86-64 and arm64):
+
+  ```bash
+  gh run list --workflow CI --commit "$(git rev-parse HEAD)" --json status,conclusion,url
+  ```
+
+  A run still in progress is waited for (some 25 minutes); a run that
+  failed is read (`gh run view <id> --log-failed`) and repaired before a
+  single flight is spent: what fails on a runner and not here is a defect
+  of the code or of the job, and three runs stood red from 2026-11-25 to
+  2026-11-28 because nobody looked. A commit that is not on `origin` has no
+  run: the push is the owner's word, asked for here.
 - The host is quiet: nothing of weight besides the flights (v0.7.0 lost nine
   attempts of a night to the real-time factor with no visible foreign
   process; `tools/fly_until_valid.sh` reads the host before each attempt).
@@ -93,9 +111,10 @@ Every place the version lives:
 | `docs/technical_debt.md` | rows that name "the next release" or the release's series |
 | `log/tools/release_vXYZ/` | the series table and scripts, with `.keep` |
 
-Then `tools/release_check.sh X.Y.Z` reads every one of them and the tag's
-absence, and prints a line per check; the commit waits for every line to
-read `OK`. The gate is the full one (`./tools/gates.sh`, `package.xml` is
+Then `tools/release_check.sh X.Y.Z` reads every one of them, the tag's
+absence, the last gate's verdict and the `CI` run of the commit it stands on
+(on GitHub, ended in success), and prints a line per check; the commit waits
+for every line to read `OK`. The gate is the full one (`./tools/gates.sh`, `package.xml` is
 not Markdown), `X=0` in `log/tools/gate_flag.txt`; then the commit, with
 explicit paths.
 
@@ -110,9 +129,10 @@ gh release create vX.Y.Z --title "vX.Y.Z: <title>" --notes-file <(sed -n '/^## v
 
 The release page's text is the changelog entry, nothing else. No build
 artifacts are attached: the code builds from source and the assets are
-released separately. After the page exists, `tools/release_check.sh X.Y.Z
---published` reads the tag, the page and that the page's text begins with
-the entry.
+released separately. The push starts the `CI` run of the release commit:
+it is waited for and has to end in success, as step 2's did. After the page
+exists, `tools/release_check.sh X.Y.Z --published` reads the tag, the page,
+that the page's text begins with the entry, and that run.
 
 ## 6. After
 
@@ -135,3 +155,4 @@ the entry.
 | v0.6.0 | `package.xml` stayed at 0.5.0 | `release_check.sh`: the package version |
 | v0.7.0 | nine stereo attempts voided by the real-time factor at night, the cause never found | the host read before the series (step 2); the attempts listed in the entry |
 | v0.5.0, v0.6.0 | the roadmap's "Not yet in a release" lines found one by one by hand | `release_check.sh`: no such line may remain |
+| after v0.8.0 | CI's first three runs on GitHub red for three days, unread (a home the runner's user could not write; tests that assumed 16 CPUs) | step 2: the run of the commit read before the series; `release_check.sh`: the `CI` run of HEAD ended in success |

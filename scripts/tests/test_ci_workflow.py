@@ -76,6 +76,17 @@ class CiWorkflowTest(unittest.TestCase):
                 self.assertIn("./scripts/setup_px4_ros2_interface_lib.sh", runs)
                 self.assertLessEqual(job["timeout-minutes"], 360)
 
+    def test_a_release_reads_the_ci_run_of_its_commit(self) -> None:
+        # Three runs stood red on GitHub from 2026-11-25 to 2026-11-28 unread: the release's check reads the run of
+        # the commit it stands on, and the procedure reads it before the acceptance series is flown.
+        check = (REPOSITORY / "tools/release_check.sh").read_text(encoding="utf-8")
+        self.assertIn('gh run list --workflow CI --commit "$(git rev-parse HEAD)"', check)
+        self.assertIn('expect "the CI run of HEAD on GitHub ended in success" ci_green', check)
+        self.assertIn('expect "the last gate is green (log/tools/gate_flag.txt reads X=0)" gate_green', check)
+        process = (REPOSITORY / "docs/release_process.md").read_text(encoding="utf-8")
+        self.assertIn('gh run list --workflow CI --commit "$(git rev-parse HEAD)"', process)
+        self.assertIn("./tools/gates.sh --replay", process)
+
 
 if __name__ == "__main__":
     unittest.main()
