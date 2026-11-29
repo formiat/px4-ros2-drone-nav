@@ -231,6 +231,10 @@ evidence at, `departure_probes=reachable/tried` the finer departure refinement
 probes and how many the body reached, and `seed_distance_m` /
 `seed_tolerance_m` where the proprioceptive seed the departure exemption holds
 lies relative to the start (negative without one) and its contact tolerance.
+`edge_refinement_probes` is what the update spent of its budget of detour
+probes (`persistent_planner_maximum_edge_refinement_probes`), and
+`edges_left_to_refinement_budget` the blocked edges whose detours the budget
+ended before every one was tried.
 
 `PRODUCTION_MPPI_SUMMARY` also reports the planning-service lifecycle counters:
 `route_planning_queued`, `route_planning_processed`,

@@ -297,6 +297,10 @@ struct PlannerTelemetry3D {
   std::size_t clearance_centering_moves{0U};
   std::size_t lattice_edge_queries{0U};
   std::size_t raw_edge_validation_checks{0U};
+  // This update's edge refinement: the probes spent of the budget, and the
+  // blocked edges the budget ended before their fan was finished.
+  std::size_t edge_refinement_probes{0U};
+  std::size_t edges_left_to_refinement_budget{0U};
   std::size_t adaptive_edge_queries{0U};
   std::size_t adaptive_edges_in_extracted_path{0U};
   std::size_t maximum_queried_lattice_level{0U};

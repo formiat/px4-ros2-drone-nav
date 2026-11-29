@@ -138,7 +138,8 @@ void ProductionMppiNode::processRouteSearch3D(RouteLifecycleUpdate3D update) {
         "departure_nodes=%zu/%zu departure_rejected_legs=%zu "
         "departure_probes=%zu/%zu departure_deadline_hit=%s "
         "departure_failure=%s(%.2f,%.2f,%.2f) "
-        "seed_distance_m=%.2f seed_tolerance_m=%.3f",
+        "seed_distance_m=%.2f seed_tolerance_m=%.3f "
+        "edge_refinement_probes=%zu edges_left_to_refinement_budget=%zu",
         planner_telemetry.planned_on_revision, planner_telemetry.mission_epoch,
         plannerInputStatus3DName(planner_update.planner_input_status),
         planner_telemetry.input_failure,
@@ -229,7 +230,9 @@ void ProductionMppiNode::processRouteSearch3D(RouteLifecycleUpdate3D update) {
         planner_telemetry.departure_first_failure.y,
         planner_telemetry.departure_first_failure.z,
         planner_telemetry.departure_seed_distance_m,
-        planner_telemetry.departure_seed_contact_tolerance_m);
+        planner_telemetry.departure_seed_contact_tolerance_m,
+        planner_telemetry.edge_refinement_probes,
+        planner_telemetry.edges_left_to_refinement_budget);
   }
 
   if (update.status == RouteLifecycleAdvanceStatus3D::kContinuationQueued) {

@@ -26,6 +26,7 @@ namespace drone_city_nav::detail {
 
 void PlannerLattice3D::beginEdgeRefinementBudget() noexcept {
   edge_refinement_probes_ = 0U;
+  edges_left_to_refinement_budget_ = 0U;
 }
 
 bool PlannerLattice3D::edgeRefinementBudgetRemaining() const noexcept {
@@ -316,6 +317,9 @@ double PlannerLattice3D::rawEdgeCost(const PersistentPlannerNode3D first,
           // straight sweep on every later query in the same update, and a
           // search that revalidates the same edges cannot converge inside its
           // budget.
+          if (!edgeRefinementBudgetRemaining()) {
+            ++edges_left_to_refinement_budget_;
+          }
           state = kLevelZeroEdgeBlocked;
           setLevelZeroState(slot, state);
         }
@@ -328,7 +332,7 @@ double PlannerLattice3D::rawEdgeCost(const PersistentPlannerNode3D first,
         return minimumFlightTranslationTime3D(pointFor(first), pointFor(second),
                                               config_->time_model);
       }
-      return level_zero_edge_time_s_[slot.direction];
+      return level_zero_edge_time_s_.at(slot.direction);
     }
     if (state == kLevelZeroEdgeRefined) {
       const auto found = refined_edge_waypoints_.find(edge);
@@ -379,7 +383,7 @@ double voxelBoxDistance3D(const Point3& point, const Point3& box_minimum,
 
 template<typename Visitor>
 void PlannerLattice3D::forEachChunkTouching(const Point3& first, const Point3& second,
-                                            Visitor&& visitor) const {
+                                            const Visitor& visitor) const {
   constexpr int kChunkSize{OccupancyGrid3D::kChunkSize};
   const double resolution_m = raw_bounds_.resolution_m;
   const auto chunk_of = [&](const double coordinate, const double origin) {

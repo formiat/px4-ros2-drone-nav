@@ -596,6 +596,10 @@ public:
   [[nodiscard]] std::size_t rawEdgeValidationChecks() const noexcept;
   [[nodiscard]] std::size_t adaptiveEdgeQueries() const noexcept;
   [[nodiscard]] std::size_t maximumQueriedLevel() const noexcept;
+  // This update's refinement: the probes spent, and the blocked edges whose
+  // fan the probe budget ended before every candidate was tried.
+  [[nodiscard]] std::size_t edgeRefinementProbes() const noexcept;
+  [[nodiscard]] std::size_t edgesLeftToRefinementBudget() const noexcept;
 
 private:
   const PersistentPlannerConfig3D* config_{nullptr};
@@ -660,6 +664,7 @@ private:
   // occupied evidence most edges fail: unbounded, the refinement takes the
   // whole compute budget and the search stops converging.
   std::size_t edge_refinement_probes_{0U};
+  std::size_t edges_left_to_refinement_budget_{0U};
 
   struct CachedNodeClearance {
     double clearance_m{0.0};
@@ -756,7 +761,7 @@ private:
   void forgetRefinedWaypoint(const PersistentPlannerEdge3D& edge);
   template<typename Visitor>
   void forEachChunkTouching(const Point3& first, const Point3& second,
-                            Visitor&& visitor) const;
+                            const Visitor& visitor) const;
   std::size_t edge_queries_{0U};
   std::size_t raw_edge_validation_checks_{0U};
   // Time spent in raw swept-body segment validation since the last statistics

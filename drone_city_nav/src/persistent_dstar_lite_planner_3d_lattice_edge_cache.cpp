@@ -146,7 +146,7 @@ bool PlannerLattice3D::forgetEdgeCostForChange(const PersistentPlannerEdge3D& ed
     return false;
   }
   const bool clear = std::isfinite(cost->second);
-  if (!((clear && occupied_cell_added) || (!clear && occupied_cell_removed))) {
+  if ((!clear || !occupied_cell_added) && (clear || !occupied_cell_removed)) {
     return false;
   }
   adaptive_edge_cost_cache_.erase(cost);
@@ -222,6 +222,14 @@ std::size_t PlannerLattice3D::adaptiveEdgeQueries() const noexcept {
 
 std::size_t PlannerLattice3D::maximumQueriedLevel() const noexcept {
   return maximum_queried_level_;
+}
+
+std::size_t PlannerLattice3D::edgeRefinementProbes() const noexcept {
+  return edge_refinement_probes_;
+}
+
+std::size_t PlannerLattice3D::edgesLeftToRefinementBudget() const noexcept {
+  return edges_left_to_refinement_budget_;
 }
 
 } // namespace drone_city_nav::detail

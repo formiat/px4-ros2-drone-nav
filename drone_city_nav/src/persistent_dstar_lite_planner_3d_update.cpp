@@ -896,6 +896,8 @@ PersistentDStarLitePlanner3DImpl::plan(const PersistentPlannerRequest3D& request
   telemetry.open_entries = dstar_session_.openEntries();
   telemetry.lattice_edge_queries = lattice_.edgeQueries();
   telemetry.raw_edge_validation_checks = lattice_.rawEdgeValidationChecks();
+  telemetry.edge_refinement_probes = lattice_.edgeRefinementProbes();
+  telemetry.edges_left_to_refinement_budget = lattice_.edgesLeftToRefinementBudget();
   telemetry.schedule_clearances_rederived = lattice_.clearancesRederived();
   telemetry.clearance_derivation_ms = lattice_.clearanceDerivationMs();
   telemetry.raw_sweep_ms = lattice_.rawSweepMs();
