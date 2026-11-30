@@ -400,8 +400,9 @@ public:
   // the ordinary raw rule, so this widens what the search can express, not
   // what the body may touch.
   // `left_to_budget` reports a fan the update's probe budget had ended before:
-  // none of the waypoints the body can occupy was tried, and such an edge is
-  // not known to be without a detour. A fan that starts is finished.
+  // no waypoint was tried, and such an edge is not known to be without a
+  // detour. A fan that starts is finished; it costs one probe for its
+  // waypoints' point validations and one for each waypoint it sweeps.
   [[nodiscard]] std::optional<Point3> refineBlockedEdge(PersistentPlannerNode3D first,
                                                         PersistentPlannerNode3D second,
                                                         bool& left_to_budget);

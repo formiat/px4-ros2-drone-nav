@@ -231,19 +231,19 @@ TEST(PersistentDStarLitePlanner3DTest,
 
   // The thin wall's closed row, both of whose ends stand: the waypoints of
   // its fan that lie in the wall are refused by a point's validation each,
-  // without a probe; the one beyond the grid's edge, where nothing is
-  // occupied, takes the row's only probe, and the row is blocked for good.
-  // The doorway beside it takes one more.
+  // one probe for them all; the one beyond the grid's edge, where nothing is
+  // occupied, is swept for a second, and the row is blocked for good. The
+  // doorway beside it takes two more: its fan's points and its first sweep.
   detail::PlannerLattice3D thin{fixture.config};
   const PersistentPlannerWorld3D thin_world = world(fixture.occupancy, 1U);
   thin.configureGridGeometry(*thin_world.bounds());
   thin.installWorld(thin_world);
   thin.beginEdgeRefinementBudget();
   EXPECT_FALSE(std::isfinite(thin.rankedEdgeCost({3, 0, 1}, {4, 0, 1})));
-  EXPECT_EQ(thin.edgeRefinementProbes(), 1U);
+  EXPECT_EQ(thin.edgeRefinementProbes(), 2U);
   EXPECT_EQ(thin.refinementsLeftToBudget(), 0U);
   EXPECT_TRUE(std::isfinite(thin.rankedEdgeCost(fixture.door_west, fixture.door_east)));
-  EXPECT_EQ(thin.edgeRefinementProbes(), 2U);
+  EXPECT_EQ(thin.edgeRefinementProbes(), 4U);
 }
 
 // Roadmap item 43, point 3 (found by naipi11; the first two tests follow their
@@ -262,8 +262,8 @@ struct BudgetSpentBeforeTheUpperDoorway {
     lattice.installWorld(initial);
     lattice.beginEdgeRefinementBudget();
     if (!std::isfinite(lattice.rankedEdgeCost({3, 1, 0}, {4, 1, 0})) ||
-        lattice.edgeRefinementProbes() != 1U) {
-      throw std::logic_error{"the lower doorway no longer opens on the first probe"};
+        lattice.edgeRefinementProbes() != 2U) {
+      throw std::logic_error{"the lower doorway no longer opens on its first sweep"};
     }
     if (std::isfinite(lattice.rankedEdgeCost(fixture.door_west, fixture.door_east))) {
       throw std::logic_error{"the upper doorway was refined on a spent budget"};

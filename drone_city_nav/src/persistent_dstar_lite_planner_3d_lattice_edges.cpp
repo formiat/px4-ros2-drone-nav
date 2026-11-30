@@ -42,6 +42,19 @@ PlannerLattice3D::refineBlockedEdge(const PersistentPlannerNode3D first,
   if (config_->edge_refinement_offsets == 0U) {
     return std::nullopt;
   }
+  // The budget is asked once, before the fan: a fan cut halfway would start
+  // over when it is tried again, and under a budget smaller than a fan would
+  // never end. With the budget spent the edge costs nothing more than its
+  // straight sweep did, as before the fans were carried over.
+  if (!edgeRefinementBudgetRemaining()) {
+    left_to_budget = true;
+    return std::nullopt;
+  }
+  // The fan's point validations are charged as one probe: they are a dozen
+  // body checks against the two sweeps of a probe, and uncharged they ran on
+  // every blocked edge a search met and took a third of the feasibility
+  // search's expansions (r4367, r4368 against the base's flights).
+  ++edge_refinement_probes_;
   const Point3 first_point = pointFor(first);
   const Point3 second_point = pointFor(second);
   const Vec3 along{second_point.x - first_point.x, second_point.y - first_point.y,
@@ -69,7 +82,6 @@ PlannerLattice3D::refineBlockedEdge(const PersistentPlannerNode3D first,
   const auto offsets = static_cast<int>(config_->edge_refinement_offsets);
   const double step_m =
       config_->minimum_horizontal_step_m / static_cast<double>(offsets + 1);
-  bool fan_started{false};
   // Nearest first: the shortest detour that clears the body wins.
   for (int magnitude = 1; magnitude <= offsets; ++magnitude) {
     const double distance_m = static_cast<double>(magnitude) * step_m;
@@ -79,20 +91,13 @@ PlannerLattice3D::refineBlockedEdge(const PersistentPlannerNode3D first,
                               middle.y + sign * distance_m * axis.y,
                               middle.z + sign * distance_m * axis.z};
         // A waypoint the body cannot occupy ends both legs: one point's
-        // validation answers for it, and no probe of the budget is spent. A
-        // wall between two nodes that stand is refused whole this way.
+        // validation answers for it in place of two sweeps. A wall between
+        // two nodes that stand is refused whole this way, for the fan's one
+        // probe.
         if (!pointInsideFlightEnvelope(waypoint) ||
             !rawSegmentValid(waypoint, waypoint)) {
           continue;
         }
-        // The budget is asked once, before the fan's first probe: a fan cut
-        // halfway would start over when it is tried again, and under a budget
-        // smaller than a fan would never end.
-        if (!fan_started && !edgeRefinementBudgetRemaining()) {
-          left_to_budget = true;
-          return std::nullopt;
-        }
-        fan_started = true;
         ++edge_refinement_probes_;
         if (routePiecesValid(first_point, waypoint) &&
             routePiecesValid(waypoint, second_point)) {

@@ -2021,13 +2021,14 @@ verified here before anything is taken.
    none of the other six hundred, so a queue served at the budget's rate,
    their design, would never drain in flight. Done instead: the budget is no
    longer spent where no detour can help (an edge to a node the body cannot
-   occupy, a waypoint the body cannot occupy: a third of the edges that had
-   been left remain), and what it still does not reach is marked and gets its
+   occupy; a waypoint the body cannot occupy refused by a point's validation,
+   a fan's points charged as one probe: half of the edges that had been left
+   remain), and what it still does not reach is marked and gets its
    detours when a search asks the edge again or from what an update leaves of
    its budget (of its time, when the vehicle is shut in a component its
    searches closed); an edge opened so reaches both searches. On the same flights
-   8673 and 13167 edges that had stayed blocked are opened by a later budget,
-   at most 6508 and 5911 are owed at once, and the update's time is unchanged;
+   7940 and 12328 edges that had stayed blocked are opened by a later budget,
+   at most 17722 and 13688 are owed at once, and the update's time is unchanged;
    three surveys replayed end with none owed
    ([replanning.md](replanning.md)). Found on the way and repaired: node
    placements were not forgotten on a change of the world when the clearance

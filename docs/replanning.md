@@ -447,8 +447,12 @@ left so (r2918; 222337 on the stereo set, r2944). Three things answer it.
 An edge to a node the body cannot occupy anywhere in its cell is blocked from
 the node's placement, before the sweep and without a fan: no detour ends
 anywhere else. A waypoint the body cannot occupy is refused by one point's
-validation and takes no probe, so a wall between two nodes that stand costs
-the budget nothing. And an edge the budget still does not reach is marked
+validation in place of a probe's two sweeps, and a fan's point validations
+are charged as one probe, so a wall between two nodes that stand costs the
+budget one probe, not twelve; uncharged they ran on every blocked edge a
+search met with the budget spent and took a third of the feasibility
+search's expansions (115 to 118 an update against 182 to 185, r4367 and
+r4368 against the base's flights). And an edge the budget still does not reach is marked
 beside its state (a bit an edge, allocated with the first such edge) and gets
 its detours later: when a search asks the edge again with a budget in hand,
 which spends the probes where the searches look, or from what the update left
@@ -461,22 +465,23 @@ detours out of a search's time, and such an update has no better use of its
 own. A route lost for an update or two does not: held to their 60 ms, forty
 such updates of one flight took its route availability under the base's
 worst (r4366, 97.95 percent against 98.19). A fan that starts is
-finished, the budget being asked once before its first probe: a fan cut
-halfway started over when tried again. An edge a late detour opens is handed
+finished, the budget being asked once before it: a fan cut halfway started
+over when tried again, and with the budget spent an edge costs no more than
+its straight sweep, as it did. An edge a late detour opens is handed
 to the D* session with both its ends (the end beyond a blocked edge usually
 holds no record) and lets the feasibility search run once more on a component
 it had closed. `PERSISTENT_PLANNER3D` counts it: `edges_left_to_refinement_budget`
 (left by this update), `refinements_left_to_budget` (owed when it ends) and
 `edges_refined_late` (opened by a later budget). On the same two flights
-96743 and 69120 edges are left to a later budget, at most 6508 and 5911 are
-owed at once, an owed edge waits 18 and 28 updates on average, and 8673 and
-13167 edges that had stayed blocked are opened; the update's time is
-unchanged (151.9 and 155.9 ms at the 95th percentile against 156.3 and
+182271 and 101417 edges are left to a later budget, at most 17722 and 13688 are
+owed at once, an owed edge waits 23 and 46 updates on average, and 7940 and
+12328 edges that had stayed blocked are opened; the update's time is
+unchanged (156.2 and 155.1 ms at the 95th percentile against 156.3 and
 155.7). On three surveys of the stereo set, whose updates often end before
 their deadline, 260495, 83868 and 59257 edges left without a probe become
 28871, 7125 and 7302 left to a later budget, none of them owed when the
 flight ends, and 10331, 2729 and 2789 are opened late (r4317, r4319, r4335
-replayed). In a flight whose updates run to their deadline the pass at the
+replayed on the change's first version, 86022646). In a flight whose updates run to their deadline the pass at the
 update's end gets no time and the late detours come from the searches' own
 queries; the pass's order is the lattice's, not the vehicle's (the register).
 
