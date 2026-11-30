@@ -8,12 +8,13 @@ release names the asset tags it was validated with.
 
 - **A vehicle the offboard has braked stays where it stopped** (specification K98): the offboard's own brake, for a
   horizon revoked or not renewed, asked the autopilot for a zero velocity over a pinned position beside its braking
-  acceleration. The autopilot's velocity loop asked ten metres a second squared and more for it, the airframe gave
-  five or six, and PX4's anti-windup left the difference in the velocity integrator, along the motion: the position
-  hold after the stop then carried the vehicle some half a metre onward, toward whatever it had braked for. One
-  flight of an acceptance stood 0.55 m short of a wall and touched it with a rotor so (r4399). The brake now asks
-  for its acceleration and the velocity that goes with it; what it leaves in the integrator points back along the
-  way flown. `tools/brake_windup.py` reads the charge from PX4's own logs.
+  acceleration. The autopilot's velocity loop asked ten metres a second squared for it (9.7 at the median of a day's
+  brakes), the airframe gave five or six, and PX4's anti-windup left the difference in the velocity integrator,
+  along the motion: a position hold after the stop can then carry the vehicle onward, toward whatever it had braked
+  for. One flight of an acceptance stood 0.55 m short of a wall and went 0.22 m further into it so, a rotor's touch
+  (r4399). The brake now asks for its acceleration and the velocity that goes with it (6.6 m/s² at the median),
+  stops the vehicle as fast as before, and what it leaves in the integrator points back along the way flown.
+  `tools/brake_windup.py` reads the brakes from PX4's own logs.
 - **The self filter's 0.9 m is the body's model, measured and kept** (roadmap item 43 point 4, specification K97;
   the question is naipi11's, `naipi11/PX4-ROS2-NAV c45777e1`): the obstacle memory drops every return inside a
   cylinder of 0.9 m about the body's axis, 0.5 m up and down, on both sensor sets, while the lidar's own returns end

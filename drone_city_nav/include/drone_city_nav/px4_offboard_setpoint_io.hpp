@@ -78,11 +78,11 @@ buildTurningPositionTrajectorySetpoint(std::uint64_t timestamp_us, Point2 local_
 // its own answer to a velocity error as large as the speed, asked ten metres a
 // second squared and more where the airframe gives five or six, and its
 // anti-windup turned the excess into a charge of the velocity integrator along
-// the motion (0.9 m/s2 at the median of forty-six brakes, 1.65 in r4399). A
-// position hold lets such a charge carry the vehicle onward half a metre and
+// the motion. A position hold lets such a charge carry the vehicle onward and
 // unwinds it over seconds: r4399 stood 0.55 m short of the wall it had braked
-// for and crept into it with a rotor. The velocity setpoint now runs ahead of
-// the vehicle's own by the response time alone, the loop asks one and a half
+// for and, under a hold that did not move, went 0.22 m further into it with
+// half a metre a second squared still in the integrator. The velocity setpoint now runs
+// ahead of the vehicle's own by the response time alone, the loop asks one and a half
 // times the acceleration and no more, and what the brake leaves in the
 // integrator points back along the way flown. The vertical axis keeps its
 // pinned height. A vehicle already at rest gets the plain position hold at

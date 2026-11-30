@@ -59,12 +59,16 @@ flights of the released code. Check before flying:
   gh run list --workflow CI --commit "$(git rev-parse HEAD)" --json status,conclusion,url
   ```
 
-  A run still in progress is waited for (some 25 minutes); a run that
-  failed is read (`gh run view <id> --log-failed`) and repaired before a
-  single flight is spent: what fails on a runner and not here is a defect
-  of the code or of the job, and three runs stood red from 2026-11-25 to
-  2026-11-28 because nobody looked. A commit that is not on `origin` has no
-  run: the push is the owner's word, asked for here.
+  The flights do not wait for the run (the owner's decision of 2026-11-30):
+  the series starts as soon as the commit is pushed and the run is read
+  beside it, every five minutes or so; a run takes 25 to 36 minutes and the
+  runners are not this host. A run that fails stops the series: it is read
+  (`gh run view <id> --log-failed`) and repaired, the repair is pushed, and
+  the run and the series start again together; flights flown on a commit
+  whose run failed are not counted. What fails on a runner and not here is a
+  defect of the code or of the job, and three runs stood red from
+  2026-11-25 to 2026-11-28 because nobody looked. A commit that is not on
+  `origin` has no run: the push is the owner's word, asked for here.
 - The host is quiet: nothing of weight besides the flights (v0.7.0 lost nine
   attempts of a night to the real-time factor with no visible foreign
   process; `tools/fly_until_valid.sh` reads the host before each attempt).
