@@ -2062,9 +2062,15 @@ verified here before anything is taken.
    holds doubled. The filter is two cylinders since: the measured one for the
    own returns, and the body's envelope, 0.9 m and 0.5 m up and down, for the
    voxels a return may not lay into the memory; such a return stays in the
-   last scan, where the clearance and stopping laws read it. Their 0.40 m,
-   from one lidar scan, is not taken; their test of a measured wall return
-   is, with their name.
+   last scan, where the clearance and stopping laws read it. Flown on the two
+   cylinders (r4377 to r4379, d10a20dc): no contact, every goal; the cave on
+   the lidar 1.918 m/s with a route 95.09 percent of the time (94.87 and
+   95.23 in the base's flights), Urban on the lidar 2.214 m/s and 93.95
+   percent (93.03 to 95.96), the cave on the stereo set at its goal in 665 s
+   (as in 764 s on the first ladder; one of five reached it in the base's
+   900 s), the time under 1 m/s a few points up, the walls beside the vehicle
+   being read. Their 0.40 m, from one lidar scan, is not taken; their test of
+   a measured wall return is, with their name.
 5. The log line of a refused stop with its evidence (their pull request #2),
    `crash_window.py` and `airframe_braking.py` as tools; and (the review of
    2026-11-20) the clause of a refused latest-evidence revalidation
