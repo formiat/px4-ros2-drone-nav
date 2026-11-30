@@ -13,8 +13,8 @@ release names the asset tags it was validated with.
   left the map. In an Urban flight the budget ended in 594 updates of 611 and 372749 edges were left so. The budget
   is no longer spent on edges into a node or through a waypoint the body cannot occupy, and an edge it still does
   not reach is owed its detours: it gets them when a search asks it again or from what an update leaves of its
-  budget (of its time, when it holds no route to the goal), and an edge opened so reaches both searches. On the same
-  flight 9437 edges that had stayed blocked are opened by a later budget; the planner's update takes what it took. `PERSISTENT_PLANNER3D` counts
+  budget (of its time, when the vehicle is shut in), and an edge opened so reaches both searches. On the same
+  flight 8673 edges that had stayed blocked are opened by a later budget; the planner's update takes what it took. `PERSISTENT_PLANNER3D` counts
   `edge_refinement_probes`, `edges_left_to_refinement_budget`, `refinements_left_to_budget` and `edges_refined_late`.
 - **The stereo estimate says how far it may have drifted** (specification K95, R2): its published position sigma
   carries half a percent of the path flown with no absolute position (its filter's own sigma was 0.44 m after

@@ -2024,10 +2024,10 @@ verified here before anything is taken.
    occupy, a waypoint the body cannot occupy: a third of the edges that had
    been left remain), and what it still does not reach is marked and gets its
    detours when a search asks the edge again or from what an update leaves of
-   its budget (of its time, when it holds no route to the goal and publishes
-   nothing); an edge opened so reaches both searches. On the same flights
-   9437 and 11650 edges that had stayed blocked are opened by a later budget,
-   at most 3600 and 3924 are owed at once, and the update's time is unchanged;
+   its budget (of its time, when the vehicle is shut in a component its
+   searches closed); an edge opened so reaches both searches. On the same flights
+   8673 and 13167 edges that had stayed blocked are opened by a later budget,
+   at most 6508 and 5911 are owed at once, and the update's time is unchanged;
    three surveys replayed end with none owed
    ([replanning.md](replanning.md)). Found on the way and repaired: node
    placements were not forgotten on a change of the world when the clearance

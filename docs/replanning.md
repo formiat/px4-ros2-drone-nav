@@ -453,10 +453,14 @@ beside its state (a bit an edge, allocated with the first such edge) and gets
 its detours later: when a search asks the edge again with a budget in hand,
 which spends the probes where the searches look, or from what the update left
 of its budget when it ends, in the lattice's order from where the last update
-stopped, which serves a world that stands still. An update that holds no
-route to the goal and has nothing to publish gives the pass its time to the
-deadline, not the budget alone: the budget keeps the detours out of a
-search's time, and such an update has no better use of its own. A fan that starts is
+stopped, which serves a world that stands still. A vehicle shut in a
+component its searches closed (no route held and the component closed for
+eight updates on end, the measure the escape's fallbacks use) gives the pass
+its update's time to the deadline, not the budget alone: the budget keeps the
+detours out of a search's time, and such an update has no better use of its
+own. A route lost for an update or two does not: held to their 60 ms, forty
+such updates of one flight took its route availability under the base's
+worst (r4366, 97.95 percent against 98.19). A fan that starts is
 finished, the budget being asked once before its first probe: a fan cut
 halfway started over when tried again. An edge a late detour opens is handed
 to the D* session with both its ends (the end beyond a blocked edge usually
@@ -464,10 +468,10 @@ holds no record) and lets the feasibility search run once more on a component
 it had closed. `PERSISTENT_PLANNER3D` counts it: `edges_left_to_refinement_budget`
 (left by this update), `refinements_left_to_budget` (owed when it ends) and
 `edges_refined_late` (opened by a later budget). On the same two flights
-83348 and 53857 edges are left to a later budget, at most 3600 and 3924 are
-owed at once, an owed edge waits 10 and 13 updates on average, and 9437 and
-11650 edges that had stayed blocked are opened; the update's time is
-unchanged (152.0 and 155.6 ms at the 95th percentile against 156.3 and
+96743 and 69120 edges are left to a later budget, at most 6508 and 5911 are
+owed at once, an owed edge waits 18 and 28 updates on average, and 8673 and
+13167 edges that had stayed blocked are opened; the update's time is
+unchanged (151.9 and 155.9 ms at the 95th percentile against 156.3 and
 155.7). On three surveys of the stereo set, whose updates often end before
 their deadline, 260495, 83868 and 59257 edges left without a probe become
 28871, 7125 and 7302 left to a later budget, none of them owed when the

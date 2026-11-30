@@ -322,14 +322,12 @@ TEST(PersistentDStarLitePlanner3DTest,
 }
 
 TEST(PersistentDStarLitePlanner3DTest,
-     APlannerWithoutARouteSpendsItsUpdateOnTheDetoursItsBudgetLeft) {
+     APlannerWhoseProbeBudgetIsBelowItsBlockedEdgesLeavesNoDetourUntried) {
   // The same wall asked of the planner with one probe an update, on a world
-  // that never changes: whichever edge takes the probe, both doorways and the
-  // closed rows are left to the budget. An update that ends with no route to
-  // the goal and nothing to publish has its time to the deadline for them:
-  // the first update leaves none owed, the doorway it opens so reaches the
-  // searches, and the next update publishes the route, with the feasibility
-  // search first and without it.
+  // that never changes: whichever edge takes the probe, a doorway and the
+  // closed rows are left to the budget. The planner pays them update by
+  // update, tells its searches of the doorway it opens so, and publishes the
+  // route, with the feasibility search first and without it.
   for (const bool feasibility_first : {false, true}) {
     RefinedDoorwayFixture fixture;
     fixture.config.maximum_edge_refinement_probes = 1U;
@@ -337,21 +335,51 @@ TEST(PersistentDStarLitePlanner3DTest,
     PersistentDStarLitePlanner3D planner{fixture.config};
     const PersistentPlannerRequest3D req =
         request(fixture.start, fixture.goal, world(fixture.occupancy, 1U));
-    const PlannerUpdate3D first = planner.plan(req);
-    EXPECT_GT(first.telemetry.edges_left_to_refinement_budget, 0U)
-        << "the fixture no longer outruns one probe";
-    EXPECT_EQ(first.telemetry.refinements_left_to_budget, 0U)
-        << "feasibility first " << feasibility_first;
-    EXPECT_GT(first.telemetry.edges_refined_late, 0U)
-        << "no doorway was opened after the budget";
-    PlannerUpdate3D update = first;
-    for (int updates = 0; updates < 8 && !update.publishable(); ++updates) {
-      update = planner.plan(req);
+    // A route is published once, by the update that finds it; the detours
+    // still owed are paid on after it.
+    std::optional<PlannerUpdate3D> route;
+    std::size_t opened_late{0U};
+    std::size_t left_by_first{0U};
+    std::size_t owed{0U};
+    for (int updates = 0; updates < 400; ++updates) {
+      PlannerUpdate3D update = planner.plan(req);
+      opened_late += update.telemetry.edges_refined_late;
+      owed = update.telemetry.refinements_left_to_budget;
+      if (updates == 0) {
+        left_by_first = update.telemetry.edges_left_to_refinement_budget;
+      }
+      if (update.publishable() && !route.has_value()) {
+        route = std::move(update);
+      }
+      if (route.has_value() && owed == 0U) {
+        break;
+      }
     }
-    ASSERT_TRUE(update.publishable()) << "feasibility first " << feasibility_first;
-    expectRawValid(candidate(update).points, *fixture.occupancy,
-                   planner.config().physical_footprint);
+    EXPECT_GT(left_by_first, 0U) << "the fixture no longer outruns one probe";
+    EXPECT_EQ(owed, 0U) << "feasibility first " << feasibility_first;
+    EXPECT_GT(opened_late, 0U) << "no doorway was opened after the budget";
+    ASSERT_TRUE(route.has_value()) << "feasibility first " << feasibility_first;
+    expectRawValid(candidate(route.value_or(PlannerUpdate3D{})).points,
+                   *fixture.occupancy, planner.config().physical_footprint);
   }
+}
+
+TEST(PersistentDStarLitePlanner3DTest,
+     APassBeyondTheBudgetLeavesNoDetourUntriedInOneUpdate) {
+  // What the planner gives a vehicle shut in a component its searches closed:
+  // the deadline as the pass's only bound. One probe an update, both the
+  // upper doorway and the closed rows owed, and one pass pays them all.
+  BudgetSpentBeforeTheUpperDoorway spent;
+  detail::PlannerLattice3D& lattice = spent.lattice;
+  static_cast<void>(lattice.rankedEdgeCost({3, 0, 1}, {4, 0, 1}));
+  static_cast<void>(lattice.rankedEdgeCost({3, 2, 1}, {4, 2, 1}));
+  ASSERT_EQ(lattice.refinementsLeftToBudget(), 3U);
+  lattice.beginEdgeRefinementBudget();
+  lattice.retryRefinementsLeftToBudget(std::chrono::steady_clock::time_point::max(),
+                                       true);
+  EXPECT_EQ(lattice.refinementsLeftToBudget(), 0U);
+  EXPECT_EQ(lattice.takeLateRefinedEdges().size(), 1U);
+  EXPECT_GT(lattice.edgeRefinementProbes(), 1U);
 }
 
 TEST(PersistentDStarLitePlanner3DTest, APathIsAcceptedOnlyAsItsRoutePiecesClear) {

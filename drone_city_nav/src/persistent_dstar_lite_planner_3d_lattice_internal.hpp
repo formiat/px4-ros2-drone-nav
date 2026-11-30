@@ -418,8 +418,9 @@ public:
   // a search gets its detours there, if the budget lasts; this pass is for
   // the ones no search asks again, which on a world that stands still is all
   // of them. `beyond_budget` leaves the deadline as its only bound: the
-  // budget keeps the detours from taking a search's time, and an update with
-  // no route to the goal and nothing to publish has no better use of its own.
+  // budget keeps the detours from taking a search's time, and the update of a
+  // vehicle shut in a component its searches closed has no better use of its
+  // own.
   void retryRefinementsLeftToBudget(std::chrono::steady_clock::time_point deadline,
                                     bool beyond_budget);
   // The edges a later budget found a detour for since the last call. The
