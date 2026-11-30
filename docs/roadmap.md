@@ -2030,9 +2030,19 @@ verified here before anything is taken.
    7940 and 12328 edges that had stayed blocked are opened by a later budget,
    at most 17722 and 13688 are owed at once, and the update's time is unchanged;
    three surveys replayed end with none owed
-   ([replanning.md](replanning.md)). Found on the way and repaired: node
-   placements were not forgotten on a change of the world when the clearance
-   ranking was off. Their queue with a cursor, an overflow bitmap and a
+   ([replanning.md](replanning.md)). Three ladders of two lidar flights and
+   one on the stereo set were flown. The first two (r4363 to r4370: no
+   contact, every goal) held a route less than the base, and each named a
+   cost of the first versions: a pass that took an update's whole time when a
+   route was lost for a moment (now only for a vehicle shut in), and fans
+   whose point validations ran uncharged on every blocked edge and took a
+   third of the feasibility search's expansions (now one probe a fan, and no
+   fan on a spent budget). The third, on dc46739f (r4371 to r4373): 2.079 and
+   2.564 m/s on the lidar and 1.464 on the stereo set, the route availability
+   95.01, 95.49 and 98.89 percent against 93.03 to 95.96 and 98.19 to 98.65
+   in the base's flights, 7891 to 11215 edges opened by a later budget in
+   each. Found on the way and repaired: node placements were not forgotten on
+   a change of the world when the clearance ranking was off. Their queue with a cursor, an overflow bitmap and a
    change epoch is not taken; two of their tests are, rewritten on this tree.
 4. **The lidar's self filter**: 0.9 m against propellers that end at 0.386 m.
    Find why 0.9, lower it, fly the series.
