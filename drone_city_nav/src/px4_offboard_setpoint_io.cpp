@@ -153,8 +153,12 @@ px4_msgs::msg::TrajectorySetpoint buildBrakingHoldTrajectorySetpoint(
   const double acceleration_mps2 =
       std::min(braking_acceleration_mps2, speed_mps / braking_response_s);
   const double scale = acceleration_mps2 / speed_mps;
+  // The velocity the braking leaves one response time on, nought near rest.
+  const double remaining = std::max(0.0, 1.0 - scale * braking_response_s);
+  const double nan = std::numeric_limits<double>::quiet_NaN();
   return buildMppiPathTrajectorySetpoint(
-      timestamp_us, local_target, target_altitude_m, Point2{0.0, 0.0}, 0.0,
+      timestamp_us, Point2{nan, nan}, target_altitude_m,
+      Point2{local_velocity_xy.x * remaining, local_velocity_xy.y * remaining}, 0.0,
       Point2{-local_velocity_xy.x * scale, -local_velocity_xy.y * scale},
       -vertical_velocity_up_mps * scale, yaw_rad, 0.0);
 }

@@ -349,7 +349,15 @@ Speed policy and liveness:
 - `unavailable_path_braking_response_s`: the time that hold brings a residual
   velocity to zero over; the braking is full above response times acceleration
   and proportional below it, so a vehicle that has all but stopped is settled
-  rather than thrown the other way;
+  rather than thrown the other way. It is also how far the brake's velocity
+  setpoint runs ahead of the vehicle's own velocity: the setpoint carries the
+  acceleration and the velocity it leaves one response time on, and no
+  horizontal position while the vehicle moves (specification K98). A pinned
+  position and a zero velocity beside the acceleration made the autopilot ask
+  twice what the airframe gives, and PX4's anti-windup left the excess in its
+  velocity integrator along the motion: the hold after the stop carried the
+  vehicle some half a metre onward (`tools/brake_windup.py`; r4399 touched the
+  wall it had braked for);
 - the same minimum/maximum target altitude contract as the planner;
 - expected vehicle role, mission epoch, and destruction topic;
 - bounded death force-disarm retry period;

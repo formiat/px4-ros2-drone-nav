@@ -32,16 +32,19 @@ TEST(Px4OffboardSetpointIo, BuildsPositionAndVelocityControlModes) {
 }
 
 TEST(Px4OffboardSetpointIo, BrakingHoldOpposesTheVelocityAtTheBrakingAcceleration) {
-  // Moving at 3-4-0 m/s (speed 5), the hold pins the position, asks for zero
-  // velocity, and brakes along the velocity at the given magnitude: 4 m/s^2
-  // splits as -2.4, -3.2 horizontally, nothing vertically.
+  // Moving at 3-4-0 m/s (speed 5), the hold brakes along the velocity at the
+  // given magnitude, 4 m/s^2 split as -2.4, -3.2 horizontally and nothing
+  // vertically, and asks for the velocity that leaves a quarter of a second
+  // on: 4 m/s, split as 2.4, 3.2. It names no horizontal position: a pin
+  // behind the vehicle and a zero velocity made the autopilot ask more than
+  // the airframe gives, and its integrator kept the difference (K98).
   const auto braking = buildBrakingHoldTrajectorySetpoint(
       7U, Point2{1.0, 2.0}, 10.0, Point2{3.0, 4.0}, 0.0, 4.0, 0.25, 0.5);
-  EXPECT_FLOAT_EQ(braking.position[0], 1.0F);
-  EXPECT_FLOAT_EQ(braking.position[1], 2.0F);
+  EXPECT_TRUE(std::isnan(braking.position[0]));
+  EXPECT_TRUE(std::isnan(braking.position[1]));
   EXPECT_FLOAT_EQ(braking.position[2], -10.0F);
-  EXPECT_FLOAT_EQ(braking.velocity[0], 0.0F);
-  EXPECT_FLOAT_EQ(braking.velocity[1], 0.0F);
+  EXPECT_FLOAT_EQ(braking.velocity[0], 2.4F);
+  EXPECT_FLOAT_EQ(braking.velocity[1], 3.2F);
   EXPECT_FLOAT_EQ(braking.velocity[2], 0.0F);
   EXPECT_FLOAT_EQ(braking.acceleration[0], -2.4F);
   EXPECT_FLOAT_EQ(braking.acceleration[1], -3.2F);
@@ -61,6 +64,9 @@ TEST(Px4OffboardSetpointIo, BrakingHoldOpposesTheVelocityAtTheBrakingAcceleratio
       7U, Point2{0.0, 0.0}, 10.0, Point2{0.4, 0.0}, 0.0, 4.0, 0.25, 0.0);
   EXPECT_FLOAT_EQ(settling.acceleration[0], -1.6F);
   EXPECT_FLOAT_EQ(settling.acceleration[1], 0.0F);
+  // The velocity asked for is nought there, as it was at every speed before.
+  EXPECT_FLOAT_EQ(settling.velocity[0], 0.0F);
+  EXPECT_FLOAT_EQ(settling.velocity[1], 0.0F);
 
   // At rest the hold is the plain position hold, with no motion feedforward.
   const auto resting = buildBrakingHoldTrajectorySetpoint(

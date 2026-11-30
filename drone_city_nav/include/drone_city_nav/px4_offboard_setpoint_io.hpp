@@ -61,16 +61,32 @@ buildTurningPositionTrajectorySetpoint(std::uint64_t timestamp_us, Point2 local_
 // of a zero error: measured, a vehicle handed such a hold at 1.9 m/s took
 // nine tenths of a metre to stop, half the deceleration the navigation stack
 // plans its stopping distances against, and met the structure it had been
-// stopped for. The hold therefore carries the braking as well: the position
-// it is pinned to, a zero velocity, and an acceleration opposing the
-// vehicle's velocity. The acceleration is the one that brings the velocity to
-// zero over `braking_response_s`, capped at `braking_acceleration_mps2`: full
-// braking from speed, and a proportional one near rest. Full braking against a
-// residual of a few tenths of a metre a second throws the vehicle the other
-// way, and one recorded flight rang between the two for a second and a half at
-// half a metre a second, never below the rest tolerance, and walked forty
-// centimetres into the wall it had just stopped for. A vehicle already at rest
-// gets the plain position hold.
+// stopped for. The hold therefore carries the braking as well: an
+// acceleration opposing the vehicle's velocity, and the velocity that
+// acceleration leaves one `braking_response_s` on. The acceleration is the one
+// that brings the velocity to zero over `braking_response_s`, capped at
+// `braking_acceleration_mps2`: full braking from speed, and a proportional one
+// near rest. Full braking against a residual of a few tenths of a metre a
+// second throws the vehicle the other way, and one recorded flight rang
+// between the two for a second and a half at half a metre a second, never
+// below the rest tolerance, and walked forty centimetres into the wall it had
+// just stopped for.
+//
+// While it brakes the hold names no horizontal position, and its velocity is
+// not nought (specification K98). Until 2026-11-30 it carried the pin and a
+// zero velocity beside the acceleration: the autopilot's velocity loop added
+// its own answer to a velocity error as large as the speed, asked ten metres a
+// second squared and more where the airframe gives five or six, and its
+// anti-windup turned the excess into a charge of the velocity integrator along
+// the motion (0.9 m/s2 at the median of forty-six brakes, 1.65 in r4399). A
+// position hold lets such a charge carry the vehicle onward half a metre and
+// unwinds it over seconds: r4399 stood 0.55 m short of the wall it had braked
+// for and crept into it with a rotor. The velocity setpoint now runs ahead of
+// the vehicle's own by the response time alone, the loop asks one and a half
+// times the acceleration and no more, and what the brake leaves in the
+// integrator points back along the way flown. The vertical axis keeps its
+// pinned height. A vehicle already at rest gets the plain position hold at
+// `local_target`.
 [[nodiscard]] px4_msgs::msg::TrajectorySetpoint buildBrakingHoldTrajectorySetpoint(
     std::uint64_t timestamp_us, Point2 local_target, double target_altitude_m,
     Point2 local_velocity_xy, double vertical_velocity_up_mps,
