@@ -2009,8 +2009,30 @@ verified here before anything is taken.
    it again. Their record of the exit status, which needs the autopilot
    launched through a FIFO, is not taken. The script test builds the case
    without a flight (`test_validate_drone_nav_headless.py`).
-3. **The lattice edge left blocked**: an edge the probe budget did not reach
-   is blocked until an obstacle is removed; their resumable refinement.
+3. **The lattice edge left blocked** (done, 2026-11-29, 86022646 and the
+   commit of this record,
+   specification K96; the finding is naipi11's, their `a690f87d`): an edge the
+   probe budget did not reach was cached blocked like an edge whose every
+   detour was refused, until an obstacle left the map. Measured first on the
+   planner's line (8fd898b3): the budget of 256 probes ended in 594 updates
+   of 611 on the lidar's Urban flight and 372749 blocked edges were left
+   without one probe (r2918; 222337 on the stereo set, r2944) — the detours
+   were tried on the first twenty or so blocked edges of an update and on
+   none of the other six hundred, so a queue served at the budget's rate,
+   their design, would never drain in flight. Done instead: the budget is no
+   longer spent where no detour can help (an edge to a node the body cannot
+   occupy, a waypoint the body cannot occupy: a third of the edges that had
+   been left remain), and what it still does not reach is marked and gets its
+   detours when a search asks the edge again or from what an update leaves of
+   its budget (of its time, when it holds no route to the goal and publishes
+   nothing); an edge opened so reaches both searches. On the same flights
+   9437 and 11650 edges that had stayed blocked are opened by a later budget,
+   at most 3600 and 3924 are owed at once, and the update's time is unchanged;
+   three surveys replayed end with none owed
+   ([replanning.md](replanning.md)). Found on the way and repaired: node
+   placements were not forgotten on a change of the world when the clearance
+   ranking was off. Their queue with a cursor, an overflow bitmap and a
+   change epoch is not taken; two of their tests are, rewritten on this tree.
 4. **The lidar's self filter**: 0.9 m against propellers that end at 0.386 m.
    Find why 0.9, lower it, fly the series.
 5. The log line of a refused stop with its evidence (their pull request #2),

@@ -417,8 +417,11 @@ public:
   // lattice and from where the last call stopped. Such an edge asked again by
   // a search gets its detours there, if the budget lasts; this pass is for
   // the ones no search asks again, which on a world that stands still is all
-  // of them.
-  void retryRefinementsLeftToBudget(std::chrono::steady_clock::time_point deadline);
+  // of them. `beyond_budget` leaves the deadline as its only bound: the
+  // budget keeps the detours from taking a search's time, and an update with
+  // no route to the goal and nothing to publish has no better use of its own.
+  void retryRefinementsLeftToBudget(std::chrono::steady_clock::time_point deadline,
+                                    bool beyond_budget);
   // The edges a later budget found a detour for since the last call. The
   // searches priced them blocked and have to be told.
   [[nodiscard]] std::vector<PersistentPlannerEdge3D> takeLateRefinedEdges();
@@ -693,6 +696,7 @@ private:
   std::vector<std::uint16_t> refinement_left_;
   std::size_t refinement_left_count_{0U};
   std::size_t refinement_left_cursor_{0U};
+  bool refinement_budget_lifted_{false};
   std::vector<PersistentPlannerEdge3D> late_refined_edges_;
   [[nodiscard]] bool refinementLeft(LevelZeroSlot slot) const noexcept;
   void setRefinementLeft(LevelZeroSlot slot, bool left);

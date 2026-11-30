@@ -233,8 +233,11 @@ probes and how many the body reached, and `seed_distance_m` /
 lies relative to the start (negative without one) and its contact tolerance.
 `edge_refinement_probes` is what the update spent of its budget of detour
 probes (`persistent_planner_maximum_edge_refinement_probes`), and
-`edges_left_to_refinement_budget` the blocked edges whose detours the budget
-ended before every one was tried.
+`edges_left_to_refinement_budget` the blocked edges the budget ended before
+their detours were tried; `refinements_left_to_budget` is how many such edges
+are still owed their detours when the update ends, and `edges_refined_late`
+how many a later budget's detour opened in this update
+([replanning.md](replanning.md), specification K96).
 
 `PRODUCTION_MPPI_SUMMARY` also reports the planning-service lifecycle counters:
 `route_planning_queued`, `route_planning_processed`,

@@ -437,6 +437,45 @@ update may spend on refinement: near occupied evidence most edges fail their
 straight sweep, and unbounded the refinement would take the whole compute
 budget. Zero offsets disable it.
 
+The budget is short of the edges an update meets, and what it does not reach
+is owed, not refused (specification K96, roadmap item 43 point 3; the finding
+is naipi11's). Until 2026-11-29 an edge whose straight sweep had failed was
+cached blocked whether its detours had been tried and refused or the budget
+had ended before them, and stayed so until an occupied cell left the map: in
+an Urban flight the budget ended in 594 updates of 611 and 372749 edges were
+left so (r2918; 222337 on the stereo set, r2944). Three things answer it.
+An edge to a node the body cannot occupy anywhere in its cell is blocked from
+the node's placement, before the sweep and without a fan: no detour ends
+anywhere else. A waypoint the body cannot occupy is refused by one point's
+validation and takes no probe, so a wall between two nodes that stand costs
+the budget nothing. And an edge the budget still does not reach is marked
+beside its state (a bit an edge, allocated with the first such edge) and gets
+its detours later: when a search asks the edge again with a budget in hand,
+which spends the probes where the searches look, or from what the update left
+of its budget when it ends, in the lattice's order from where the last update
+stopped, which serves a world that stands still. An update that holds no
+route to the goal and has nothing to publish gives the pass its time to the
+deadline, not the budget alone: the budget keeps the detours out of a
+search's time, and such an update has no better use of its own. A fan that starts is
+finished, the budget being asked once before its first probe: a fan cut
+halfway started over when tried again. An edge a late detour opens is handed
+to the D* session with both its ends (the end beyond a blocked edge usually
+holds no record) and lets the feasibility search run once more on a component
+it had closed. `PERSISTENT_PLANNER3D` counts it: `edges_left_to_refinement_budget`
+(left by this update), `refinements_left_to_budget` (owed when it ends) and
+`edges_refined_late` (opened by a later budget). On the same two flights
+83348 and 53857 edges are left to a later budget, at most 3600 and 3924 are
+owed at once, an owed edge waits 10 and 13 updates on average, and 9437 and
+11650 edges that had stayed blocked are opened; the update's time is
+unchanged (152.0 and 155.6 ms at the 95th percentile against 156.3 and
+155.7). On three surveys of the stereo set, whose updates often end before
+their deadline, 260495, 83868 and 59257 edges left without a probe become
+28871, 7125 and 7302 left to a later budget, none of them owed when the
+flight ends, and 10331, 2729 and 2789 are opened late (r4317, r4319, r4335
+replayed). In a flight whose updates run to their deadline the pass at the
+update's end gets no time and the late detours come from the searches' own
+queries; the pass's order is the lattice's, not the vehicle's (the register).
+
 The raw sweep is the authority on every candidate, and a segment it rejects
 has to reach the cache entry that admitted it. A rejected segment names the
 lattice edge it stands for — a straight edge, or a refined edge through its

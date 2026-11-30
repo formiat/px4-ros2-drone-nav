@@ -30,7 +30,7 @@ void PlannerLattice3D::beginEdgeRefinementBudget() noexcept {
 }
 
 bool PlannerLattice3D::edgeRefinementBudgetRemaining() const noexcept {
-  return config_->edge_refinement_offsets == 0U ||
+  return config_->edge_refinement_offsets == 0U || refinement_budget_lifted_ ||
          edge_refinement_probes_ < config_->maximum_edge_refinement_probes;
 }
 
@@ -617,20 +617,18 @@ unsigned PlannerLattice3D::finishLeftRefinement(const PersistentPlannerEdge3D& e
 }
 
 void PlannerLattice3D::retryRefinementsLeftToBudget(
-    const std::chrono::steady_clock::time_point deadline) {
+    const std::chrono::steady_clock::time_point deadline, const bool beyond_budget) {
+  refinement_budget_lifted_ = beyond_budget;
   const std::size_t nodes = refinement_left_.size();
+  bool out_of_time{false};
   for (std::size_t scanned = 0U; scanned < nodes && refinement_left_count_ != 0U &&
-                                 edgeRefinementBudgetRemaining();
+                                 edgeRefinementBudgetRemaining() && !out_of_time;
        ++scanned) {
     const std::size_t index = refinement_left_cursor_;
     if (refinement_left_[index] == 0U) {
       refinement_left_cursor_ = (index + 1U) % nodes;
       continue;
     }
-    if (std::chrono::steady_clock::now() >= deadline) {
-      return;
-    }
-    refinement_left_cursor_ = (index + 1U) % nodes;
     const PersistentPlannerNode3D first = nodeAt(index);
     for (std::size_t direction = 0U; direction < kLevelZeroDirections; ++direction) {
       const LevelZeroSlot slot{.node = index, .direction = direction};
@@ -645,14 +643,20 @@ void PlannerLattice3D::retryRefinementsLeftToBudget(
         setRefinementLeft(slot, false);
         continue;
       }
-      if (!edgeRefinementBudgetRemaining()) {
-        return;
+      out_of_time = std::chrono::steady_clock::now() >= deadline;
+      if (out_of_time || !edgeRefinementBudgetRemaining()) {
+        break;
       }
       placeNode(first);
       placeNode(second);
       static_cast<void>(finishLeftRefinement(canonicalEdge(first, second), slot));
     }
+    // A node left with an edge still owed is where the next pass begins.
+    if (refinement_left_[index] == 0U) {
+      refinement_left_cursor_ = (index + 1U) % nodes;
+    }
   }
+  refinement_budget_lifted_ = false;
 }
 
 std::vector<PersistentPlannerEdge3D> PlannerLattice3D::takeLateRefinedEdges() {

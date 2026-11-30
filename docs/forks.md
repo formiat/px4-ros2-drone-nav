@@ -167,6 +167,23 @@ a register of debt, run numbers as evidence). What the copy holds since
 - `tools/airframe_braking.py`: the airframe's braking from the true pose.
   Taken on 2026-11-24 with their name in the file (`d59ba2ac`), runs named
   as here and the plausible entry speed the open sky's.
+- **A lattice edge left blocked by the probe budget** (`a690f87d`, `0564011b`,
+  `a4a35bff`, 2026-11-06 to 08): a blocked edge whose waypoint fan stopped on
+  the update's budget was cached as a refused one and never retried on a
+  world that stands still (their frozen map of r3510: no route in 300
+  updates at 256 probes, a route at a million). Their repair: the fan keeps
+  a cursor in a bounded queue, with an overflow bitmap and a change epoch,
+  served before the repair with an even share an edge.
+  Taken on 2026-11-29 (roadmap item 43 point 3, specification K96) with their
+  name in the commit (`86022646`: `Based-on: naipi11/PX4-ROS2-NAV a690f87d`
+  and `0564011b`, `Original-author: naipi11`) and in the CHANGELOG: the
+  finding, the idea of carrying an unfinished fan to later updates, the hand
+  of an opened edge to the D* session with both its ends, and two tests,
+  rewritten on this tree. Their code was read and not copied: measured here,
+  the budget ends in nine updates of ten and six hundred edges an update are
+  left, which a queue at the budget's rate cannot drain, so the budget was
+  first taken off the edges no detour can open and the rest is served where
+  the searches ask again.
 - The pull request #2: the log line of a refused stop carries the evidence it
   was derived from (70 lines, three files).
 - Taken on 2026-11-18: the clauses of the previous control's evidence

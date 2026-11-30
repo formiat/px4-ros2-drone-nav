@@ -44,9 +44,12 @@ void PersistentDStarLitePlanner3DImpl::installWorld(
 }
 
 void PersistentDStarLitePlanner3DImpl::finishRefinementsLeftToBudget(
-    const std::chrono::steady_clock::time_point deadline,
+    const std::chrono::steady_clock::time_point deadline, const bool publishes,
     PlannerTelemetry3D& telemetry) {
-  lattice_.retryRefinementsLeftToBudget(deadline);
+  const SpatialRouteCandidate3D* const held = coordinator_.incumbent();
+  const bool holds_goal_route =
+      held != nullptr && spatialRouteCandidateReachesGoal3D(held->source);
+  lattice_.retryRefinementsLeftToBudget(deadline, !holds_goal_route && !publishes);
   const std::vector<PersistentPlannerEdge3D> opened = lattice_.takeLateRefinedEdges();
   for (const PersistentPlannerEdge3D& edge : opened) {
     dstar_session_.scheduleOpenedEdge(edge);

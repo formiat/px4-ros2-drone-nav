@@ -609,10 +609,12 @@ private:
   // the component it closed is not closed any more.
   bool late_refinement_opened_{false};
   // Ends an update: what is left of its probe budget goes to the edges an
-  // earlier budget left untried, and the edges that opened so, here or under
-  // a search's own query, reach the searches that had priced them blocked.
+  // earlier budget left untried — what is left of its time, when it holds no
+  // route to the goal and publishes nothing — and the edges that opened so,
+  // here or under a search's own query, reach the searches that had priced
+  // them blocked.
   void finishRefinementsLeftToBudget(std::chrono::steady_clock::time_point deadline,
-                                     PlannerTelemetry3D& telemetry);
+                                     bool publishes, PlannerTelemetry3D& telemetry);
   // Consecutive updates in which the searches' component was closed and no
   // route was held. The fallbacks behind the fill answer a pocket, which
   // lasts; an exhaustion the next scan undoes is not one, and sending the
