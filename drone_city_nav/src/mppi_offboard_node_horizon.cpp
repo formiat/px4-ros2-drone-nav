@@ -416,6 +416,14 @@ void MppiOffboardNode::publishUnavailablePathHoldSetpoint() {
           : altitude_m_;
   const bool pinned_now = unavailable_path_hold_pin_.acquire(
       Point3{hold_local.x, hold_local.y, hold_altitude_m});
+  const bool moving = currentSpeedMps() > kStationaryExecutionHoldSpeedToleranceMps;
+  // The hold's place is where the vehicle first rests in it, not where the
+  // hold began; a stationary hold that expired keeps its own.
+  if (!moving) {
+    unavailable_path_hold_pin_.rest();
+  } else if (!expired_stationary_hold) {
+    unavailable_path_hold_pin_.carry(Point2{local_x_, local_y_});
+  }
   const Point3 target = unavailable_path_hold_pin_.pin().value_or(
       Point3{hold_local.x, hold_local.y, hold_altitude_m});
   if (pinned_now) {
@@ -425,9 +433,7 @@ void MppiOffboardNode::publishUnavailablePathHoldSetpoint() {
                 "FINITE_EXECUTION_PATH unavailable=true "
                 "authority=local_non_authoritative action=%s speed=%.2f "
                 "target=(%.3f,%.3f,%.3f)",
-                currentSpeedMps() > kStationaryExecutionHoldSpeedToleranceMps
-                    ? "brake_then_position_hold"
-                    : "position_hold",
+                moving ? "brake_then_position_hold" : "position_hold",
                 currentSpeedMps(), map_target.x, map_target.y,
                 target.z + px4_map_transform_.map_origin.z);
   }
@@ -436,7 +442,7 @@ void MppiOffboardNode::publishUnavailablePathHoldSetpoint() {
   // While the vehicle still moves, the hold brakes it at the stack's own
   // deceleration instead of leaving the braking to the position loop's
   // response to a zero error; once it rests, the pinned position holds it.
-  if (currentSpeedMps() > kStationaryExecutionHoldSpeedToleranceMps) {
+  if (moving) {
     const Point2 local_velocity =
         px4_map_transform_.mapVectorToLocal(Point2{velocity_x_, velocity_y_});
     setpoint_pub_->publish(buildBrakingHoldTrajectorySetpoint(

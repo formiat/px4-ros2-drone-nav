@@ -13,7 +13,10 @@ release names the asset tags it was validated with.
   along the motion: a position hold after the stop can then carry the vehicle onward, toward whatever it had braked
   for. One flight of an acceptance stood 0.55 m short of a wall and went 0.22 m further into it so, a rotor's touch
   (r4399). The brake now asks for its acceleration and the velocity that goes with it (6.6 m/s² at the median),
-  stops the vehicle as fast as before, and what it leaves in the integrator points back along the way flown.
+  stops the vehicle as fast as before, and what it leaves in the integrator points back along the way flown. The
+  place it then holds is the one it first rested at, not the one the hold began at a stopping distance behind
+  (0.4 to 1.5 m in the city; 20 m after a brake from 11.5 m/s over the open sky, where the hold and the brake took
+  the vehicle in turns for four and a half seconds, r4436).
   `tools/brake_windup.py` reads the brakes from PX4's own logs.
 - **The self filter's 0.9 m is the body's model, measured and kept** (roadmap item 43 point 4, specification K97;
   the question is naipi11's, `naipi11/PX4-ROS2-NAV c45777e1`): the obstacle memory drops every return inside a

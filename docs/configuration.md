@@ -357,7 +357,10 @@ Speed policy and liveness:
   twice what the airframe gives, and PX4's anti-windup left the excess in its
   velocity integrator along the motion: the hold after the stop carried the
   vehicle some half a metre onward (`tools/brake_windup.py`; r4399 touched the
-  wall it had braked for);
+  wall it had braked for). The position the hold keeps afterwards is the one
+  the vehicle first rests at: the pin of a hold taken in motion goes with the
+  vehicle while it brakes (`LocalHoldPin`), since the place the hold began lies
+  a stopping distance behind, 20 m after a brake from 11.5 m/s (r4436);
 - the same minimum/maximum target altitude contract as the planner;
 - expected vehicle role, mission epoch, and destruction topic;
 - bounded death force-disarm retry period;
