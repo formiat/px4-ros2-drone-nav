@@ -2054,9 +2054,17 @@ verified here before anything is taken.
    walls from every scan besides them; the camera set returns nothing of the
    vehicle and lost to the cylinder everything nearer than 0.58 m to a ring
    sensor, a fifth of its returns within 1.5 m of the axis. Now 0.45 m, 0.15 m
-   up and 0.30 m down, one cylinder for both sets, the ground under the
-   standing vehicle still inside. Their 0.40 m, from one lidar scan, is not
-   taken; their test of a measured wall return is, with their name.
+   up and 0.30 m down for the vehicle's own returns, one cylinder for both
+   sets, the ground under the standing vehicle still inside. The first ladder
+   (r4374 to r4376) said what the 0.9 m had been for: with the memory's
+   exclusion at 0.45 m too, voxels 0.75 to 0.9 m from the axis stood inside
+   the planner's model of the body (its envelope, 0.82 m) and the no-route
+   holds doubled. The filter is two cylinders since: the measured one for the
+   own returns, and the body's envelope, 0.9 m and 0.5 m up and down, for the
+   voxels a return may not lay into the memory; such a return stays in the
+   last scan, where the clearance and stopping laws read it. Their 0.40 m,
+   from one lidar scan, is not taken; their test of a measured wall return
+   is, with their name.
 5. The log line of a refused stop with its evidence (their pull request #2),
    `crash_window.py` and `airframe_braking.py` as tools; and (the review of
    2026-11-20) the clause of a refused latest-evidence revalidation

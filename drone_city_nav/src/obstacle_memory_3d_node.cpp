@@ -315,6 +315,15 @@ ObstacleMemory3DNode::ObstacleMemory3DNode()
       "lidar_self_filter_upward_extent_m", self_filter_config_.upward_extent_m);
   self_filter_config_.downward_extent_m = declare_parameter<double>(
       "lidar_self_filter_downward_extent_m", self_filter_config_.downward_extent_m);
+  self_filter_config_.memory_horizontal_radius_m =
+      declare_parameter<double>("lidar_self_filter_memory_radius_m",
+                                self_filter_config_.memory_horizontal_radius_m);
+  self_filter_config_.memory_upward_extent_m =
+      declare_parameter<double>("lidar_self_filter_memory_upward_extent_m",
+                                self_filter_config_.memory_upward_extent_m);
+  self_filter_config_.memory_downward_extent_m =
+      declare_parameter<double>("lidar_self_filter_memory_downward_extent_m",
+                                self_filter_config_.memory_downward_extent_m);
   if (!lidarSelfFilterConfigIsValid(self_filter_config_)) {
     throw std::invalid_argument{"invalid 3D lidar self-filter configuration"};
   }

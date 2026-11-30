@@ -34,27 +34,40 @@ TEST(LidarSelfFilter, PreservesNearbyExternalReturns) {
   EXPECT_FALSE(isLidarSelfReturn(Point3{0.0, 0.0, 0.40}, config));
 }
 
-TEST(LidarSelfFilter, PreservesAMeasuredWallReturnOutsideTheAirframe) {
+TEST(LidarSelfFilter, AMeasuredWallReturnOutsideTheAirframeIsKept) {
   // naipi11's r3200 (their c45777e1): a lidar endpoint 0.898 m from the body's
-  // axis that coincides with a wall of the world, and its voxel's centre. The
-  // cylinder of 0.9 m dropped it from the last scan and from the memory.
+  // axis that coincides with a wall of the world, and its voxel's centre,
+  // 0.901 m from the axis. The cylinder of 0.9 m dropped it from the last scan
+  // and from the memory as the vehicle's own. It is the world's.
   const Point3 wall_return{-0.773394, 0.456683, 0.497496};
   const Point3 wall_voxel{-0.75, 0.50, 0.375};
   EXPECT_EQ(classifyLidarSelfHit(wall_return, wall_voxel, LidarSelfFilterConfig{}),
             LidarSelfFilterDisposition::kKeep);
 }
 
-TEST(LidarSelfFilter, SeparatesDirectSelfReturnsFromVoxelQuantization) {
+TEST(LidarSelfFilter, SeparatesTheVehiclesOwnReturnsFromWhereItsBodyStands) {
   const LidarSelfFilterConfig config{};
 
+  // Inside the first cylinder: the vehicle's own.
   EXPECT_EQ(
       classifyLidarSelfHit(Point3{0.44, 0.0, 0.0}, Point3{0.375, 0.0, 0.0}, config),
       LidarSelfFilterDisposition::kDiscardFromAllObstacleInputs);
+  // The world's, with its voxel inside the body's envelope: the scan alone.
   EXPECT_EQ(
       classifyLidarSelfHit(Point3{0.46, 0.0, 0.0}, Point3{0.375, 0.0, 0.0}, config),
       LidarSelfFilterDisposition::kDiscardFromPersistentMemory);
   EXPECT_EQ(
-      classifyLidarSelfHit(Point3{0.46, 0.0, 0.0}, Point3{0.625, 0.0, 0.0}, config),
+      classifyLidarSelfHit(Point3{0.91, 0.0, 0.0}, Point3{0.875, 0.0, 0.0}, config),
+      LidarSelfFilterDisposition::kDiscardFromPersistentMemory);
+  EXPECT_EQ(
+      classifyLidarSelfHit(Point3{0.0, 0.0, 0.40}, Point3{0.125, 0.125, 0.375}, config),
+      LidarSelfFilterDisposition::kDiscardFromPersistentMemory);
+  // Beyond the envelope: the scan and the memory.
+  EXPECT_EQ(
+      classifyLidarSelfHit(Point3{0.91, 0.0, 0.0}, Point3{1.125, 0.0, 0.0}, config),
+      LidarSelfFilterDisposition::kKeep);
+  EXPECT_EQ(
+      classifyLidarSelfHit(Point3{0.0, 0.0, 0.52}, Point3{0.125, 0.125, 0.625}, config),
       LidarSelfFilterDisposition::kKeep);
   EXPECT_EQ(classifyLidarSelfHit(Point3{0.46, 0.0, 0.0}, std::nullopt, config),
             LidarSelfFilterDisposition::kKeep);
