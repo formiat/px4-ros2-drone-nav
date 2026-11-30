@@ -94,23 +94,16 @@ obstacle_memory_3d_node:
     lidar_3d_vertical_max_angle_rad: 1.5707963267948966
     lidar_3d_minimum_range_m: 0.2
     max_lidar_range_m: 35.0
-    # The cylinder about the body's axis whose returns are the vehicle's own
-    # (specification K97; `tools/self_returns.py`): the lidar's farthest
-    # return off the x500 lies 0.394 m from the axis, between the feet 0.24 m
-    # under base_link and 0.07 m over it; the camera set returns nothing of
-    # the vehicle. One cylinder for both sets, each bound some 0.06 m beyond
-    # the measured one. Another airframe states its own.
-    lidar_self_filter_radius_m: 0.45
-    lidar_self_filter_upward_extent_m: 0.15
-    lidar_self_filter_downward_extent_m: 0.30
-    # The cylinder the planner's model of the body stands in (its envelope,
-    # `physical_footprint_radius_m` 0.82 with its extents, and a voxel's half
-    # diagonal): a return outside the first cylinder whose voxel's centre
-    # lies inside this one stays in the last scan and is not laid into the
-    # memory, where it would stand inside the body at the pose that saw it.
-    lidar_self_filter_memory_radius_m: 0.9
-    lidar_self_filter_memory_upward_extent_m: 0.5
-    lidar_self_filter_memory_downward_extent_m: 0.5
+    # The cylinder about the body's axis inside which no return is taken for
+    # the world's (specification K97): the planner's model of the body, its
+    # envelope (`physical_footprint_radius_m` 0.82 with its extents) and a
+    # voxel's half diagonal, not the airframe's reach. Evidence inside the
+    # body's own model leaves the planner no start and the execution no stop
+    # that clears it. The vehicle's own returns end 0.394 m from the axis
+    # (`tools/self_returns.py`); the cylinder shrinks only with the model.
+    lidar_self_filter_radius_m: 0.9
+    lidar_self_filter_upward_extent_m: 0.5
+    lidar_self_filter_downward_extent_m: 0.5
     # The heading estimate the hits are placed with. The persistent memory
     # integrates beams only as far as that keeps a hit within two voxels of
     # its surface, 2 * resolution / tan(sigma): nineteen metres at this

@@ -2044,33 +2044,32 @@ verified here before anything is taken.
    each. Found on the way and repaired: node placements were not forgotten on
    a change of the world when the clearance ranking was off. Their queue with a cursor, an overflow bitmap and a
    change epoch is not taken; two of their tests are, rewritten on this tree.
-4. **The self filter** (done, 2026-11-30, specification K97; the finding is
+4. **The self filter** (done, 2026-11-30, specification K97; the question is
    naipi11's, their `c45777e1`): 0.9 m against propellers that end at
-   0.386 m. Why 0.9: the commit that brought it (fc55f3c9, 2026-08-20) states
-   no measurement. It is not the lidar's alone: it stands in the path both
-   sensor sets' clouds take into the memory. Measured (`tools/self_returns.py`):
-   the lidar's own returns end 0.394 m from the axis, between the feet 0.24 m
-   under base_link and 0.07 m over it, and the cylinder took 74 returns of
-   walls from every scan besides them; the camera set returns nothing of the
-   vehicle and lost to the cylinder everything nearer than 0.58 m to a ring
-   sensor, a fifth of its returns within 1.5 m of the axis. Now 0.45 m, 0.15 m
-   up and 0.30 m down for the vehicle's own returns, one cylinder for both
-   sets, the ground under the standing vehicle still inside. The first ladder
-   (r4374 to r4376) said what the 0.9 m had been for: with the memory's
-   exclusion at 0.45 m too, voxels 0.75 to 0.9 m from the axis stood inside
-   the planner's model of the body (its envelope, 0.82 m) and the no-route
-   holds doubled. The filter is two cylinders since: the measured one for the
-   own returns, and the body's envelope, 0.9 m and 0.5 m up and down, for the
-   voxels a return may not lay into the memory; such a return stays in the
-   last scan, where the clearance and stopping laws read it. Flown on the two
-   cylinders (r4377 to r4379, d10a20dc): no contact, every goal; the cave on
-   the lidar 1.918 m/s with a route 95.09 percent of the time (94.87 and
-   95.23 in the base's flights), Urban on the lidar 2.214 m/s and 93.95
-   percent (93.03 to 95.96), the cave on the stereo set at its goal in 665 s
-   (as in 764 s on the first ladder; one of five reached it in the base's
-   900 s), the time under 1 m/s a few points up, the walls beside the vehicle
-   being read. Their 0.40 m, from one lidar scan, is not taken; their test of
-   a measured wall return is, with their name.
+   0.386 m. Found why 0.9, measured what it costs, lowered it, flew it, and
+   took it back. Why: the commits that brought it (fc55f3c9, b48c89aa,
+   2026-08) state no measurement and no purpose, and the purpose is not the
+   propellers: the cylinder is the planner's model of the body, the envelope
+   of 0.82 m every path and stop is swept with, and it stands in the path
+   both sensor sets' clouds take into the memory. What it costs
+   (`tools/self_returns.py`): the lidar's own returns end 0.394 m from the
+   axis and the cylinder takes 74 returns of walls from every scan besides
+   them; the camera set returns nothing of the vehicle and loses to it every
+   surface nearer than 0.58 m to a ring sensor, a fifth of its returns
+   within 1.5 m of the axis. Lowered to the measured 0.45 m, 0.15 m up and
+   0.30 m down: with the memory's rule lowered too the observed occupancy
+   stood inside the body's model and the lidar's no-route holds doubled
+   (r4374, r4376); with the last scan's alone, the acceptance flew without a
+   contact to every goal (r4380 to r4389: 1.335 m/s on the stereo set, 2.383
+   on the lidar), and the stereo set's stops were refused four times as
+   often, each at its first segment, for a path that met the evidence the
+   set now returned from inside the envelope. Evidence inside the body's own
+   model is of no use to the validators but to refuse. The cylinder is 0.9 m
+   again, written down as what it is and held to the envelope by a test; the
+   surfaces between the airframe and the envelope stay unread until the
+   body's model is smaller (item 30) or the clearance law reads them apart
+   from the validators (the register). Their 0.40 m and their test of a wall
+   return at 0.898 m are not taken.
 5. The log line of a refused stop with its evidence (their pull request #2),
    `crash_window.py` and `airframe_braking.py` as tools; and (the review of
    2026-11-20) the clause of a refused latest-evidence revalidation

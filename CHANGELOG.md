@@ -6,16 +6,13 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
-- **The vehicle sees what stands beside it** (roadmap item 43 point 4, specification K97; found by naipi11,
-  `Based-on: naipi11/PX4-ROS2-NAV c45777e1`): the obstacle memory dropped every return inside a cylinder of 0.9 m
-  about the body's axis, 0.5 m up and down, as the vehicle's own, on both sensor sets. The lidar's own returns end
-  0.394 m from the axis and the camera set has none: a wall within 0.35 m of the body's edge was in neither the
-  memory nor the last scan, and the camera set lost a fifth of what it returned within 1.5 m. The cylinder of the
-  vehicle's own returns is now 0.45 m wide, 0.15 m up and 0.30 m down (`lidar_self_filter_*`), measured by
-  `tools/self_returns.py`, with the ground under the standing vehicle inside it; a second, the planner's model of
-  the body (0.9 m, 0.5 m up and down, `lidar_self_filter_memory_*`), keeps out of the memory the voxels that would
-  stand inside the body, as the one cylinder did. A wall beside the vehicle reaches the last scan and the laws
-  that read it.
+- **The self filter's 0.9 m is the body's model, measured and kept** (roadmap item 43 point 4, specification K97;
+  the question is naipi11's, `naipi11/PX4-ROS2-NAV c45777e1`): the obstacle memory drops every return inside a
+  cylinder of 0.9 m about the body's axis, 0.5 m up and down, on both sensor sets, while the lidar's own returns end
+  0.394 m from the axis and the camera set has none (`tools/self_returns.py`). Lowered to the measured size, the
+  cylinder was flown twice and taken back: it is the envelope every path and stop is swept with, and evidence
+  inside it leaves the planner no start and the execution no stop. The numbers are stated in the configuration and
+  held to the envelope by a test; no behaviour changes.
 - **A passage the planner's detour budget did not reach is no longer closed** (roadmap item 43 point 3,
   specification K96; found by naipi11, `Based-on: naipi11/PX4-ROS2-NAV a690f87d`): a lattice edge whose straight
   segment the body does not clear is tried through a short step off it, within a budget of 256 probes an update, and

@@ -206,12 +206,14 @@ until an obstacle is removed and their resumable refinement of such edges
 returns of walls between 0.4 and 0.9 m while the propellers end at 0.386 m
 (`c45777e1`: the radius lowered to 0.40 m from one recorded scan, 5887 close
 returns all within 0.40 m and 16 wall returns at 0.887 to 0.899 m lost to
-0.9). Taken on 2026-11-30 (roadmap item 43 point 4, specification K97) with
-their name in the commit and in the CHANGELOG: the finding and their test of
-the measured wall return. The size is measured here on both sensor sets
-(`tools/self_returns.py`), the filter standing in the camera set's path too:
-0.45 m, with the heights, not their 0.40. Stereo matching on Middlebury and
-RGB-NIR pictures stays open (roadmap item 51).
+0.9). Verified on 2026-11-30 (roadmap item 43 point 4, specification K97)
+and not taken: the measurement holds here on both sensor sets
+(`tools/self_returns.py`: the lidar's own returns end at 0.394 m, the camera
+set has none, and the cylinder takes the world's returns beyond them), and
+the cylinder lowered to it was flown twice and withdrawn, the 0.9 m being
+the planner's model of the body and not the propellers' reach. Their
+question is named in the commits and the CHANGELOG. Stereo matching on
+Middlebury and RGB-NIR pictures stays open (roadmap item 51).
 
 ### hundong2
 

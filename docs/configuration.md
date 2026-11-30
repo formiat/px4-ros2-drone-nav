@@ -40,38 +40,39 @@ alignment, sparse Occupancy3D bounds and chunk size, hit/miss integration,
 snapshot/delta cadence, self-return filtering, and selected-spectator
 current/accumulated point clouds.
 
-The self filter is two cylinders about the body's axis at base_link, and it
-stands in the one path both sensor sets' clouds take into the memory
-(specification K97).
+The self filter is a cylinder about the body's axis at base_link
+(`lidar_self_filter_radius_m`, `lidar_self_filter_upward_extent_m`,
+`lidar_self_filter_downward_extent_m`: 0.9, 0.5 and 0.5 m), and it stands in
+the one path both sensor sets' clouds take into the memory. A return inside
+it reaches neither the last scan nor the memory; a return outside it whose
+voxel's centre lies inside stays in the last scan and is kept out of the
+memory. It is not the airframe's reach but the planner's model of the body:
+the envelope every path and every stop is swept with
+(`physical_footprint_radius_m` 0.82 m, 0.23 m down and 0.35 m up) and a
+voxel's half diagonal. Evidence inside the body's own model leaves the
+planner no start and the execution no stop that clears it (specification
+K97).
 
-The first holds the vehicle's own returns (`lidar_self_filter_radius_m`,
-`lidar_self_filter_upward_extent_m`, `lidar_self_filter_downward_extent_m`:
-0.45, 0.15 and 0.30 m): a return inside it reaches neither the last scan nor
-the memory. Its size is measured (`tools/self_returns.py`): the lidar's
-farthest return off the x500 lies 0.394 m from the axis, a rotor's tip,
-between its feet 0.24 m under base_link and 0.07 m over it; the camera set
-returns nothing of the vehicle, its sensors standing 0.32 to 0.34 m out and
-looking away. Each bound stands some 0.06 m beyond the measured one, and the
-ground under the standing vehicle stays inside. Whatever else this cylinder
-holds is the world's and is lost to every law that reads the last scan: until
-2026-11-30 it was 0.9 m wide and 0.5 m up and down, and took 74 returns of
-walls from every lidar scan of an Urban flight and, on the camera set, every
-surface nearer than 0.58 m to a ring sensor, a fifth of all it returned
-within 1.5 m of the axis.
-
-The second is where the planner's model of the body stands
-(`lidar_self_filter_memory_radius_m`, `lidar_self_filter_memory_upward_extent_m`,
-`lidar_self_filter_memory_downward_extent_m`: 0.9, 0.5 and 0.5 m, over the
-body's envelope of 0.82 m, 0.23 m down and 0.35 m up): a return outside the
-first cylinder whose voxel's centre lies inside the second stays in the last
-scan and is not laid into the memory. A voxel is a quarter of a metre wide
-and its surface may lie at its far side; laid into the memory it stands
-inside the body's model at the pose that observed it, and the planner has no
-start that clears it. This is what the 0.9 m had been doing all along, for
-both purposes with one number: with the memory's cylinder at 0.45 m too, the
+What the cylinder costs is measured (`tools/self_returns.py`). The vehicle's
+own returns end far inside it: the lidar's farthest lies 0.394 m from the
+axis, a rotor's tip, between the feet 0.24 m under base_link and 0.07 m over
+it, and the camera set returns nothing of the vehicle, its sensors standing
+0.32 to 0.34 m out and looking away. Beyond them the cylinder holds the
+world's: 74 returns of walls in every lidar scan of an Urban flight, and on
+the camera set every surface nearer than 0.58 m to a ring sensor, a fifth of
+all it returns within 1.5 m of the axis, each within 0.2 m of the truth. A
+cylinder of the measured size, 0.45 m, 0.15 m up and 0.30 m down, was flown
+twice on 2026-11-30 and withdrawn. With the memory's rule lowered too, the
 observed occupancy stood inside the body 23 s of an Urban flight against 5
 to 7 and 39 s of a cave flight against 17, and the no-route holds doubled
-(r4376, r4374). Another airframe states its own six numbers.
+(r4376, r4374). With the last scan's alone lowered, the stereo set's stops
+were refused four times as often for a path that met the latest sensor
+evidence at its first segment, and it was revoked moving 70 times in five
+flights against 12 (r4380 to r4384 against r4353 to r4357), with no contact
+and no clearance gained. The surfaces between the airframe and the envelope
+stay unread until the body's model itself is smaller (roadmap item 30) or
+the clearance law is given them apart from the validators (the register).
+Another airframe states its own three numbers.
 
 Beam-adjacent surface reconstruction (`lidar_surface_interpolation_enabled`,
 `lidar_surface_interpolation_maximum_incidence_deg`,

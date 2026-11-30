@@ -12,7 +12,8 @@ that returns in a twentieth to a half comes and goes with the vehicle (a rotor's
 the ground under the standing vehicle, which shows as one layer as wide as the region and is named; the rest is the
 world's. Printed by radius and by height layer, with the farthest return of the vehicle's own, and how many returns
 of each kind lie inside the filter's cylinder: the configuration's (`lidar_self_filter_*` of
-`drone_city_nav/config/urban_mvp.yaml`) unless `--cylinder=R,UP,DOWN` names another (0.9,0.5,0.5 until 2026-11-30).
+`drone_city_nav/config/urban_mvp.yaml`) unless `--cylinder=R,UP,DOWN` names another (the measured extent of the
+vehicle's own returns with its margin is 0.45,0.15,0.30).
 
 With the flight's true pose (`gz_pose.csv`, which a kept bag may lack), by the truth as well: every return within
 1.5 m of the axis and 1 m of the height is moved into the world and looked up in the truth grid (the urban 0.25 m
@@ -20,7 +21,10 @@ grid of `log/tools/truth25` unless `--grid=` names another). A return with truth
 with none is the vehicle's own or noise; a cloud whose true body centre has no truth within 2 m is flown in the
 open, and all it returns from so near is the vehicle's own. Printed: the lookup's own check (the share of the
 returns 2 to 5 m away that the truth explains: a wrong frame shows here), then by radius the own returns with
-their heights and the world's with how many of them the cylinder holds.
+their heights and the world's with how many of them the cylinder holds; and, of the world's returns between the
+cylinder and 0.9 m from the axis within 0.5 m of base_link's height (with `--cylinder=0.45,0.15,0.30`: what the
+cylinder of 0.9 m takes beyond the vehicle's own), how far each lies from the truth: inside a truth voxel, or within 0.05, 0.10, 0.20 or 0.30 m of one — a
+return that floats before its wall meets the vehicle's path where the wall does not.
 
 Run in the dev container (rosbag2_py); a pose kept outside the repository is copied in first."""
 import csv
@@ -151,6 +155,8 @@ def main():
     own_heights = [[] for _ in range(bins)]
     own_points = []
     frames = open_frames = far_total = far_explained = clouds = 0
+    ring_bands = (0.0, 0.05, 0.10, 0.20, TRUTH_REACH_M)
+    ring_off = np.zeros(len(ring_bands), int)
     while reader.has_next():
         _, data, _ = reader.read_next()
         clouds += 1
@@ -200,7 +206,11 @@ def main():
             slot = min(int(radius[index] / 0.1), bins - 1)
             if not in_open and truth.within(turn @ body[index] + centre, TRUTH_REACH_M):
                 world[slot] += 1
-                world_filtered[slot] += bool(in_cylinder(radius[index], body[index, 2]))
+                held_by_cylinder = bool(in_cylinder(radius[index], body[index, 2]))
+                world_filtered[slot] += held_by_cylinder
+                if not held_by_cylinder and radius[index] <= 0.9 and abs(body[index, 2]) <= 0.5:
+                    place = turn @ body[index] + centre
+                    ring_off[next(band for band, reach in enumerate(ring_bands) if truth.within(place, reach))] += 1
             else:
                 own[slot] += 1
                 own_open[slot] += in_open
@@ -273,6 +283,10 @@ def main():
         print("  own returns: none")
     print(f"  the world's returns inside the filter's cylinder: {world_filtered.sum()} of {world.sum()} within "
           f"{NEAR_RADIUS_M} m of the axis")
+    if ring_off.sum():
+        shares = ", ".join(f"{'inside a truth voxel' if reach == 0.0 else f'within {reach:.2f} m'} "
+                           f"{100.0 * count / ring_off.sum():.1f} percent" for reach, count in zip(ring_bands, ring_off))
+        print(f"  the world's returns between the cylinder and 0.9 m, {ring_off.sum()}: {shares}")
 
 
 if __name__ == "__main__":
