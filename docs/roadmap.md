@@ -2044,8 +2044,19 @@ verified here before anything is taken.
    each. Found on the way and repaired: node placements were not forgotten on
    a change of the world when the clearance ranking was off. Their queue with a cursor, an overflow bitmap and a
    change epoch is not taken; two of their tests are, rewritten on this tree.
-4. **The lidar's self filter**: 0.9 m against propellers that end at 0.386 m.
-   Find why 0.9, lower it, fly the series.
+4. **The self filter** (done, 2026-11-30, specification K97; the finding is
+   naipi11's, their `c45777e1`): 0.9 m against propellers that end at
+   0.386 m. Why 0.9: the commit that brought it (fc55f3c9, 2026-08-20) states
+   no measurement. It is not the lidar's alone: it stands in the path both
+   sensor sets' clouds take into the memory. Measured (`tools/self_returns.py`):
+   the lidar's own returns end 0.394 m from the axis, between the feet 0.24 m
+   under base_link and 0.07 m over it, and the cylinder took 74 returns of
+   walls from every scan besides them; the camera set returns nothing of the
+   vehicle and lost to the cylinder everything nearer than 0.58 m to a ring
+   sensor, a fifth of its returns within 1.5 m of the axis. Now 0.45 m, 0.15 m
+   up and 0.30 m down, one cylinder for both sets, the ground under the
+   standing vehicle still inside. Their 0.40 m, from one lidar scan, is not
+   taken; their test of a measured wall return is, with their name.
 5. The log line of a refused stop with its evidence (their pull request #2),
    `crash_window.py` and `airframe_braking.py` as tools; and (the review of
    2026-11-20) the clause of a refused latest-evidence revalidation

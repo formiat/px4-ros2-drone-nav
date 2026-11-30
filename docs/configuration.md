@@ -40,6 +40,26 @@ alignment, sparse Occupancy3D bounds and chunk size, hit/miss integration,
 snapshot/delta cadence, self-return filtering, and selected-spectator
 current/accumulated point clouds.
 
+The self filter is a cylinder about the body's axis at base_link
+(`lidar_self_filter_radius_m`, `lidar_self_filter_upward_extent_m`,
+`lidar_self_filter_downward_extent_m`: 0.45, 0.15 and 0.30 m), and it stands
+in the one path both sensor sets' clouds take into the memory. A return
+inside it is the vehicle's own and reaches neither the last scan nor the
+memory; a return outside it whose voxel's centre lies inside stays in the
+last scan and is kept out of the memory. Its size is measured, not assumed
+(specification K97, `tools/self_returns.py`): the lidar's farthest return
+off the x500 lies 0.394 m from the axis, a rotor's tip, between its feet
+0.24 m under base_link and 0.07 m over it; the camera set returns nothing of
+the vehicle, its sensors standing 0.32 to 0.34 m out and looking away. Each
+bound stands some 0.06 m beyond the measured one. Whatever else the cylinder
+holds is the world's and is lost: until 2026-11-30 it was 0.9 m wide and
+0.5 m up and down, and held every surface within 0.35 m of the body's edge
+(0.55 m) — 74 returns of walls in every lidar scan of an Urban flight, and
+on the camera set every surface nearer than 0.58 m to a ring sensor, a fifth
+of all it returned within 1.5 m of the axis. The ground under the standing
+vehicle, 0.24 m under base_link, stays inside. Another airframe states its
+own three numbers.
+
 Beam-adjacent surface reconstruction (`lidar_surface_interpolation_enabled`,
 `lidar_surface_interpolation_maximum_incidence_deg`,
 `lidar_surface_interpolation_maximum_row_incidence_deg`): two adjacent returns

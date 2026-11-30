@@ -201,12 +201,17 @@ a register of debt, run numbers as evidence). What the copy holds since
 
 From the earlier branch over v0.5.0 (ideas and tests; the code no longer
 applies): the lattice edge the probe budget did not reach is cached as blocked
-until an obstacle is removed (still so here:
-`persistent_dstar_lite_planner_3d_lattice_edges.cpp`) and their resumable
-refinement of such edges; the lidar's self filter of 0.9 m drops true returns
-of walls between 0.4 and 0.9 m while the propellers end at 0.386 m (still 0.9
-here); stereo matching on Middlebury and RGB-NIR pictures (roadmap items 43
-and 51).
+until an obstacle is removed and their resumable refinement of such edges
+(taken on 2026-11-29, above); the lidar's self filter of 0.9 m drops true
+returns of walls between 0.4 and 0.9 m while the propellers end at 0.386 m
+(`c45777e1`: the radius lowered to 0.40 m from one recorded scan, 5887 close
+returns all within 0.40 m and 16 wall returns at 0.887 to 0.899 m lost to
+0.9). Taken on 2026-11-30 (roadmap item 43 point 4, specification K97) with
+their name in the commit and in the CHANGELOG: the finding and their test of
+the measured wall return. The size is measured here on both sensor sets
+(`tools/self_returns.py`), the filter standing in the camera set's path too:
+0.45 m, with the heights, not their 0.40. Stereo matching on Middlebury and
+RGB-NIR pictures stays open (roadmap item 51).
 
 ### hundong2
 

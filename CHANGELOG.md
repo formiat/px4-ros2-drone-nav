@@ -6,6 +6,13 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The vehicle sees what stands beside it** (roadmap item 43 point 4, specification K97; found by naipi11,
+  `Based-on: naipi11/PX4-ROS2-NAV c45777e1`): the obstacle memory dropped every return inside a cylinder of 0.9 m
+  about the body's axis, 0.5 m up and down, as the vehicle's own, on both sensor sets. The lidar's own returns end
+  0.394 m from the axis and the camera set has none: a wall within 0.35 m of the body's edge was in neither the
+  memory nor the last scan, and the camera set lost a fifth of what it returned within 1.5 m. The cylinder is now
+  0.45 m wide, 0.15 m up and 0.30 m down (`lidar_self_filter_*`), measured by `tools/self_returns.py`; the ground
+  under the standing vehicle stays inside it.
 - **A passage the planner's detour budget did not reach is no longer closed** (roadmap item 43 point 3,
   specification K96; found by naipi11, `Based-on: naipi11/PX4-ROS2-NAV a690f87d`): a lattice edge whose straight
   segment the body does not clear is tried through a short step off it, within a budget of 256 probes an update, and

@@ -1,21 +1,28 @@
 #!/usr/bin/env python3
-"""self_returns.py --set=lidar|cameras [--topic=NAME] [--grid=PATH] [--every=N] BAG GZ_POSE_CSV: what a sensor set
-returns from the vehicle itself, and what the obstacle memory's self filter takes from the walls (roadmap item 43
-point 4, specification K97). The cloud the memory reads (the lidar's `/lidar_3d/points` of a flight's stack bag; the
-camera set's `/stereo_depth/points`, recorded by a replay: `tools/replay_stack.sh DIR RATE /stereo_depth/points`) is
-moved into the body frame by the sensor's mount (`drone_city_nav/config/sensor_extrinsics.yaml`) and into the world
-by the flight's true pose (`gz_pose.csv`), and every return within 1.5 m of the body's axis and 1 m of its height is
-looked up in the truth grid (the urban 0.25 m grid of `log/tools/truth25` unless `--grid=` names another):
+"""self_returns.py --set=lidar|cameras [--topic=NAME] [--grid=PATH] [--every=N] [--cylinder=R,UP,DOWN] BAG
+[GZ_POSE_CSV]: what a sensor set returns from the vehicle itself, and what the obstacle memory's self filter takes
+from the world (roadmap item 43 point 4, specification K97). The cloud the memory reads (the lidar's
+`/lidar_3d/points` of a flight's stack bag; the camera set's `/stereo_depth/points`, recorded by a replay:
+`tools/replay_stack.sh DIR RATE /stereo_depth/points`) is moved into the body frame at base_link, forward-left-up,
+by the sensor's mount (`drone_city_nav/config/sensor_extrinsics.yaml`). `--every=N` reads one cloud in N.
 
-- a return with truth within 0.30 m of it is the world's;
-- a return with none is the vehicle's own (or noise), wherever it was met;
-- a frame whose true body centre has no truth within 2 m is flown in the open: everything it returns from within
-  the cylinder is the vehicle's own, whatever the lookup says.
+Without a pose, by recurrence: the returns within 1 m of the body's axis and 0.6 m of base_link's height are put
+into body-frame voxels of 0.05 m. A voxel that returns in half the clouds or more is the vehicle's structure; one
+that returns in a twentieth to a half comes and goes with the vehicle (a rotor's disc, the structure's edges) or is
+the ground under the standing vehicle, which shows as one layer as wide as the region and is named; the rest is the
+world's. Printed by radius and by height layer, with the farthest return of the vehicle's own, and how many returns
+of each kind lie inside the filter's cylinder: the configuration's (`lidar_self_filter_*` of
+`drone_city_nav/config/urban_mvp.yaml`) unless `--cylinder=R,UP,DOWN` names another (0.9,0.5,0.5 until 2026-11-30).
 
-Printed: the lookup's own check (the share of the returns 2 to 5 m away that the truth explains: a wrong frame
-shows here), the own returns' extent (the largest horizontal radius and the heights, by 0.1 m of radius), and the
-world's returns by radius: how many lie inside the filter's cylinder (0.9 m, 0.5 m up and down), which the memory
-never sees. `--every=N` reads one cloud in N. Run in the dev container (rosbag2_py)."""
+With the flight's true pose (`gz_pose.csv`, which a kept bag may lack), by the truth as well: every return within
+1.5 m of the axis and 1 m of the height is moved into the world and looked up in the truth grid (the urban 0.25 m
+grid of `log/tools/truth25` unless `--grid=` names another). A return with truth within 0.30 m is the world's; one
+with none is the vehicle's own or noise; a cloud whose true body centre has no truth within 2 m is flown in the
+open, and all it returns from so near is the vehicle's own. Printed: the lookup's own check (the share of the
+returns 2 to 5 m away that the truth explains: a wrong frame shows here), then by radius the own returns with
+their heights and the world's with how many of them the cylinder holds.
+
+Run in the dev container (rosbag2_py); a pose kept outside the repository is copied in first."""
 import csv
 import sys
 from bisect import bisect_left
@@ -28,14 +35,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from validate_static_cooperative_scenario import CHUNK_SIZE, Occupancy3D  # noqa: E402
 
 MOUNTS = {"lidar": ("lidar", "/lidar_3d/points"), "cameras": ("stereo_left", "/stereo_depth/points")}
-FILTER_RADIUS_M, FILTER_UP_M, FILTER_DOWN_M = 0.9, 0.5, 0.5
+VOXEL_M = 0.05
+REGION_RADIUS_M, REGION_HEIGHT_M = 1.0, 0.6
 NEAR_RADIUS_M, NEAR_HEIGHT_M = 1.5, 1.0
 TRUTH_REACH_M = 0.30
 OPEN_REACH_M = 2.0
 
 
 def arguments():
-    options = {"set": None, "topic": None, "grid": "log/tools/truth25/urban_r025.occupancy3d", "every": "1"}
+    options = {"set": None, "topic": None, "grid": "log/tools/truth25/urban_r025.occupancy3d", "every": "1",
+               "cylinder": None}
     paths = []
     for argument in sys.argv[1:]:
         if argument.startswith("--") and "=" in argument:
@@ -43,9 +52,9 @@ def arguments():
             options[name] = value
         else:
             paths.append(argument)
-    if options["set"] not in MOUNTS or len(paths) != 2:
+    if options["set"] not in MOUNTS or len(paths) not in (1, 2):
         sys.exit(__doc__)
-    return options, Path(paths[0]), Path(paths[1])
+    return options, Path(paths[0]), Path(paths[1]) if len(paths) == 2 else None
 
 
 def rotation(w, x, y, z):
@@ -57,7 +66,6 @@ def rotation(w, x, y, z):
 class Truth:
     def __init__(self, path):
         grid = Occupancy3D.load(Path(path))
-        self.bounds = grid.bounds
         self.resolution = grid.bounds.resolution_m
         self.origin = np.array([grid.bounds.origin_x_m, grid.bounds.origin_y_m, grid.bounds.origin_z_m])
         self.chunks = grid.chunks
@@ -110,11 +118,17 @@ def main():
     if any(abs(angle) > 1.0e-9 for angle in mounts[mount_name]["rpy_rad"]):
         sys.exit(f"{mount_name} is mounted turned: this tool moves a cloud by the mount's position alone")
     base_link_height = float(mounts["base_link_height_m"])
+    if options["cylinder"]:
+        filter_radius, filter_up, filter_down = (float(value) for value in options["cylinder"].split(","))
+    else:
+        memory = yaml.safe_load(open("drone_city_nav/config/urban_mvp.yaml"))["obstacle_memory_3d_node"]
+        filter_radius, filter_up, filter_down = (memory["ros__parameters"][f"lidar_self_filter_{name}_m"]
+                                                 for name in ("radius", "upward_extent", "downward_extent"))
     every = int(options["every"])
 
-    poses = [[float(value) for value in row[:8]] for row in csv.reader(open(pose_path))]
+    poses = [[float(value) for value in row[:8]] for row in csv.reader(open(pose_path))] if pose_path else []
     stamps = [pose[0] for pose in poses]
-    truth = Truth(options["grid"])
+    truth = Truth(options["grid"]) if pose_path else None
 
     reader = rosbag2_py.SequentialReader()
     reader.open(rosbag2_py.StorageOptions(uri=str(bag), storage_id="mcap"),
@@ -123,6 +137,11 @@ def main():
         sys.exit(f"{bag} holds no {topic}")
     reader.set_filter(rosbag2_py.StorageFilter(topics=[topic]))
 
+    def in_cylinder(radius, height):
+        return (radius <= filter_radius) & (height >= -filter_down) & (height <= filter_up)
+
+    # By recurrence: clouds a voxel returns in, the returns it holds (all, and inside the cylinder), their extent.
+    voxels = {}
     edges = np.arange(0.0, NEAR_RADIUS_M + 1.0e-9, 0.1)
     bins = len(edges) - 1
     own = np.zeros(bins, int)
@@ -139,45 +158,103 @@ def main():
             continue
         message = deserialize_message(data, PointCloud2)
         stamp = message.header.stamp.sec + 1.0e-9 * message.header.stamp.nanosec
-        at = min(bisect_left(stamps, stamp), len(poses) - 1)
-        if abs(stamps[at] - stamp) > 0.05:
+        at = min(bisect_left(stamps, stamp), len(poses) - 1) if poses else 0
+        if poses and abs(stamps[at] - stamp) > 0.05:
             continue
         points = np.array([[p[0], p[1], p[2]] for p in
                            point_cloud2.read_points(message, field_names=("x", "y", "z"), skip_nans=True)]).reshape(-1, 3)
         points = points[np.isfinite(points).all(axis=1)]
         frames += 1
+        if frames % 200 == 0:
+            print(f"  {frames} clouds read, sim {stamp:.0f} s", file=sys.stderr, flush=True)
+        body = points + mount
+        radius = np.hypot(body[:, 0], body[:, 1])
+        region = (radius <= REGION_RADIUS_M) & (np.abs(body[:, 2]) <= REGION_HEIGHT_M)
+        cells = np.floor(body[region] / VOXEL_M).astype(int)
+        held = in_cylinder(radius[region], body[region][:, 2])
+        seen = set()
+        for cell, reach, height, inside in zip(map(tuple, cells), radius[region], body[region][:, 2], held):
+            entry = voxels.get(cell)
+            if entry is None:
+                entry = voxels[cell] = [0, 0, 0, reach, height, height]
+            if cell not in seen:
+                seen.add(cell)
+                entry[0] += 1
+            entry[1] += 1
+            entry[2] += int(inside)
+            entry[3] = max(entry[3], reach)
+            entry[4] = min(entry[4], height)
+            entry[5] = max(entry[5], height)
+        if not poses or not len(points):
+            continue
         _, x, y, z, qw, qx, qy, qz = poses[at]
         centre = np.array([x, y, z + base_link_height])
         turn = rotation(qw, qx, qy, qz)
         in_open = not truth.within(centre, OPEN_REACH_M)
         open_frames += in_open
-        if frames % 200 == 0:
-            print(f"  {frames} frames read, sim {stamp:.0f} s", file=sys.stderr, flush=True)
-        if not len(points):
-            continue
-        body = points + mount
-        radius = np.hypot(body[:, 0], body[:, 1])
         ranges = np.linalg.norm(points, axis=1)
-        far = np.flatnonzero((ranges > 2.0) & (ranges < 5.0))[::50]
-        for index in far:
+        for index in np.flatnonzero((ranges > 2.0) & (ranges < 5.0))[::50]:
             far_total += 1
             far_explained += truth.within(turn @ body[index] + centre, TRUTH_REACH_M)
-        near = np.flatnonzero((radius <= NEAR_RADIUS_M) & (np.abs(body[:, 2]) <= NEAR_HEIGHT_M))
-        for index in near:
+        for index in np.flatnonzero((radius <= NEAR_RADIUS_M) & (np.abs(body[:, 2]) <= NEAR_HEIGHT_M)):
             slot = min(int(radius[index] / 0.1), bins - 1)
-            is_world = not in_open and truth.within(turn @ body[index] + centre, TRUTH_REACH_M)
-            if is_world:
+            if not in_open and truth.within(turn @ body[index] + centre, TRUTH_REACH_M):
                 world[slot] += 1
-                # The body frame here is forward-left-up: up is +z.
-                if radius[index] <= FILTER_RADIUS_M and -FILTER_DOWN_M <= body[index, 2] <= FILTER_UP_M:
-                    world_filtered[slot] += 1
+                world_filtered[slot] += bool(in_cylinder(radius[index], body[index, 2]))
             else:
                 own[slot] += 1
                 own_open[slot] += in_open
                 own_heights[slot].append(body[index, 2])
                 own_points.append((radius[index], body[index, 2]))
 
-    print(f"{bag} {topic}: {frames} clouds read, {open_frames} with nothing within {OPEN_REACH_M:.0f} m of the body")
+    print(f"{bag} {topic}: {frames} clouds read; the filter's cylinder {filter_radius} m, {filter_up} up, "
+          f"{filter_down} down")
+    # The kinds: 0 the structure, 1 what comes and goes, 2 the rest; the ground under the standing vehicle is a
+    # layer of kind 0 or 1 that reaches as far as the region does.
+    kind_of = {cell: 0 if entry[0] >= 0.5 * frames else 1 if entry[0] >= 0.05 * frames else 2
+               for cell, entry in voxels.items()}
+    layer_reach = {}
+    for cell, entry in voxels.items():
+        if kind_of[cell] < 2:
+            layer_reach[cell[2]] = max(layer_reach.get(cell[2], 0.0), entry[3])
+    ground = {layer for layer, reach in layer_reach.items() if reach > 0.8 * REGION_RADIUS_M}
+    rows = int(round(REGION_RADIUS_M / 0.1))
+    table = np.zeros((rows, 4), int)
+    inside = np.zeros(4, int)
+    for cell, entry in voxels.items():
+        kind = 3 if cell[2] in ground and kind_of[cell] == 1 else kind_of[cell]
+        centre = (np.array(cell) + 0.5) * VOXEL_M
+        table[min(int(np.hypot(centre[0], centre[1]) / 0.1), rows - 1), kind] += entry[1]
+        inside[kind] += entry[2]
+    print("  by recurrence, returns within 1 m of the axis and 0.6 m of base_link's height:")
+    print("  radius m | the structure | what comes and goes | the ground at rest | the rest (the world's)")
+    for row in range(rows):
+        print(f"  {0.1 * row:.1f}-{0.1 * (row + 1):.1f} | {table[row, 0]} | {table[row, 1]} | {table[row, 3]} | {table[row, 2]}")
+    print("  height m | the farthest return of the structure | of what comes and goes")
+    layers = {}
+    for cell, entry in voxels.items():
+        if kind_of[cell] == 0 or (kind_of[cell] == 1 and cell[2] not in ground):
+            reach = layers.setdefault(cell[2], [0.0, 0.0])
+            reach[kind_of[cell]] = max(reach[kind_of[cell]], entry[3])
+    for layer in sorted(layers, reverse=True):
+        print(f"  {VOXEL_M * layer:+.2f} to {VOXEL_M * (layer + 1):+.2f} | {layers[layer][0]:.3f} | {layers[layer][1]:.3f}")
+    recurring = [entry for cell, entry in voxels.items()
+                 if kind_of[cell] == 0 or (kind_of[cell] == 1 and cell[2] not in ground)]
+    if recurring:
+        print(f"  the vehicle's own by recurrence: {sum(1 for cell in voxels if kind_of[cell] == 0)} voxels of the "
+              f"structure; the farthest return {max(entry[3] for entry in recurring):.3f} m from the axis, heights "
+              f"{min(entry[4] for entry in recurring):+.3f} to {max(entry[5] for entry in recurring):+.3f} m"
+              + (f"; the ground at rest: the layer at {', '.join(f'{VOXEL_M * layer:+.2f}' for layer in sorted(ground))} m"
+                 if ground else ""))
+    else:
+        print("  the vehicle's own by recurrence: no voxel returns in a twentieth of the clouds")
+    print(f"  inside the filter's cylinder, a cloud: {inside[0] / max(frames, 1):.1f} of the structure, "
+          f"{inside[1] / max(frames, 1):.1f} of what comes and goes, {inside[3] / max(frames, 1):.1f} of the ground "
+          f"at rest, {inside[2] / max(frames, 1):.1f} of the rest; over the flight {inside[0]}, {inside[1]}, "
+          f"{inside[3]}, {inside[2]}")
+    if not poses:
+        return
+    print(f"  by the truth: {open_frames} clouds with nothing within {OPEN_REACH_M:.0f} m of the body")
     if far_total:
         print(f"  the lookup's check: {100.0 * far_explained / far_total:.1f} percent of {far_total} returns 2 to 5 m away "
               f"have truth within {TRUTH_REACH_M:.2f} m")
@@ -190,12 +267,12 @@ def main():
     if own_points:
         radii = np.array([point[0] for point in own_points])
         heights = np.array([point[1] for point in own_points])
-        print(f"  own returns: {len(radii)}, the largest radius {radii.max():.3f} m (99.9th percentile "
-              f"{np.percentile(radii, 99.9):.3f}), heights {heights.min():+.3f} to {heights.max():+.3f} m")
+        print(f"  own returns or noise: {len(radii)}, the largest radius {radii.max():.3f} m, heights "
+              f"{heights.min():+.3f} to {heights.max():+.3f} m")
     else:
         print("  own returns: none")
-    print(f"  the world's returns inside the filter's cylinder ({FILTER_RADIUS_M} m, {FILTER_UP_M} up, {FILTER_DOWN_M} "
-          f"down): {world_filtered.sum()} of {world.sum()} within {NEAR_RADIUS_M} m")
+    print(f"  the world's returns inside the filter's cylinder: {world_filtered.sum()} of {world.sum()} within "
+          f"{NEAR_RADIUS_M} m of the axis")
 
 
 if __name__ == "__main__":
