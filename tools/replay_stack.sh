@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# replay_stack.sh RUN|DIR [RATE]: the stack of a recorded flight (RECORD_STACK_BAG=true, log/runs/RUN/stack_bag, or a
+# replay_stack.sh RUN|DIR [RATE [TOPIC...]]: the stack of a recorded flight (RECORD_STACK_BAG=true, log/runs/RUN/stack_bag, or a
 # directory kept with the bag and the flight's ros_launch_args.txt, such as log/tools/replay/regression/RUN) run
 # again in the dev container on the bag alone, no Gazebo and no autopilot (roadmap item 27 block 6): the flight's
 # launch arguments with the bridges and the simulated image source off, the stack's inputs played on the bag's clock
@@ -7,8 +7,9 @@
 # outputs recorded to log/tools/replay/RUN/stack/replay_bag and compared with the flight's by tools/replay_compare.py
 # (log/tools/replay/RUN/stack/compare.txt, REPLAY PASS or FAIL on its last line; the exit status says which; with the
 # flight's gz_pose.csv beside the bag, each estimate's error against the truth for the flight and for the replay). A DIR
-# that resolves outside the repository (bags kept on another disk behind a link) is mounted for the replay. Host;
-# --inner runs in the container.
+# that resolves outside the repository (bags kept on another disk behind a link) is mounted for the replay. Every
+# TOPIC after the rate (which may be '' for the set's own) is recorded beside the outputs: a topic between the stack's
+# nodes, such as the camera set's /stereo_depth/points (tools/self_returns.py). Host; --inner runs in the container.
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 if [[ "${1:-}" != "--inner" ]]; then
@@ -22,9 +23,9 @@ if [[ "${1:-}" != "--inner" ]]; then
   inner="/workspace/$dir"; real=$(realpath "$dir")
   if [[ "$real" != "$(pwd)/"* ]]; then export DATASETS_DIR="${real%/*}"; inner="/datasets/${real##*/}"; fi
   exec ./scripts/container_run.sh bash -lc "source /opt/ros/jazzy/setup.bash; source /workspace/install/setup.bash;
-    exec bash /workspace/tools/replay_stack.sh --inner $run $inner '$rate'"
+    exec bash /workspace/tools/replay_stack.sh --inner $run $inner '$rate' ${*:3}"
 fi
-run=$2; dir=$3; rate=$4
+run=$2; dir=$3; rate=$4; extra=("${@:5}")
 bag="$dir/stack_bag"
 out="/workspace/log/tools/replay/$run/stack"
 navigation=stereo_tof; cameras=stereo_tof
@@ -52,7 +53,7 @@ sleep 30
 # the earlier replay (the gate's kept bags were compared with their replays of 2026-11-05 and 06 until 2026-11-27).
 rm -rf "$out/replay_bag"
 ros2 bag record -s mcap --max-cache-size 268435456 --qos-profile-overrides-path /workspace/scripts/stack_bag_qos.yaml \
-  -o "$out/replay_bag" --topics "${outputs[@]}" > "$out/replay_bag.log" 2>&1 &
+  -o "$out/replay_bag" --topics "${outputs[@]}" "${extra[@]}" > "$out/replay_bag.log" 2>&1 &
 record_pid=$!
 sleep 5
 # The bag first: --topics takes every argument after it. The player's
