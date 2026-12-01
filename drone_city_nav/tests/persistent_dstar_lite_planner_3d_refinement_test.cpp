@@ -322,12 +322,15 @@ TEST(PersistentDStarLitePlanner3DTest,
 }
 
 TEST(PersistentDStarLitePlanner3DTest,
-     APlannerWhoseProbeBudgetIsBelowItsBlockedEdgesLeavesNoDetourUntried) {
+     APlannerWhoseProbeBudgetIsBelowItsBlockedEdgesPaysItsDetoursUntilItHoldsARoute) {
   // The same wall asked of the planner with one probe an update, on a world
   // that never changes: whichever edge takes the probe, a doorway and the
   // closed rows are left to the budget. The planner pays them update by
-  // update, tells its searches of the doorway it opens so, and publishes the
-  // route, with the feasibility search first and without it.
+  // update while it has no route, tells its searches of the doorway it opens
+  // so, and publishes the route, with the feasibility search first and
+  // without it. From there the detours still owed wait: they are for a
+  // vehicle without a route (two flights followed detours half a metre down
+  // onto a ramp, r4491 and r4496).
   for (const bool feasibility_first : {false, true}) {
     RefinedDoorwayFixture fixture;
     fixture.config.maximum_edge_refinement_probes = 1U;
@@ -335,32 +338,36 @@ TEST(PersistentDStarLitePlanner3DTest,
     PersistentDStarLitePlanner3D planner{fixture.config};
     const PersistentPlannerRequest3D req =
         request(fixture.start, fixture.goal, world(fixture.occupancy, 1U));
-    // A route is published once, by the update that finds it; the detours
-    // still owed are paid on after it.
     std::optional<PlannerUpdate3D> route;
     std::size_t opened_late{0U};
     std::size_t left_by_first{0U};
-    std::size_t owed{0U};
-    for (int updates = 0; updates < 400; ++updates) {
+    for (int updates = 0; updates < 400 && !route.has_value(); ++updates) {
       PlannerUpdate3D update = planner.plan(req);
       opened_late += update.telemetry.edges_refined_late;
-      owed = update.telemetry.refinements_left_to_budget;
       if (updates == 0) {
         left_by_first = update.telemetry.edges_left_to_refinement_budget;
       }
-      if (update.publishable() && !route.has_value()) {
+      if (update.publishable()) {
         route = std::move(update);
-      }
-      if (route.has_value() && owed == 0U) {
-        break;
       }
     }
     EXPECT_GT(left_by_first, 0U) << "the fixture no longer outruns one probe";
-    EXPECT_EQ(owed, 0U) << "feasibility first " << feasibility_first;
     EXPECT_GT(opened_late, 0U) << "no doorway was opened after the budget";
     ASSERT_TRUE(route.has_value()) << "feasibility first " << feasibility_first;
     expectRawValid(candidate(route.value_or(PlannerUpdate3D{})).points,
                    *fixture.occupancy, planner.config().physical_footprint);
+    // The update after the route may still pay an edge it asked before it
+    // read that it holds one; none after that.
+    static_cast<void>(planner.plan(req));
+    std::size_t opened_with_a_route{0U};
+    std::size_t probes_with_a_route{0U};
+    for (int updates = 0; updates < 20; ++updates) {
+      const PlannerUpdate3D update = planner.plan(req);
+      opened_with_a_route += update.telemetry.edges_refined_late;
+      probes_with_a_route += update.telemetry.edge_refinement_probes;
+    }
+    EXPECT_EQ(opened_with_a_route, 0U) << "feasibility first " << feasibility_first;
+    EXPECT_EQ(probes_with_a_route, 0U) << "feasibility first " << feasibility_first;
   }
 }
 

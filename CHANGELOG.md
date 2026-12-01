@@ -36,7 +36,10 @@ release names the asset tags it was validated with.
   is no longer spent in whole fans on edges into a node or through waypoints the body cannot occupy, and an edge it still does
   not reach is owed its detours: it gets them when a search asks it again or from what an update leaves of its
   budget (of its time, when the vehicle is shut in), and an edge opened so reaches both searches. On the same
-  flight 7940 edges that had stayed blocked are opened by a later budget; the planner's update takes what it took. `PERSISTENT_PLANNER3D` counts
+  flight 7940 edges that had stayed blocked are opened by a later budget; the planner's update takes what it took.
+  Detours are tried only while the planner holds no route to the goal: given to every blocked edge at all times,
+  they took the lidar set's routes off the lattice's levels, and two flights of ten in the finals world followed a
+  route half a metre down at a ramp and met it with a leg (r4491, r4496). `PERSISTENT_PLANNER3D` counts
   `edge_refinement_probes`, `edges_left_to_refinement_budget`, `refinements_left_to_budget` and `edges_refined_late`.
 - **The stereo estimate says how far it may have drifted** (specification K95, R2): its published position sigma
   carries half a percent of the path flown with no absolute position (its filter's own sigma was 0.44 m after

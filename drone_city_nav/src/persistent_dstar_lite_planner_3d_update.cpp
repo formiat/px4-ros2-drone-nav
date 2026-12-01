@@ -573,6 +573,7 @@ PersistentDStarLitePlanner3DImpl::plan(const PersistentPlannerRequest3D& request
   const bool holds_goal_route =
       coordinator_.incumbent() != nullptr &&
       spatialRouteCandidateReachesGoal3D(coordinator_.incumbent()->source);
+  lattice_.wantDetours(!holds_goal_route);
   const bool feasibility_will_run = config_.feasibility_first_enabled &&
                                     !holds_goal_route && !anchor_in_closed_component;
   const auto repair_started = std::chrono::steady_clock::now();

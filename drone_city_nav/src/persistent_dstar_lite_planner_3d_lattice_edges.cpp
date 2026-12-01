@@ -29,9 +29,15 @@ void PlannerLattice3D::beginEdgeRefinementBudget() noexcept {
   edges_left_to_refinement_budget_ = 0U;
 }
 
+void PlannerLattice3D::wantDetours(const bool wanted) noexcept {
+  detours_wanted_ = wanted;
+}
+
 bool PlannerLattice3D::edgeRefinementBudgetRemaining() const noexcept {
-  return config_->edge_refinement_offsets == 0U || refinement_budget_lifted_ ||
-         edge_refinement_probes_ < config_->maximum_edge_refinement_probes;
+  return config_->edge_refinement_offsets == 0U ||
+         (detours_wanted_ &&
+          (refinement_budget_lifted_ ||
+           edge_refinement_probes_ < config_->maximum_edge_refinement_probes));
 }
 
 std::optional<Point3>

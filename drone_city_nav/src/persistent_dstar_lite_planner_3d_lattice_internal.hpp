@@ -412,6 +412,15 @@ public:
   edgeWaypoint(PersistentPlannerNode3D first, PersistentPlannerNode3D second) const;
   // Resets the per-update refinement probe budget.
   void beginEdgeRefinementBudget() noexcept;
+  // Detours are for a vehicle without a route to its goal. While it holds one,
+  // a blocked edge is left owed its detours as an edge past the budget is: a
+  // detour is the tightest way past whatever closed the straight edge (its
+  // waypoint half a metre aside, above or below the edge's middle, admitted
+  // where the body just fits), and with every blocked edge given one the
+  // lidar set's routes left the lattice's levels for them. Two flights of ten
+  // in the finals world followed such a route half a metre down at a ramp and
+  // met it with a leg (r4491, r4496).
+  void wantDetours(bool wanted) noexcept;
   [[nodiscard]] bool edgeRefinementBudgetRemaining() const noexcept;
   // Spends what the update left of its probe budget on the blocked edges an
   // earlier budget ended before their detours were tried, in the order of the
@@ -699,6 +708,7 @@ private:
   std::size_t refinement_left_count_{0U};
   std::size_t refinement_left_cursor_{0U};
   bool refinement_budget_lifted_{false};
+  bool detours_wanted_{true};
   std::vector<PersistentPlannerEdge3D> late_refined_edges_;
   [[nodiscard]] bool refinementLeft(LevelZeroSlot slot) const noexcept;
   void setRefinementLeft(LevelZeroSlot slot, bool left);

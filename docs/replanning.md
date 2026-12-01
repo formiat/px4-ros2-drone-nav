@@ -437,6 +437,16 @@ update may spend on refinement: near occupied evidence most edges fail their
 straight sweep, and unbounded the refinement would take the whole compute
 budget. Zero offsets disable it.
 
+Detours are for a vehicle without a route to its goal (specification K96,
+since 2026-12-01): while the planner holds one, no fan is tried, within the
+budget or after it, and a blocked edge is left owed. A detour is the tightest
+way past what closed the straight edge, its waypoint 0.5 to 1.5 m aside,
+above or below the edge's middle and admitted where the body just fits; when
+every blocked edge was given one, the lidar set's routes left the lattice's
+levels for them, and two flights of ten in the finals world followed a route
+half a metre under its level at a ramp and met the ramp with a leg (r4491,
+r4496). What follows describes the budget of a vehicle that has no route.
+
 The budget is short of the edges an update meets, and what it does not reach
 is owed, not refused (specification K96, roadmap item 43 point 3; the finding
 is naipi11's). Until 2026-11-29 an edge whose straight sweep had failed was

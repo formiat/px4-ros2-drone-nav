@@ -2044,6 +2044,13 @@ verified here before anything is taken.
    each. Found on the way and repaired: node placements were not forgotten on
    a change of the world when the clearance ranking was off. Their queue with a cursor, an overflow bitmap and a
    change epoch is not taken; two of their tests are, rewritten on this tree.
+   Changed on 2026-12-01 after the full set's flights in the finals world: detours are tried only while the
+   planner holds no route to the goal. Given to every blocked edge at all times they took the lidar set's
+   routes off the lattice's levels (a waypoint half a metre under an edge's middle is half a metre nearer a
+   floor), and two flights of ten followed such a route down at a ramp and met it with a leg (r4491, r4496;
+   none in the 23 flights of that world before). The point's own case stands: a vehicle without a route is
+   not kept from a passage by the budget; a vehicle with one does not look for a shorter way through a
+   detour (the register's row).
 4. **The self filter** (done, 2026-11-30, specification K97; the question is
    naipi11's, their `c45777e1`): 0.9 m against propellers that end at
    0.386 m. Found why 0.9, measured what it costs, lowered it, flew it, and
