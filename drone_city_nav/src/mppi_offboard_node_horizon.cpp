@@ -451,7 +451,7 @@ void MppiOffboardNode::publishUnavailablePathHoldSetpoint() {
   // speed the brake itself treats as near rest (its acceleration over its
   // response time): the brake ended nearer whatever the motion was revoked
   // for than the stack had planned to come.
-  unavailable_path_hold_pin_.rest(Point2{local_x_, local_y_});
+  unavailable_path_hold_pin_.rest(Point3{local_x_, local_y_, altitude_m_});
   const double elapsed_s = std::min(
       0.1, static_cast<double>(now_us - unavailable_path_hold_retreat_us_) * 1.0e-6);
   unavailable_path_hold_retreat_us_ = now_us;

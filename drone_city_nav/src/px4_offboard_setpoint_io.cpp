@@ -157,8 +157,12 @@ px4_msgs::msg::TrajectorySetpoint buildBrakingHoldTrajectorySetpoint(
   const double remaining = std::max(0.0, 1.0 - scale * braking_response_s);
   const double nan = std::numeric_limits<double>::quiet_NaN();
   return buildMppiPathTrajectorySetpoint(
-      timestamp_us, Point2{nan, nan}, target_altitude_m,
-      Point2{local_velocity_xy.x * remaining, local_velocity_xy.y * remaining}, 0.0,
+      timestamp_us, Point2{nan, nan}, nan,
+      Point2{local_velocity_xy.x * remaining, local_velocity_xy.y * remaining},
+      // The vertical velocity asked for is the vehicle's own: the autopilot's
+      // vertical loop answers an error more than twice as hard as the
+      // horizontal one, and the thrust it would take is the braking's.
+      vertical_velocity_up_mps,
       Point2{-local_velocity_xy.x * scale, -local_velocity_xy.y * scale},
       -vertical_velocity_up_mps * scale, yaw_rad, 0.0);
 }

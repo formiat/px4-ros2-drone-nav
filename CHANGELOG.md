@@ -16,10 +16,12 @@ release names the asset tags it was validated with.
   stops the vehicle as fast as before, and what it leaves in the integrator points back along the way flown. From
   its first rest the hold then goes back to the place it began, at 1.25 m/s at most: the brake ends a stopping
   distance nearer whatever the motion was revoked for (0.4 to 1.5 m in the city, 20 m after a brake from 11.5 m/s
-  over the open sky). Two versions on the way were wrong and are named in the specification's change log: the
-  place the hold began named at once from the rest (the hold and the brake took the vehicle in turns for four
-  and a half seconds, r4436), and the hold left where the vehicle rested (a rotor's touch on a platform eight
-  tenths of a second after the stop, r4487).
+  over the open sky). The vertical axis is braked the same way and no height is held while the vehicle brakes: a
+  height pinned against a descent had the autopilot spend its thrust there (it hovers at 0.78 of its limit), the
+  horizontal braking got 3.2 m/s² of its 5, and a vehicle stopped 0.2 m short of a platform went on into it
+  (r4498, r4487). Versions on the way were wrong and are named in the specification's change log: the place the
+  hold began named at once from the rest (the hold and the brake took the vehicle in turns for four and a half
+  seconds, r4436), the hold left where the vehicle rested, and the height held through the brake.
   `tools/brake_windup.py` reads the brakes from PX4's own logs.
 - **The self filter's 0.9 m is the body's model, measured and kept** (roadmap item 43 point 4, specification K97;
   the question is naipi11's, `naipi11/PX4-ROS2-NAV c45777e1`): the obstacle memory drops every return inside a

@@ -84,9 +84,20 @@ buildTurningPositionTrajectorySetpoint(std::uint64_t timestamp_us, Point2 local_
 // half a metre a second squared still in the integrator. The velocity setpoint now runs
 // ahead of the vehicle's own by the response time alone, the loop asks one and a half
 // times the acceleration and no more, and what the brake leaves in the
-// integrator points back along the way flown. The vertical axis keeps its
-// pinned height. A vehicle already at rest gets the plain position hold at
-// `local_target`.
+// integrator points back along the way flown. The vertical axis is braked by
+// its share of the same acceleration and names no height either, and the
+// vertical velocity asked for is the vehicle's own: the airframe hovers at
+// 0.78 of its thrust, and the horizontal braking with the loop's answer (7.25
+// m/s2) leaves half a metre a second squared for anything vertical. With the
+// height pinned where the hold began, a vehicle revoked while it descended at
+// 1.4 m/s had the autopilot ask 5 to 9 m/s2 upwards for the height it was
+// leaving, the thrust stood at its limit for 0.7 s, the horizontal braking
+// got 3.2 m/s2 of its 5, and the integrator took a charge along the motion
+// after all: stopped 0.2 m short of a platform, the vehicle went on into it
+// at 0.14 m/s (r4498; r4487 the same way; the thrust at its limit in twelve
+// brakes of twenty-five in the finals world, every one of them in a descent).
+// A vehicle already at rest gets the plain position hold at `local_target`
+// and `target_altitude_m`.
 [[nodiscard]] px4_msgs::msg::TrajectorySetpoint buildBrakingHoldTrajectorySetpoint(
     std::uint64_t timestamp_us, Point2 local_target, double target_altitude_m,
     Point2 local_velocity_xy, double vertical_velocity_up_mps,

@@ -5,9 +5,11 @@
 and either a horizontal velocity of exactly zero over a fixed position (the brake until 2026-11-30) or no horizontal
 position and a velocity under the vehicle's own (the brake since). For each one entered at 2 m/s or more:
 
-- the speed it was entered at and the acceleration the autopilot's position controller asked for at its most (its
-  own setpoint, `vehicle_local_position_setpoint`): what the airframe cannot give, PX4's anti-windup puts into the
-  velocity integrator along the motion;
+- the speed it was entered at, the vertical speed there (positive down), and the acceleration the autopilot's
+  position controller asked for at its most (its own setpoint, `vehicle_local_position_setpoint`): what the
+  airframe cannot give, PX4's anti-windup puts into the velocity integrator along the motion;
+- how long the thrust setpoint stood at its limit while the vehicle braked (`vehicle_thrust_setpoint`, a norm of
+  0.99 or more): a brake that also had a height to hold against a descent spent its thrust there (r4498);
 - how far the vehicle went before it stood (under 0.2 m/s) and the mean deceleration that is, v^2 / 2d;
 - where it went in the second after it stood, along its direction of travel: the farthest onward and the farthest
   back (a new horizon may move it too: the brake's own share is what a still position hold shows);
@@ -23,20 +25,22 @@ import numpy as np
 from pyulog import ULog
 
 TOPICS = ["vehicle_local_position", "vehicle_local_position_setpoint", "trajectory_setpoint"]
+THRUST = "vehicle_thrust_setpoint"
 
 
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    asked_most, decelerations, onward_most, back_most, charges = [], [], [], [], []
+    asked_most, decelerations, onward_most, back_most, charges, saturated = [], [], [], [], [], []
     for path in sys.argv[1:]:
-        log = ULog(path, TOPICS)
+        log = ULog(path, [*TOPICS, THRUST])
         data = {entry.name: entry.data for entry in log.data_list}
         if any(topic not in data for topic in TOPICS):
             continue
         gain_v = log.initial_parameters.get("MPC_XY_VEL_P_ACC", 1.8)
         gain_p = log.initial_parameters.get("MPC_XY_P", 0.95)
         local, control, asked = (data[topic] for topic in TOPICS)
+        thrust = data.get(THRUST)
         t_local, t_control, t_asked = (table["timestamp"] / 1e6 for table in (local, control, asked))
         place = np.stack([local["x"], local["y"]], axis=1)
         speed_all = np.hypot(local["vx"], local["vy"])
@@ -69,9 +73,18 @@ def main():
             most = float(np.hypot(control["acceleration[0]"][during], control["acceleration[1]"][during]).max())
             later = min(np.searchsorted(t_local, t_local[stood] + 1.0), len(t_local) - 1)
             along = (place[stood:later + 1] - place[stood]) @ onward
-            text = (f"{path.split('/')[-1]}: a brake at {t_asked[start]:.1f} s from {speed:.2f} m/s; asked {most:.1f} m/s2 "
-                    f"at most; stood after {went:.2f} m ({speed * speed / (2.0 * went):.1f} m/s2); in the next second "
-                    f"{along.max():+.2f} m onward and {along.min():+.2f} m back at the farthest")
+            at_limit = 0.0
+            if thrust is not None:
+                t_thrust = thrust["timestamp"] / 1e6
+                braked = (t_thrust >= t_asked[start]) & (t_thrust <= t_local[stood])
+                norm = np.sqrt(thrust["xyz[0]"] ** 2 + thrust["xyz[1]"] ** 2 + thrust["xyz[2]"] ** 2)
+                if braked.sum() > 1:
+                    at_limit = float((norm[braked] >= 0.99).mean() * (t_local[stood] - t_asked[start]))
+            saturated.append(at_limit)
+            text = (f"{path.split('/')[-1]}: a brake at {t_asked[start]:.1f} s from {speed:.2f} m/s, {local['vz'][i]:+.2f} m/s "
+                    f"down; asked {most:.1f} m/s2 at most; the thrust at its limit {at_limit:.2f} s; stood after {went:.2f} m "
+                    f"({speed * speed / (2.0 * went):.1f} m/s2); in the next second {along.max():+.2f} m onward and "
+                    f"{along.min():+.2f} m back at the farthest")
             asked_most.append(most); decelerations.append(speed * speed / (2.0 * went))
             onward_most.append(float(along.max())); back_most.append(float(along.min()))
             # A still position hold through the half second after it stood: the integrator shows.
@@ -97,7 +110,8 @@ def main():
               f"({min(asked_most):.1f} to {max(asked_most):.1f}); mean deceleration {np.median(decelerations):.1f} m/s2 at "
               f"the median ({min(decelerations):.1f} to {max(decelerations):.1f}); in the second after standing the "
               f"farthest onward {np.median(onward_most):+.2f} m at the median ({max(onward_most):+.2f} at most), the "
-              f"farthest back {np.median(back_most):+.2f} m ({min(back_most):+.2f} at most)")
+              f"farthest back {np.median(back_most):+.2f} m ({min(back_most):+.2f} at most); the thrust at its limit in "
+              f"{sum(1 for value in saturated if value >= 0.1)} of them for 0.1 s or more ({max(saturated):.2f} s at most)")
     if charges:
         print(f"{len(charges)} of them followed by a still position hold: the integrator's charge onward "
               f"{np.median(charges):+.2f} m/s2 at the median, {min(charges):+.2f} to {max(charges):+.2f}")

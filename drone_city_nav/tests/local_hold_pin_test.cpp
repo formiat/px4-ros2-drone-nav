@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+
 namespace drone_city_nav {
 
 TEST(LocalHoldPin, KeepsThePinWhileTheVehicleStillStandsOnIt) {
@@ -32,34 +34,41 @@ TEST(LocalHoldPin, KeepsThePinWhileTheVehicleStillStandsOnIt) {
 
 TEST(LocalHoldPin, TheHoldDrawsTheVehicleBackFromItsRestToWhereItBegan) {
   LocalHoldPin pin;
-  // The hold is taken at speed; the brake carries the vehicle 20 m on.
+  // The hold is taken at speed and in a descent; the brake carries the vehicle
+  // 20 m on and 2 m down.
   EXPECT_TRUE(pin.acquire(Point3{0.0, 0.0, 12.0}));
   EXPECT_FALSE(pin.rested());
   EXPECT_DOUBLE_EQ(pin.retreat(1.0).x, 0.0);
 
-  pin.rest(Point2{20.0, 0.0});
+  pin.rest(Point3{20.0, 0.0, 10.0});
   EXPECT_TRUE(pin.rested());
-  // The retreat begins where the vehicle rests, and goes a step at a time, at
-  // the height the hold was taken at.
+  // The retreat begins where the vehicle rests, height and all, and goes a
+  // step at a time along the straight way back.
   const Point3 at_rest = pin.retreat(0.0);
   EXPECT_DOUBLE_EQ(at_rest.x, 20.0);
-  EXPECT_DOUBLE_EQ(at_rest.z, 12.0);
-  EXPECT_DOUBLE_EQ(pin.retreat(0.5).x, 19.5);
-  EXPECT_DOUBLE_EQ(pin.retreat(0.5).x, 19.0);
+  EXPECT_DOUBLE_EQ(at_rest.z, 10.0);
+  const double way_m = std::hypot(20.0, 2.0);
+  const Point3 first = pin.retreat(0.5);
+  EXPECT_NEAR(first.x, 20.0 - 0.5 * 20.0 / way_m, 1.0e-12);
+  EXPECT_NEAR(first.z, 10.0 + 0.5 * 2.0 / way_m, 1.0e-12);
+  const Point3 second = pin.retreat(0.5);
+  EXPECT_NEAR(second.x, 20.0 - 1.0 * 20.0 / way_m, 1.0e-12);
   // A later rest of the same hold does not move it.
-  pin.rest(Point2{25.0, 3.0});
-  EXPECT_DOUBLE_EQ(pin.retreat(0.0).x, 19.0);
+  pin.rest(Point3{25.0, 3.0, 9.0});
+  EXPECT_NEAR(pin.retreat(0.0).x, second.x, 1.0e-12);
   // It ends at the pin and stays there.
   EXPECT_DOUBLE_EQ(pin.retreat(30.0).x, 0.0);
-  EXPECT_DOUBLE_EQ(pin.retreat(1.0).x, 0.0);
-  EXPECT_DOUBLE_EQ(pin.retreat(1.0).y, 0.0);
+  const Point3 there = pin.retreat(1.0);
+  EXPECT_DOUBLE_EQ(there.x, 0.0);
+  EXPECT_DOUBLE_EQ(there.y, 0.0);
+  EXPECT_DOUBLE_EQ(there.z, 12.0);
   EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).x, 0.0);
 }
 
 TEST(LocalHoldPin, AHoldTakenAnewBrakesBeforeItHolds) {
   LocalHoldPin pin;
   EXPECT_TRUE(pin.acquire(Point3{0.0, 0.0, 12.0}));
-  pin.rest(Point2{0.1, 0.0});
+  pin.rest(Point3{0.1, 0.0, 12.0});
   EXPECT_TRUE(pin.rested());
   // Held again while the hold is in force: still at rest.
   EXPECT_FALSE(pin.acquire(Point3{0.1, 0.0, 12.0}));
@@ -74,7 +83,7 @@ TEST(LocalHoldPin, AHoldTakenAnewBrakesBeforeItHolds) {
 
 TEST(LocalHoldPin, NothingRestsBeforeAPinIsTaken) {
   LocalHoldPin pin;
-  pin.rest(Point2{3.0, 4.0});
+  pin.rest(Point3{3.0, 4.0, 5.0});
   EXPECT_FALSE(pin.rested());
   EXPECT_FALSE(pin.pin().has_value());
 }

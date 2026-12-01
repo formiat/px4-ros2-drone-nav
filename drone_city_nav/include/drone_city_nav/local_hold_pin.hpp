@@ -18,8 +18,8 @@ namespace drone_city_nav {
 // centimetres into a wall it had come to rest a hull's width from, while
 // supposedly holding.
 //
-// The brake into the hold names no horizontal position (specification K98),
-// so the vehicle rests a stopping distance past the pin. From that rest the
+// The brake into the hold names no position (specification K98), so the
+// vehicle rests a stopping distance past the pin. From that rest the
 // hold draws it back to the pin (`rest`, `retreat`), a step at a time: the pin
 // is the last place the vehicle held a motion somebody answered for, and the
 // rest lies nearer whatever the motion was revoked for, by as much as the
@@ -51,7 +51,7 @@ public:
 
   // The vehicle has come to rest in the hold, at `position`: the retreat to
   // the pin begins there. Later rests of the same hold change nothing.
-  void rest(const Point2 position) noexcept {
+  void rest(const Point3& position) noexcept {
     if (pin_.has_value() && !place_.has_value()) {
       place_ = position;
     }
@@ -62,7 +62,7 @@ public:
   }
 
   // Where the hold stands now: `step_m` nearer the pin than it last stood,
-  // and the pin once it is reached. The height is the pin's throughout.
+  // and the pin once it is reached.
   [[nodiscard]] Point3 retreat(const double step_m) noexcept {
     if (!pin_.has_value()) {
       return Point3{};
@@ -70,14 +70,17 @@ public:
     if (!place_.has_value()) {
       return *pin_;
     }
-    const double left_m = std::hypot(pin_->x - place_->x, pin_->y - place_->y);
+    const double left_m =
+        std::hypot(pin_->x - place_->x, pin_->y - place_->y, pin_->z - place_->z);
     if (left_m <= step_m || left_m <= 0.0) {
-      place_ = Point2{pin_->x, pin_->y};
+      place_ = pin_;
     } else if (step_m > 0.0) {
-      place_ = Point2{place_->x + (pin_->x - place_->x) * step_m / left_m,
-                      place_->y + (pin_->y - place_->y) * step_m / left_m};
+      const double share = step_m / left_m;
+      place_ = Point3{place_->x + (pin_->x - place_->x) * share,
+                      place_->y + (pin_->y - place_->y) * share,
+                      place_->z + (pin_->z - place_->z) * share};
     }
-    return Point3{place_->x, place_->y, pin_->z};
+    return place_.value_or(*pin_);
   }
 
   // The hold is no longer the setpoint in force -- a horizon took the vehicle
@@ -98,7 +101,7 @@ public:
 
 private:
   std::optional<Point3> pin_;
-  std::optional<Point2> place_;
+  std::optional<Point3> place_;
   bool lease_active_{false};
 };
 
