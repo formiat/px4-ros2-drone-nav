@@ -170,6 +170,7 @@ private:
   // runs from here (specification K89).
   std::int64_t horizon_received_ns_{0};
   LocalHoldPin unavailable_path_hold_pin_;
+  std::uint64_t unavailable_path_hold_retreat_us_{0U};
   std::optional<rclcpp::Time> takeoff_complete_stamp_;
   std::optional<bool> last_navigation_readiness_;
   std::uint64_t offboard_producer_instance_id_{0U};

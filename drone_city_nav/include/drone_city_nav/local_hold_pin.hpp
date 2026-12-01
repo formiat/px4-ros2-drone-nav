@@ -18,45 +18,66 @@ namespace drone_city_nav {
 // centimetres into a wall it had come to rest a hull's width from, while
 // supposedly holding.
 //
-// A pin taken while the vehicle moves goes with it until it first rests
-// (`carry`, `rest`): the brake into the hold names no horizontal position
-// (specification K98), and the place to hold is where the brake ends. Left
-// where the hold began, the pin lay a stopping distance behind the resting
-// vehicle: twenty metres after a brake from 11.5 m/s, where the position hold
-// and the brake then took the vehicle in turns for four and a half seconds,
-// four metres a second squared either way (r4436).
+// The brake into the hold names no horizontal position (specification K98),
+// so the vehicle rests a stopping distance past the pin. From that rest the
+// hold draws it back to the pin (`rest`, `retreat`), a step at a time: the pin
+// is the last place the vehicle held a motion somebody answered for, and the
+// rest lies nearer whatever the motion was revoked for, by as much as the
+// brake took. Named at once from the rest, the pin 20 m behind a brake from
+// 11.5 m/s had the position hold and the brake take the vehicle in turns
+// (r4436); held where it rested, a vehicle stopped within a rotor's reach of
+// a platform touched it eight tenths of a second later (r4487).
 class LocalHoldPin final {
 public:
   // Takes the hold at `position`, keeping a pin the vehicle still stands on
-  // and replacing one it has left. True when the pin is new.
+  // and replacing one it has left. True when the pin is new. A hold taken
+  // anew begins with its brake again, whatever the last one came to.
   bool acquire(const Point3& position) noexcept {
-    if (pin_.has_value() && !lease_active_ &&
-        std::hypot(position.x - pin_->x, position.y - pin_->y, position.z - pin_->z) >
-            kStationaryExecutionHoldPositionToleranceM) {
-      pin_.reset();
+    if (!lease_active_) {
+      place_.reset();
+      if (pin_.has_value() &&
+          std::hypot(position.x - pin_->x, position.y - pin_->y, position.z - pin_->z) >
+              kStationaryExecutionHoldPositionToleranceM) {
+        pin_.reset();
+      }
     }
     lease_active_ = true;
     if (pin_.has_value()) {
       return false;
     }
     pin_ = position;
-    rested_ = false;
     return true;
   }
 
-  // The vehicle still brakes into the hold: a pin it has not yet rested on
-  // goes with it. The height stays the one the hold was taken at.
-  void carry(const Point2 position) noexcept {
-    if (pin_.has_value() && !rested_) {
-      pin_->x = position.x;
-      pin_->y = position.y;
+  // The vehicle has come to rest in the hold, at `position`: the retreat to
+  // the pin begins there. Later rests of the same hold change nothing.
+  void rest(const Point2 position) noexcept {
+    if (pin_.has_value() && !place_.has_value()) {
+      place_ = position;
     }
   }
 
-  // The vehicle rests in the hold: from here the pin stays, and an excursion
-  // from it is drawn back, not followed.
-  void rest() noexcept {
-    rested_ = true;
+  [[nodiscard]] bool rested() const noexcept {
+    return place_.has_value();
+  }
+
+  // Where the hold stands now: `step_m` nearer the pin than it last stood,
+  // and the pin once it is reached. The height is the pin's throughout.
+  [[nodiscard]] Point3 retreat(const double step_m) noexcept {
+    if (!pin_.has_value()) {
+      return Point3{};
+    }
+    if (!place_.has_value()) {
+      return *pin_;
+    }
+    const double left_m = std::hypot(pin_->x - place_->x, pin_->y - place_->y);
+    if (left_m <= step_m || left_m <= 0.0) {
+      place_ = Point2{pin_->x, pin_->y};
+    } else if (step_m > 0.0) {
+      place_ = Point2{place_->x + (pin_->x - place_->x) * step_m / left_m,
+                      place_->y + (pin_->y - place_->y) * step_m / left_m};
+    }
+    return Point3{place_->x, place_->y, pin_->z};
   }
 
   // The hold is no longer the setpoint in force -- a horizon took the vehicle
@@ -67,8 +88,8 @@ public:
 
   void reset() noexcept {
     pin_.reset();
+    place_.reset();
     lease_active_ = false;
-    rested_ = false;
   }
 
   [[nodiscard]] const std::optional<Point3>& pin() const noexcept {
@@ -77,8 +98,8 @@ public:
 
 private:
   std::optional<Point3> pin_;
+  std::optional<Point2> place_;
   bool lease_active_{false};
-  bool rested_{false};
 };
 
 } // namespace drone_city_nav

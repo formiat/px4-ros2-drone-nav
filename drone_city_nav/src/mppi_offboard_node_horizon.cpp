@@ -416,14 +416,10 @@ void MppiOffboardNode::publishUnavailablePathHoldSetpoint() {
           : altitude_m_;
   const bool pinned_now = unavailable_path_hold_pin_.acquire(
       Point3{hold_local.x, hold_local.y, hold_altitude_m});
-  const bool moving = currentSpeedMps() > kStationaryExecutionHoldSpeedToleranceMps;
-  // The hold's place is where the vehicle first rests in it, not where the
-  // hold began; a stationary hold that expired keeps its own.
-  if (!moving) {
-    unavailable_path_hold_pin_.rest();
-  } else if (!expired_stationary_hold) {
-    unavailable_path_hold_pin_.carry(Point2{local_x_, local_y_});
-  }
+  // The brake runs until the vehicle first rests in this hold; from there the
+  // hold is a position, whatever speed the retreat or a gust gives.
+  const bool braking = !unavailable_path_hold_pin_.rested() &&
+                       currentSpeedMps() > kStationaryExecutionHoldSpeedToleranceMps;
   const Point3 target = unavailable_path_hold_pin_.pin().value_or(
       Point3{hold_local.x, hold_local.y, hold_altitude_m});
   if (pinned_now) {
@@ -433,26 +429,37 @@ void MppiOffboardNode::publishUnavailablePathHoldSetpoint() {
                 "FINITE_EXECUTION_PATH unavailable=true "
                 "authority=local_non_authoritative action=%s speed=%.2f "
                 "target=(%.3f,%.3f,%.3f)",
-                moving ? "brake_then_position_hold" : "position_hold",
+                braking ? "brake_then_position_hold" : "position_hold",
                 currentSpeedMps(), map_target.x, map_target.y,
                 target.z + px4_map_transform_.map_origin.z);
   }
-  const Point2 local_target{target.x, target.y};
   const double yaw = px4_map_transform_.mapYawToPx4Heading(heading_rad_);
+  const std::uint64_t now_us = nowMicros();
   // While the vehicle still moves, the hold brakes it at the stack's own
   // deceleration instead of leaving the braking to the position loop's
-  // response to a zero error; once it rests, the pinned position holds it.
-  if (moving) {
+  // response to a zero error.
+  if (braking) {
     const Point2 local_velocity =
         px4_map_transform_.mapVectorToLocal(Point2{velocity_x_, velocity_y_});
     setpoint_pub_->publish(buildBrakingHoldTrajectorySetpoint(
-        nowMicros(), local_target, target.z, local_velocity, velocity_up_mps_,
+        now_us, Point2{target.x, target.y}, target.z, local_velocity, velocity_up_mps_,
         unavailable_path_braking_acceleration_mps2_,
         unavailable_path_braking_response_s_, yaw));
     return;
   }
+  // At rest it is drawn back to where the hold began, no faster than the
+  // speed the brake itself treats as near rest (its acceleration over its
+  // response time): the brake ended nearer whatever the motion was revoked
+  // for than the stack had planned to come.
+  unavailable_path_hold_pin_.rest(Point2{local_x_, local_y_});
+  const double elapsed_s = std::min(
+      0.1, static_cast<double>(now_us - unavailable_path_hold_retreat_us_) * 1.0e-6);
+  unavailable_path_hold_retreat_us_ = now_us;
+  const Point3 place = unavailable_path_hold_pin_.retreat(
+      unavailable_path_braking_acceleration_mps2_ *
+      unavailable_path_braking_response_s_ * elapsed_s);
   setpoint_pub_->publish(
-      buildPositionTrajectorySetpoint(nowMicros(), local_target, target.z, yaw));
+      buildPositionTrajectorySetpoint(now_us, Point2{place.x, place.y}, place.z, yaw));
 }
 
 } // namespace drone_city_nav

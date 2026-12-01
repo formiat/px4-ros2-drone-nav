@@ -30,42 +30,52 @@ TEST(LocalHoldPin, KeepsThePinWhileTheVehicleStillStandsOnIt) {
   EXPECT_FALSE(pin.pin().has_value());
 }
 
-TEST(LocalHoldPin, APinTakenInMotionGoesWithTheVehicleUntilItFirstRests) {
+TEST(LocalHoldPin, TheHoldDrawsTheVehicleBackFromItsRestToWhereItBegan) {
   LocalHoldPin pin;
-  // The hold is taken at speed: the brake carries the vehicle on, and the pin
-  // with it, at the height the hold was taken at.
+  // The hold is taken at speed; the brake carries the vehicle 20 m on.
   EXPECT_TRUE(pin.acquire(Point3{0.0, 0.0, 12.0}));
-  pin.carry(Point2{9.0, 1.0});
-  pin.carry(Point2{20.0, 2.0});
-  ASSERT_TRUE(pin.pin().has_value());
-  EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).x, 20.0);
-  EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).y, 2.0);
-  EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).z, 12.0);
+  EXPECT_FALSE(pin.rested());
+  EXPECT_DOUBLE_EQ(pin.retreat(1.0).x, 0.0);
 
-  // It rests: the pin is where the brake ended, twenty metres on, and an
-  // excursion from it no longer moves it.
-  pin.rest();
-  pin.carry(Point2{20.4, 2.0});
-  EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).x, 20.0);
-
-  // Held again after a horizon that took the vehicle nowhere: the same pin,
-  // still the one it rested on.
-  pin.release();
-  EXPECT_FALSE(pin.acquire(Point3{20.1, 2.0, 12.0}));
-  pin.carry(Point2{20.3, 2.0});
-  EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).x, 20.0);
-
-  // A horizon carried the vehicle away and the hold is taken in motion again:
-  // the new pin goes with the vehicle until it rests.
-  pin.release();
-  EXPECT_TRUE(pin.acquire(Point3{40.0, 2.0, 12.0}));
-  pin.carry(Point2{43.0, 2.0});
-  EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).x, 43.0);
+  pin.rest(Point2{20.0, 0.0});
+  EXPECT_TRUE(pin.rested());
+  // The retreat begins where the vehicle rests, and goes a step at a time, at
+  // the height the hold was taken at.
+  const Point3 at_rest = pin.retreat(0.0);
+  EXPECT_DOUBLE_EQ(at_rest.x, 20.0);
+  EXPECT_DOUBLE_EQ(at_rest.z, 12.0);
+  EXPECT_DOUBLE_EQ(pin.retreat(0.5).x, 19.5);
+  EXPECT_DOUBLE_EQ(pin.retreat(0.5).x, 19.0);
+  // A later rest of the same hold does not move it.
+  pin.rest(Point2{25.0, 3.0});
+  EXPECT_DOUBLE_EQ(pin.retreat(0.0).x, 19.0);
+  // It ends at the pin and stays there.
+  EXPECT_DOUBLE_EQ(pin.retreat(30.0).x, 0.0);
+  EXPECT_DOUBLE_EQ(pin.retreat(1.0).x, 0.0);
+  EXPECT_DOUBLE_EQ(pin.retreat(1.0).y, 0.0);
+  EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).x, 0.0);
 }
 
-TEST(LocalHoldPin, NothingIsCarriedBeforeAPinIsTaken) {
+TEST(LocalHoldPin, AHoldTakenAnewBrakesBeforeItHolds) {
   LocalHoldPin pin;
-  pin.carry(Point2{3.0, 4.0});
+  EXPECT_TRUE(pin.acquire(Point3{0.0, 0.0, 12.0}));
+  pin.rest(Point2{0.1, 0.0});
+  EXPECT_TRUE(pin.rested());
+  // Held again while the hold is in force: still at rest.
+  EXPECT_FALSE(pin.acquire(Point3{0.1, 0.0, 12.0}));
+  EXPECT_TRUE(pin.rested());
+  // A horizon took over and left the vehicle on the pin, perhaps moving: the
+  // pin is kept, and the hold begins with its brake.
+  pin.release();
+  EXPECT_FALSE(pin.acquire(Point3{0.1, 0.0, 12.0}));
+  EXPECT_FALSE(pin.rested());
+  EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).x, 0.0);
+}
+
+TEST(LocalHoldPin, NothingRestsBeforeAPinIsTaken) {
+  LocalHoldPin pin;
+  pin.rest(Point2{3.0, 4.0});
+  EXPECT_FALSE(pin.rested());
   EXPECT_FALSE(pin.pin().has_value());
 }
 
