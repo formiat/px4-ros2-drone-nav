@@ -491,6 +491,7 @@ void MppiOffboardNode::controlTick() {
     mode = OffboardSetpointMode::kTrajectoryPositionTracking;
   }
   publishControlMode(mode);
+  rest_commanded_ = false;
   bool exact_horizon_feedback_published{false};
   if (blind_landing_ || dead_reckoning_hold) {
     publishDeadReckoningLandingSetpoint(blind_landing_);
@@ -541,6 +542,10 @@ void MppiOffboardNode::controlTick() {
   }
   if (!exact_horizon_feedback_published) {
     publishUnavailableControlFeedback();
+  }
+  // Anything but a command of rest ends the run the anchor was kept for.
+  if (!rest_commanded_) {
+    rest_anchor_.release();
   }
 }
 

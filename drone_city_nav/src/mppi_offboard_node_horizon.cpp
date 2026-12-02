@@ -288,13 +288,21 @@ bool MppiOffboardNode::publishPrestartPlannedHorizonReceipt() {
   return true;
 }
 
+Point3 MppiOffboardNode::restPlace(const Point3& commanded) noexcept {
+  rest_commanded_ = true;
+  return rest_anchor_.keep(commanded);
+}
+
 bool MppiOffboardNode::publishStationaryPositionHoldSetpoint() {
   if (!horizon_.has_value()) {
     return false;
   }
   const geometry_msgs::msg::Point& target = horizon_.value().stationary_hold_position;
-  const Point2 local_target =
+  const Point2 commanded =
       px4_map_transform_.mapPositionToLocal(Point2{target.x, target.y});
+  const Point3 place = restPlace(
+      Point3{commanded.x, commanded.y, target.z - px4_map_transform_.map_origin.z});
+  const Point2 local_target{place.x, place.y};
   // The hold keeps the heading the vehicle has, unless it names another: the
   // place of a body the vehicle has not looked at (K87), turned to at the
   // gaze's rate.
@@ -304,11 +312,11 @@ bool MppiOffboardNode::publishStationaryPositionHoldSetpoint() {
           : stationaryHoldYawRateRadps(horizon_->points.front().yaw_rad, heading_rad_);
   if (map_yaw_rate != 0.0) {
     setpoint_pub_->publish(buildTurningPositionTrajectorySetpoint(
-        nowMicros(), local_target, target.z - px4_map_transform_.map_origin.z,
+        nowMicros(), local_target, place.z,
         px4_map_transform_.mapYawRateToPx4(map_yaw_rate)));
   } else {
     setpoint_pub_->publish(buildPositionTrajectorySetpoint(
-        nowMicros(), local_target, target.z - px4_map_transform_.map_origin.z,
+        nowMicros(), local_target, place.z,
         px4_map_transform_.mapYawToPx4Heading(heading_rad_)));
   }
   // This exact non-authoritative witness is valid only because the matching
@@ -356,9 +364,27 @@ bool MppiOffboardNode::publishHorizonSetpoint() {
   const double ratio = bracket->ratio();
   const Point2 map_position{interpolate(first.position.x, second.position.x, ratio),
                             interpolate(first.position.y, second.position.y, ratio)};
-  const Point2 local_position = px4_map_transform_.mapPositionToLocal(map_position);
-  const double altitude = interpolate(first.position.z, second.position.z, ratio) -
-                          px4_map_transform_.map_origin.z;
+  Point2 local_position = px4_map_transform_.mapPositionToLocal(map_position);
+  double altitude = interpolate(first.position.z, second.position.z, ratio) -
+                    px4_map_transform_.map_origin.z;
+  // A stretch of the horizon that commands no motion is a command of rest
+  // like a hold's: it is sent to the place its run began at (RestAnchor).
+  constexpr double kNoMotion{1.0e-3};
+  const auto still = [](const msg::MppiHorizonPoint& point) {
+    return std::hypot(point.velocity.x, point.velocity.y, point.velocity.z) <
+               kNoMotion &&
+           std::hypot(point.acceleration.x, point.acceleration.y,
+                      point.acceleration.z) < kNoMotion;
+  };
+  if (still(first) && still(second) &&
+      std::hypot(second.position.x - first.position.x,
+                 second.position.y - first.position.y,
+                 second.position.z - first.position.z) < kNoMotion) {
+    const Point3 place =
+        restPlace(Point3{local_position.x, local_position.y, altitude});
+    local_position = Point2{place.x, place.y};
+    altitude = place.z;
+  }
   const Point2 map_velocity{interpolate(first.velocity.x, second.velocity.x, ratio),
                             interpolate(first.velocity.y, second.velocity.y, ratio)};
   const Point2 velocity = px4_map_transform_.mapVectorToLocal(map_velocity);

@@ -105,4 +105,35 @@ private:
   bool lease_active_{false};
 };
 
+// The place a run of commands of rest keeps. While the stack has nothing for
+// the vehicle to fly it sends holds at the place the vehicle stands and
+// planned horizons of no motion that begin at its measured position, each one
+// anew: a bias of the autopilot's velocity estimate then carries the vehicle,
+// and every command follows it. One vehicle waiting for a walking body rose
+// 0.33 m in 8 s under such commands, the autopilot reading 0.03 to 0.13 m/s
+// downwards the while, and met a ceiling (r4557). The first place of the run
+// is kept while the commands that follow stay within the stationary
+// tolerance of it, so the autopilot's position loop holds the bias at its
+// own error; a command farther off is a new place, and a command of motion
+// ends the run (`release`).
+class RestAnchor final {
+public:
+  [[nodiscard]] Point3 keep(const Point3& commanded) noexcept {
+    if (!anchor_.has_value() ||
+        std::hypot(commanded.x - anchor_->x, commanded.y - anchor_->y,
+                   commanded.z - anchor_->z) >
+            kStationaryExecutionHoldPositionToleranceM) {
+      anchor_ = commanded;
+    }
+    return anchor_.value_or(commanded);
+  }
+
+  void release() noexcept {
+    anchor_.reset();
+  }
+
+private:
+  std::optional<Point3> anchor_;
+};
+
 } // namespace drone_city_nav

@@ -367,7 +367,11 @@ Speed policy and liveness:
   (1.25 m/s): the brake ends a stopping distance nearer whatever the motion
   was revoked for (0.4 to 1.5 m in the city, 20 m after a brake from 11.5 m/s,
   r4436), and a vehicle left there stood within a rotor's reach of a platform
-  and touched it (r4487);
+  and touched it (r4487). A command of rest from the planner (a stationary
+  hold, a stretch of a planned horizon that commands no motion) is sent to the
+  first place of its run while the commands that follow stay within 0.25 m of
+  it (specification K99): each named the measured place, and a vehicle that
+  waited rose with a bias of the autopilot's velocity into a ceiling (r4557);
 - the same minimum/maximum target altitude contract as the planner;
 - expected vehicle role, mission epoch, and destruction topic;
 - bounded death force-disarm retry period;

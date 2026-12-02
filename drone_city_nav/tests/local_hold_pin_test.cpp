@@ -88,4 +88,24 @@ TEST(LocalHoldPin, NothingRestsBeforeAPinIsTaken) {
   EXPECT_FALSE(pin.pin().has_value());
 }
 
+TEST(RestAnchor, ARunOfRestCommandsKeepsItsFirstPlace) {
+  RestAnchor anchor;
+  // Commands of rest that follow a rising vehicle, five centimetres each:
+  // the place stays the first one, whatever the sum of the steps comes to
+  // while each command is still within the stationary tolerance of it.
+  const Point3 first = anchor.keep(Point3{1.0, 2.0, 5.54});
+  EXPECT_DOUBLE_EQ(first.z, 5.54);
+  EXPECT_DOUBLE_EQ(anchor.keep(Point3{1.0, 2.0, 5.59}).z, 5.54);
+  EXPECT_DOUBLE_EQ(anchor.keep(Point3{1.0, 2.0, 5.69}).z, 5.54);
+  EXPECT_DOUBLE_EQ(anchor.keep(Point3{1.0, 2.0, 5.78}).z, 5.54);
+  // A command farther off than the tolerance is a new place.
+  EXPECT_DOUBLE_EQ(anchor.keep(Point3{1.0, 2.0, 5.90}).z, 5.90);
+  EXPECT_DOUBLE_EQ(anchor.keep(Point3{1.1, 2.0, 5.95}).x, 1.0);
+  // A command of motion ends the run: the next rest begins where it is sent.
+  anchor.release();
+  const Point3 after = anchor.keep(Point3{1.2, 2.0, 5.95});
+  EXPECT_DOUBLE_EQ(after.x, 1.2);
+  EXPECT_DOUBLE_EQ(after.z, 5.95);
+}
+
 } // namespace drone_city_nav

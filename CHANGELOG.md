@@ -6,6 +6,11 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **A vehicle that waits holds one place** (specification K99): while it had nothing to fly, the stack sent holds at
+  the place the vehicle stood and planned horizons of no motion that began at its measured position, each anew,
+  so a bias of the autopilot's velocity estimate carried the vehicle and every command followed it: one vehicle
+  rose 0.33 m in 8 s while it waited for a walking body and met a ceiling (r4557). The offboard now sends a run
+  of commands of rest to the first place of the run.
 - **The full set on 920203aa** (57 flights on both sensor sets in every world, roadmap item 43's closing check;
   the table is `log/tools/efs/stage4/series.md`): Urban 1.409 m/s on the stereo set and 2.450 on the lidar, no
   failed check; the eighteen meetings without a contact with a body, every stopping margin positive; the open

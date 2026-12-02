@@ -84,6 +84,8 @@ private:
   void publishTakeoffSetpoint();
   [[nodiscard]] bool publishPrestartPlannedHorizonReceipt();
   [[nodiscard]] bool publishStationaryPositionHoldSetpoint();
+  // The place a command of rest is sent to: the first of its run (RestAnchor).
+  [[nodiscard]] Point3 restPlace(const Point3& commanded) noexcept;
   void publishCompletedFinitePathHoldSetpoint();
   [[nodiscard]] bool publishHorizonSetpoint();
   void publishUnavailablePathHoldSetpoint();
@@ -170,6 +172,8 @@ private:
   // runs from here (specification K89).
   std::int64_t horizon_received_ns_{0};
   LocalHoldPin unavailable_path_hold_pin_;
+  RestAnchor rest_anchor_;
+  bool rest_commanded_{false};
   std::uint64_t unavailable_path_hold_retreat_us_{0U};
   std::optional<rclcpp::Time> takeoff_complete_stamp_;
   std::optional<bool> last_navigation_readiness_;
