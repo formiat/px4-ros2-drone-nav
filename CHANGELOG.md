@@ -6,6 +6,14 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The full set on 920203aa** (57 flights on both sensor sets in every world, roadmap item 43's closing check;
+  the table is `log/tools/efs/stage4/series.md`): Urban 1.409 m/s on the stereo set and 2.450 on the lidar, no
+  failed check; the eighteen meetings without a contact with a body, every stopping margin positive; the open
+  sky 10.145 m/s; the cave four goals of five on the lidar and two of five on the stereo set; the finals world
+  three of five on the lidar and none on the stereo set. Two contacts, both rows of the register and neither
+  repaired: the flight with the satellite signal lost (the unaided estimate read the speed 40 percent under the
+  truth, r4536) and a vehicle that rose into a ceiling while it waited (r4557). The sets flown on the way met
+  four more in the finals world on the lidar, repaired (K98's brake in a descent, K96's detours).
 - **A vehicle the offboard has braked stays where it stopped** (specification K98): the offboard's own brake, for a
   horizon revoked or not renewed, asked the autopilot for a zero velocity over a pinned position beside its braking
   acceleration. The autopilot's velocity loop asked ten metres a second squared for it (9.7 at the median of a day's

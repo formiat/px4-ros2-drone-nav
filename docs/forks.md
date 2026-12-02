@@ -183,7 +183,10 @@ a register of debt, run numbers as evidence). What the copy holds since
   the budget ends in nine updates of ten and six hundred edges an update are
   left, which a queue at the budget's rate cannot drain, so the budget was
   first taken off the edges no detour can open and the rest is served where
-  the searches ask again.
+  the searches ask again. Since 2026-12-01 only for a vehicle without a route
+  to its goal: given to every blocked edge at all times, the detours took the
+  lidar set's routes off the lattice's levels, and two flights in the finals
+  world met a ramp so (specification K96's change log).
 - The pull request #2: the log line of a refused stop carries the evidence it
   was derived from (70 lines, three files).
 - Taken on 2026-11-18: the clauses of the previous control's evidence

@@ -26,14 +26,17 @@ renumbered or reused; a new item takes the next free number.
 (named in the commit); the composition stays the owner's to change. A MAJOR
 version is the owner's word ([release_process.md](release_process.md), step
 1); this section says what that word would stand on, so that the roadmap has
-an end and "done" is a moment. Twenty-eight items are open with those
-proposed the same day, and the open ones grow (items 21 and 43 did).
+an end and "done" is a moment. Twenty-seven items are open with those
+proposed the same day, and the open ones grow (items 21 and 43 did; item 43
+was closed on 2026-12-02).
 
 Version 1.0 is the stack that a team with a vehicle could take, fly in the
 simulator on its own host in an afternoon, trust, and build on. It is
 reached when all of the following hold on one commit:
 
-1. **Safety.** Item 43 is closed, all seven points. Of item 44, the layers
+1. **Safety.** Item 43 is closed, all seven points (done, 2026-12-02; the
+   contacts its full set met are rows of the register and belong to point 6
+   below). Of item 44, the layers
    that need no hardware are built and flown in the simulator: the law for a
    slow computer, the staged failsafe, the external PX4 mode, the flight
    supervisor in its own process and the manager of estimators. The safety
@@ -68,7 +71,7 @@ items 15 and 48 (the fleet, a project of its own), 22, 26, 27's later
 blocks, 30, 36, 37, 50, 51, 52 (recurring), 53 (R8's aim of 20 m/s), 54, 55,
 56, 60, 61 and 63; item 62 is recurring.
 
-**The order proposed:** item 43's remainder and item 21's look at a body;
+**The order proposed:** item 21's look at a body;
 items 45, 44 and 46; item 41; item 49, written after the items that change
 what it describes; then item 47's two modules with item 59, items 57 and 58
 on the release's records, and the whole acceptance.
@@ -1932,215 +1935,6 @@ estimate's error at the return is bounded by the closure on both sensor
 sets (the figure measured against stage 0's), no closure is accepted
 wrongly over the acceptance series and the recordings, the references'
 figures stand beside ours, and R3's mean speed is kept. Size L.
-
-## 43. The Work Of The Forks: A Stop That Is Refused, Edges Left Blocked, The Lidar's Self Filter
-
-**Type:** safety and planning, general. Proposed 2026-11-17 from the review of
-the forks ([forks.md](forks.md)); the findings are naipi11's and are to be
-verified here before anything is taken.
-
-1. **The stop that is refused, and the stop that is replaced.** Their crash
-   of 2026-11-13 (seven stops refused at publication, a wall met at 1.8 m/s)
-   was withdrawn by its authors the same day: the autopilot had exited
-   ([forks.md](forks.md)). What stands is measured here: over the 1099
-   flights kept on 2026-11-17, 7850 refused stop lines against 14 024 stops
-   published, 221 flights with five or more refused in a row, and 8133
-   revocations of a moving vehicle, at up to 15.1 m/s on the open sky
-   (`tools/flight_sweep.py`); a refused stop that is not answered by the
-   resident trajectory or a rest hold hands the moving vehicle to the
-   offboard's blind brake (`production_mppi_node_execution_holds.cpp`). To
-   do: reproduce in a test (theirs of `execution_supervisor_horizon_3d_test`
-   and one of our own), measure on every kept flight what followed each
-   refusal, name the cause of the refusals at the commit, choose the rule and
-   repair, accept by series. The first thing to do of the whole roadmap: it
-   is a safety law.
-
-   **Point 1 done on 2026-11-20**, shipped in [v0.8.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.8.0) (the goal of 2026-11-17; specification K86,
-   the flight code of c812a502). Reproduced: a stop prepared and certified for
-   a vehicle at 4 m/s is refused at its commit by each stage the kept flights
-   refuse stops at (`ACertifiedStopIsRefusedAtItsCommitByEachStaleness`).
-   Measured over the 1099 kept flights (`tools/refused_stops.py`): 7599
-   revocations of a moving vehicle in the counted flights, 2673 after a
-   certified stop, 132 of those within 0.5 m of a surface against a base of
-   5.7 to 16 percent of Urban's airborne seconds, 23 crashes, all on code
-   before d5188337. The cause by stage: the input aged in the tick (the open
-   sky's tick reaches its stop 208 to 224 ms after its input), the measured
-   acceleration's authority lost on the newest sample, the objective replaced
-   by a return's trail, the feedback's source stamp a simulation step after
-   its receipt; the navigation's loss and a world that changed under the stop
-   are by substance. The rule: such a stop is prepared once more from the
-   newest input and objective and committed through the same checks; a stop's
-   measured acceleration needs its linear part only. Accepted on c812a502
-   (r3931 to r3991, fifty-seven counted flights, 2026-11-19 and 2026-11-20):
-   no stop certified against the newest world was refused for an aged input
-   in any (six certified stops refused by substance: four for a world that had
-   changed, two at the satellite signal's loss); no contact; Urban five and
-   five (2.377 and 1.388 m/s, every goal within 0.87 m), the open sky's five
-   (10.269 m/s), the held-out worlds' twenty; of the eighteen meetings with a
-   walking body seventeen with a positive margin (+0.31 to +3.47 m) and one,
-   the camera set's side meeting r3944, at -0.33 m without a contact: a body
-   met from outside the fields at the vehicle's goal, the register's row, not
-   the stop's law. After two repairs of the bodies' law that the meetings
-   asked for (K66: 14519f54, 2a2541c7) the meetings and the Urban five and
-   five were flown again on the flight code of 2a2541c7 (2026-11-20, r4010 to
-   r4041): no contact, no stop certified against the newest world refused for
-   an aged input; Urban 2.310 m/s on the lidar (every goal within 0.45 m) and
-   1.394 m/s on the stereo set (four goals within 1.54 m, one acknowledged
-   2.02 m off); the eighteen meetings positive in seventeen (+0.25 to
-   +4.19 m), the camera set's side meeting r4017 at -0.47 m without a contact
-   (a body that left the core's field in the open: the register's row, by the
-   owner's decision of 2026-11-20 not repaired before the release). Found on the way and repaired: the goal given up for the
-   start by a closure round the vehicle (F15, r3857); the lidar-inertial
-   estimate lost in a tunnel twice, with a contact each time (K70: the
-   accelerometer's bias, the rotors' drag along an unobserved axis, the floor
-   of an observed axis; r3914, r3929). naipi11's crash that opened the point
-   was withdrawn by its authors; their clause names are taken with their name
-   (d1ad24fe). Points 2 to 5 stay open.
-2. **The autopilot's exit recorded** (`px4_liveness_runtime.sh`): a flight in
-   which PX4 SITL stopped is void, not a crash of the stack.
-
-   **Point 2 done on 2026-11-24.** Not yet in a release (after v0.8.0).
-   Specification A15: when the launch has returned the flight script reads
-   whether the autopilot's own process is still alive (theirs: the `px4`
-   binary under the job that carries it, a zombie counting as gone); a
-   flight it had left gets `autopilot_exit` in its manifest, the mission
-   check prints `VOID: autopilot exited in flight` and nothing else, and
-   the host's verdict and `tools/fly_until_valid.sh` void the flight and fly
-   it again. Their record of the exit status, which needs the autopilot
-   launched through a FIFO, is not taken. The script test builds the case
-   without a flight (`test_validate_drone_nav_headless.py`).
-3. **The lattice edge left blocked** (done, 2026-11-29, 86022646 and the
-   commit of this record,
-   specification K96; the finding is naipi11's, their `a690f87d`): an edge the
-   probe budget did not reach was cached blocked like an edge whose every
-   detour was refused, until an obstacle left the map. Measured first on the
-   planner's line (8fd898b3): the budget of 256 probes ended in 594 updates
-   of 611 on the lidar's Urban flight and 372749 blocked edges were left
-   without one probe (r2918; 222337 on the stereo set, r2944) — the detours
-   were tried on the first twenty or so blocked edges of an update and on
-   none of the other six hundred, so a queue served at the budget's rate,
-   their design, would never drain in flight. Done instead: the budget is no
-   longer spent where no detour can help (an edge to a node the body cannot
-   occupy; a waypoint the body cannot occupy refused by a point's validation,
-   a fan's points charged as one probe: half of the edges that had been left
-   remain), and what it still does not reach is marked and gets its
-   detours when a search asks the edge again or from what an update leaves of
-   its budget (of its time, when the vehicle is shut in a component its
-   searches closed); an edge opened so reaches both searches. On the same flights
-   7940 and 12328 edges that had stayed blocked are opened by a later budget,
-   at most 17722 and 13688 are owed at once, and the update's time is unchanged;
-   three surveys replayed end with none owed
-   ([replanning.md](replanning.md)). Three ladders of two lidar flights and
-   one on the stereo set were flown. The first two (r4363 to r4370: no
-   contact, every goal) held a route less than the base, and each named a
-   cost of the first versions: a pass that took an update's whole time when a
-   route was lost for a moment (now only for a vehicle shut in), and fans
-   whose point validations ran uncharged on every blocked edge and took a
-   third of the feasibility search's expansions (now one probe a fan, and no
-   fan on a spent budget). The third, on dc46739f (r4371 to r4373): 2.079 and
-   2.564 m/s on the lidar and 1.464 on the stereo set, the route availability
-   95.01, 95.49 and 98.89 percent against 93.03 to 95.96 and 98.19 to 98.65
-   in the base's flights, 7891 to 11215 edges opened by a later budget in
-   each. Found on the way and repaired: node placements were not forgotten on
-   a change of the world when the clearance ranking was off. Their queue with a cursor, an overflow bitmap and a
-   change epoch is not taken; two of their tests are, rewritten on this tree.
-   Changed on 2026-12-01 after the full set's flights in the finals world: detours are tried only while the
-   planner holds no route to the goal. Given to every blocked edge at all times they took the lidar set's
-   routes off the lattice's levels (a waypoint half a metre under an edge's middle is half a metre nearer a
-   floor), and two flights of ten followed such a route down at a ramp and met it with a leg (r4491, r4496;
-   none in the 23 flights of that world before). The point's own case stands: a vehicle without a route is
-   not kept from a passage by the budget; a vehicle with one does not look for a shorter way through a
-   detour (the register's row).
-4. **The self filter** (done, 2026-11-30, specification K97; the question is
-   naipi11's, their `c45777e1`): 0.9 m against propellers that end at
-   0.386 m. Found why 0.9, measured what it costs, lowered it, flew it, and
-   took it back. Why: the commits that brought it (fc55f3c9, b48c89aa,
-   2026-08) state no measurement and no purpose, and the purpose is not the
-   propellers: the cylinder is the planner's model of the body, the envelope
-   of 0.82 m every path and stop is swept with, and it stands in the path
-   both sensor sets' clouds take into the memory. What it costs
-   (`tools/self_returns.py`): the lidar's own returns end 0.394 m from the
-   axis and the cylinder takes 74 returns of walls from every scan besides
-   them; the camera set returns nothing of the vehicle and loses to it every
-   surface nearer than 0.58 m to a ring sensor, a fifth of its returns
-   within 1.5 m of the axis. Lowered to the measured 0.45 m, 0.15 m up and
-   0.30 m down: with the memory's rule lowered too the observed occupancy
-   stood inside the body's model and the lidar's no-route holds doubled
-   (r4374, r4376); with the last scan's alone, the acceptance flew without a
-   contact to every goal (r4380 to r4389: 1.335 m/s on the stereo set, 2.383
-   on the lidar), and the stereo set's stops were refused four times as
-   often, each at its first segment, for a path that met the evidence the
-   set now returned from inside the envelope. Evidence inside the body's own
-   model is of no use to the validators but to refuse. The cylinder is 0.9 m
-   again, written down as what it is and held to the envelope by a test; the
-   surfaces between the airframe and the envelope stay unread until the
-   body's model is smaller (item 30) or the clearance law reads them apart
-   from the validators (the register). Their 0.40 m and their test of a wall
-   return at 0.898 m are not taken.
-5. The log line of a refused stop with its evidence (their pull request #2),
-   `crash_window.py` and `airframe_braking.py` as tools; and (the review of
-   2026-11-20) the clause of a refused latest-evidence revalidation
-   (`b7b2a6d2`, `d7ed1713`, `9bde562b`): `evidence_not_current` tells an
-   obstacle on the path from a revalidation that could not be made.
-
-   **Point 5 done on 2026-11-24.** Not yet in a release (after v0.8.0). The
-   revalidation answers with its clause and the view it was read on
-   (specification K86); the commit's line prints both for every refusal at
-   `evidence_not_current`, the refused stop's line carries them, and
-   `tools/refused_stops.py` counts them. A stop refused in its preparation
-   prints the identities of everything it was prepared from (their
-   `b8592414`). `tools/airframe_braking.py` is theirs; the table of
-   `crash_window.py` is printed by `tools/crash_context.py` from this
-   repository's own records. The headers of the execution stay free of the
-   controller, and the onboard variant builds.
-6. **The cleanup that stops another checkout's flight** (the review of
-   2026-11-20; `20121042`): a container is this repository's by its
-   workspace mount alone, not by the dev image, which every checkout on the
-   host runs.
-
-   **Point 6 done on 2026-11-22** (144622d8). Not yet in a release (after
-   v0.8.0). Read by its diff, the repair had a half the review had not
-   seen (`bb3e6d20`): on the host the cleanup's process half selected any
-   process by its command line, and the host's `ps` lists every
-   container's processes. Both are taken, rewritten: a container is this
-   checkout's by the mount of its root alone, and the live process table
-   keeps only the pid namespace the cleanup runs in, so a container is
-   stopped as a container. Proven with two decoy containers of the dev
-   image whose process matches the patterns, one mounting the root and one
-   not: the old cleanup run from another directory selected both
-   containers and four processes, the new one the mounted container and no
-   process.
-7. **One flight a checkout** (the review of 2026-11-20; `54635cd6`,
-   `cc30b16a`): a lock in `run_drone_nav_sim.sh`, a second flight refused
-   with its owner named.
-
-   **Point 7 done on 2026-11-22** (4302998f, 480c9b57, d7c7a30d). Not yet
-   in a release (after v0.8.0). The rule is theirs (a second flight
-   refused with status 3 and the owner named, a dead owner's lock taken
-   over), the lock is not: theirs is a directory with its owner's pid in
-   the flight script, read through `/proc`, and here every flight has a
-   container and a pid namespace of its own, and what stops the first
-   flight is the second launcher's cleanup on the host, before any flight
-   script runs. So the lock is `flock` on a file under `log/` that the
-   host and the containers share (`scripts/flight_lock_runtime.sh`): the
-   kernel releases it when its holders die. It is taken first by whatever
-   flies, before its cleanup: the sim wrappers, the series tools,
-   `container_run.sh` for a `make sim-*`, and the flight script in the
-   container for a flight started by `make` alone; a chain holds it from
-   its first flight to its last. Flown: during r4049 and r4051 three
-   second launches of the checkout (a sim wrapper, a make target through
-   the container, a second series) were refused, each with status 3 on
-   d7c7a30d, and both flights counted with no failed check. The Urban five
-   and five on d7c7a30d (r4051 to r4060, specification A14: the launch
-   scripts are flight code): no contact, no failed check, every goal
-   within 1.04 m by the truth; 1.436, 1.338, 1.359, 1.320, 1.362 m/s on
-   the stereo set (mean 1.363 against 1.394 on 2a2541c7) and 2.484, 2.385,
-   2.234, 2.460, 2.305 on the lidar (mean 2.374 against 2.310).
-
-The guard of PX4 SITL's MAVLink ports is not taken (one simulator a host;
-[forks.md](forks.md), the review of 2026-11-20).
-
-Each with its author named ([forks.md](forks.md)).
 
 ## 44. Before A Real Vehicle: The Layers Of Safety Round The Stack
 
@@ -6703,3 +6497,230 @@ a file that exists, every row it names to the specification, and every
 executable of the package and every node of the single-vehicle launch to
 the map. The idea is hundong2's ([forks.md](forks.md)); his text is neither
 translated nor copied.
+
+### 43. The Work Of The Forks: A Stop That Is Refused, Edges Left Blocked, The Lidar's Self Filter (Completed)
+
+Not yet in a release (after v0.8.0). Closed on 2026-12-02, all seven points (the flight code of `b7f95ae6`,
+the records of `920203aa`).
+
+**The full set on the closing code** (57 flights, r4503 to r4565; the table is
+`log/tools/efs/stage4/series.md`): Urban five and five without a failed check (1.409 m/s on the stereo set,
+2.450 on the lidar, 1.375 and 2.342 before the two points); the eighteen meetings without a contact with a
+body, every stopping margin positive (+0.17 to +4.58 m); the open sky 10.145 m/s over five flights; the cave
+on the lidar four goals of five, on the stereo set two of five by the truth; the finals world three goals of
+five on the lidar and none on the stereo set. Two contacts, neither of the two points' own making and
+neither repaired here: the flight with the satellite signal lost (r4536: the unaided estimate read the speed
+40 percent under the truth) and a vehicle that rose 0.33 m into a ceiling while it waited (r4557). Both are
+rows of the register ([technical_debt.md](technical_debt.md)).
+
+What the set cost the two points on the way, each named in the specification's change log: the offboard's
+local brake (K98) was written four times before it stopped a descending vehicle without spending the
+thrust on a height, and the detours of point 3 are given only to a vehicle without a route (K96): given to
+every blocked edge they took the lidar set's routes off the lattice's levels.
+
+**Type:** safety and planning, general. Proposed 2026-11-17 from the review of
+the forks ([forks.md](forks.md)); the findings are naipi11's and are to be
+verified here before anything is taken.
+
+1. **The stop that is refused, and the stop that is replaced.** Their crash
+   of 2026-11-13 (seven stops refused at publication, a wall met at 1.8 m/s)
+   was withdrawn by its authors the same day: the autopilot had exited
+   ([forks.md](forks.md)). What stands is measured here: over the 1099
+   flights kept on 2026-11-17, 7850 refused stop lines against 14 024 stops
+   published, 221 flights with five or more refused in a row, and 8133
+   revocations of a moving vehicle, at up to 15.1 m/s on the open sky
+   (`tools/flight_sweep.py`); a refused stop that is not answered by the
+   resident trajectory or a rest hold hands the moving vehicle to the
+   offboard's blind brake (`production_mppi_node_execution_holds.cpp`). To
+   do: reproduce in a test (theirs of `execution_supervisor_horizon_3d_test`
+   and one of our own), measure on every kept flight what followed each
+   refusal, name the cause of the refusals at the commit, choose the rule and
+   repair, accept by series. The first thing to do of the whole roadmap: it
+   is a safety law.
+
+   **Point 1 done on 2026-11-20**, shipped in [v0.8.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.8.0) (the goal of 2026-11-17; specification K86,
+   the flight code of c812a502). Reproduced: a stop prepared and certified for
+   a vehicle at 4 m/s is refused at its commit by each stage the kept flights
+   refuse stops at (`ACertifiedStopIsRefusedAtItsCommitByEachStaleness`).
+   Measured over the 1099 kept flights (`tools/refused_stops.py`): 7599
+   revocations of a moving vehicle in the counted flights, 2673 after a
+   certified stop, 132 of those within 0.5 m of a surface against a base of
+   5.7 to 16 percent of Urban's airborne seconds, 23 crashes, all on code
+   before d5188337. The cause by stage: the input aged in the tick (the open
+   sky's tick reaches its stop 208 to 224 ms after its input), the measured
+   acceleration's authority lost on the newest sample, the objective replaced
+   by a return's trail, the feedback's source stamp a simulation step after
+   its receipt; the navigation's loss and a world that changed under the stop
+   are by substance. The rule: such a stop is prepared once more from the
+   newest input and objective and committed through the same checks; a stop's
+   measured acceleration needs its linear part only. Accepted on c812a502
+   (r3931 to r3991, fifty-seven counted flights, 2026-11-19 and 2026-11-20):
+   no stop certified against the newest world was refused for an aged input
+   in any (six certified stops refused by substance: four for a world that had
+   changed, two at the satellite signal's loss); no contact; Urban five and
+   five (2.377 and 1.388 m/s, every goal within 0.87 m), the open sky's five
+   (10.269 m/s), the held-out worlds' twenty; of the eighteen meetings with a
+   walking body seventeen with a positive margin (+0.31 to +3.47 m) and one,
+   the camera set's side meeting r3944, at -0.33 m without a contact: a body
+   met from outside the fields at the vehicle's goal, the register's row, not
+   the stop's law. After two repairs of the bodies' law that the meetings
+   asked for (K66: 14519f54, 2a2541c7) the meetings and the Urban five and
+   five were flown again on the flight code of 2a2541c7 (2026-11-20, r4010 to
+   r4041): no contact, no stop certified against the newest world refused for
+   an aged input; Urban 2.310 m/s on the lidar (every goal within 0.45 m) and
+   1.394 m/s on the stereo set (four goals within 1.54 m, one acknowledged
+   2.02 m off); the eighteen meetings positive in seventeen (+0.25 to
+   +4.19 m), the camera set's side meeting r4017 at -0.47 m without a contact
+   (a body that left the core's field in the open: the register's row, by the
+   owner's decision of 2026-11-20 not repaired before the release). Found on the way and repaired: the goal given up for the
+   start by a closure round the vehicle (F15, r3857); the lidar-inertial
+   estimate lost in a tunnel twice, with a contact each time (K70: the
+   accelerometer's bias, the rotors' drag along an unobserved axis, the floor
+   of an observed axis; r3914, r3929). naipi11's crash that opened the point
+   was withdrawn by its authors; their clause names are taken with their name
+   (d1ad24fe). Points 2 to 5 stay open.
+2. **The autopilot's exit recorded** (`px4_liveness_runtime.sh`): a flight in
+   which PX4 SITL stopped is void, not a crash of the stack.
+
+   **Point 2 done on 2026-11-24.** Not yet in a release (after v0.8.0).
+   Specification A15: when the launch has returned the flight script reads
+   whether the autopilot's own process is still alive (theirs: the `px4`
+   binary under the job that carries it, a zombie counting as gone); a
+   flight it had left gets `autopilot_exit` in its manifest, the mission
+   check prints `VOID: autopilot exited in flight` and nothing else, and
+   the host's verdict and `tools/fly_until_valid.sh` void the flight and fly
+   it again. Their record of the exit status, which needs the autopilot
+   launched through a FIFO, is not taken. The script test builds the case
+   without a flight (`test_validate_drone_nav_headless.py`).
+3. **The lattice edge left blocked** (done, 2026-11-29, 86022646 and the
+   commit of this record,
+   specification K96; the finding is naipi11's, their `a690f87d`): an edge the
+   probe budget did not reach was cached blocked like an edge whose every
+   detour was refused, until an obstacle left the map. Measured first on the
+   planner's line (8fd898b3): the budget of 256 probes ended in 594 updates
+   of 611 on the lidar's Urban flight and 372749 blocked edges were left
+   without one probe (r2918; 222337 on the stereo set, r2944) — the detours
+   were tried on the first twenty or so blocked edges of an update and on
+   none of the other six hundred, so a queue served at the budget's rate,
+   their design, would never drain in flight. Done instead: the budget is no
+   longer spent where no detour can help (an edge to a node the body cannot
+   occupy; a waypoint the body cannot occupy refused by a point's validation,
+   a fan's points charged as one probe: half of the edges that had been left
+   remain), and what it still does not reach is marked and gets its
+   detours when a search asks the edge again or from what an update leaves of
+   its budget (of its time, when the vehicle is shut in a component its
+   searches closed); an edge opened so reaches both searches. On the same flights
+   7940 and 12328 edges that had stayed blocked are opened by a later budget,
+   at most 17722 and 13688 are owed at once, and the update's time is unchanged;
+   three surveys replayed end with none owed
+   ([replanning.md](replanning.md)). Three ladders of two lidar flights and
+   one on the stereo set were flown. The first two (r4363 to r4370: no
+   contact, every goal) held a route less than the base, and each named a
+   cost of the first versions: a pass that took an update's whole time when a
+   route was lost for a moment (now only for a vehicle shut in), and fans
+   whose point validations ran uncharged on every blocked edge and took a
+   third of the feasibility search's expansions (now one probe a fan, and no
+   fan on a spent budget). The third, on dc46739f (r4371 to r4373): 2.079 and
+   2.564 m/s on the lidar and 1.464 on the stereo set, the route availability
+   95.01, 95.49 and 98.89 percent against 93.03 to 95.96 and 98.19 to 98.65
+   in the base's flights, 7891 to 11215 edges opened by a later budget in
+   each. Found on the way and repaired: node placements were not forgotten on
+   a change of the world when the clearance ranking was off. Their queue with a cursor, an overflow bitmap and a
+   change epoch is not taken; two of their tests are, rewritten on this tree.
+   Changed on 2026-12-01 after the full set's flights in the finals world: detours are tried only while the
+   planner holds no route to the goal. Given to every blocked edge at all times they took the lidar set's
+   routes off the lattice's levels (a waypoint half a metre under an edge's middle is half a metre nearer a
+   floor), and two flights of ten followed such a route down at a ramp and met it with a leg (r4491, r4496;
+   none in the 23 flights of that world before). The point's own case stands: a vehicle without a route is
+   not kept from a passage by the budget; a vehicle with one does not look for a shorter way through a
+   detour (the register's row).
+4. **The self filter** (done, 2026-11-30, specification K97; the question is
+   naipi11's, their `c45777e1`): 0.9 m against propellers that end at
+   0.386 m. Found why 0.9, measured what it costs, lowered it, flew it, and
+   took it back. Why: the commits that brought it (fc55f3c9, b48c89aa,
+   2026-08) state no measurement and no purpose, and the purpose is not the
+   propellers: the cylinder is the planner's model of the body, the envelope
+   of 0.82 m every path and stop is swept with, and it stands in the path
+   both sensor sets' clouds take into the memory. What it costs
+   (`tools/self_returns.py`): the lidar's own returns end 0.394 m from the
+   axis and the cylinder takes 74 returns of walls from every scan besides
+   them; the camera set returns nothing of the vehicle and loses to it every
+   surface nearer than 0.58 m to a ring sensor, a fifth of its returns
+   within 1.5 m of the axis. Lowered to the measured 0.45 m, 0.15 m up and
+   0.30 m down: with the memory's rule lowered too the observed occupancy
+   stood inside the body's model and the lidar's no-route holds doubled
+   (r4374, r4376); with the last scan's alone, the acceptance flew without a
+   contact to every goal (r4380 to r4389: 1.335 m/s on the stereo set, 2.383
+   on the lidar), and the stereo set's stops were refused four times as
+   often, each at its first segment, for a path that met the evidence the
+   set now returned from inside the envelope. Evidence inside the body's own
+   model is of no use to the validators but to refuse. The cylinder is 0.9 m
+   again, written down as what it is and held to the envelope by a test; the
+   surfaces between the airframe and the envelope stay unread until the
+   body's model is smaller (item 30) or the clearance law reads them apart
+   from the validators (the register). Their 0.40 m and their test of a wall
+   return at 0.898 m are not taken.
+5. The log line of a refused stop with its evidence (their pull request #2),
+   `crash_window.py` and `airframe_braking.py` as tools; and (the review of
+   2026-11-20) the clause of a refused latest-evidence revalidation
+   (`b7b2a6d2`, `d7ed1713`, `9bde562b`): `evidence_not_current` tells an
+   obstacle on the path from a revalidation that could not be made.
+
+   **Point 5 done on 2026-11-24.** Not yet in a release (after v0.8.0). The
+   revalidation answers with its clause and the view it was read on
+   (specification K86); the commit's line prints both for every refusal at
+   `evidence_not_current`, the refused stop's line carries them, and
+   `tools/refused_stops.py` counts them. A stop refused in its preparation
+   prints the identities of everything it was prepared from (their
+   `b8592414`). `tools/airframe_braking.py` is theirs; the table of
+   `crash_window.py` is printed by `tools/crash_context.py` from this
+   repository's own records. The headers of the execution stay free of the
+   controller, and the onboard variant builds.
+6. **The cleanup that stops another checkout's flight** (the review of
+   2026-11-20; `20121042`): a container is this repository's by its
+   workspace mount alone, not by the dev image, which every checkout on the
+   host runs.
+
+   **Point 6 done on 2026-11-22** (144622d8). Not yet in a release (after
+   v0.8.0). Read by its diff, the repair had a half the review had not
+   seen (`bb3e6d20`): on the host the cleanup's process half selected any
+   process by its command line, and the host's `ps` lists every
+   container's processes. Both are taken, rewritten: a container is this
+   checkout's by the mount of its root alone, and the live process table
+   keeps only the pid namespace the cleanup runs in, so a container is
+   stopped as a container. Proven with two decoy containers of the dev
+   image whose process matches the patterns, one mounting the root and one
+   not: the old cleanup run from another directory selected both
+   containers and four processes, the new one the mounted container and no
+   process.
+7. **One flight a checkout** (the review of 2026-11-20; `54635cd6`,
+   `cc30b16a`): a lock in `run_drone_nav_sim.sh`, a second flight refused
+   with its owner named.
+
+   **Point 7 done on 2026-11-22** (4302998f, 480c9b57, d7c7a30d). Not yet
+   in a release (after v0.8.0). The rule is theirs (a second flight
+   refused with status 3 and the owner named, a dead owner's lock taken
+   over), the lock is not: theirs is a directory with its owner's pid in
+   the flight script, read through `/proc`, and here every flight has a
+   container and a pid namespace of its own, and what stops the first
+   flight is the second launcher's cleanup on the host, before any flight
+   script runs. So the lock is `flock` on a file under `log/` that the
+   host and the containers share (`scripts/flight_lock_runtime.sh`): the
+   kernel releases it when its holders die. It is taken first by whatever
+   flies, before its cleanup: the sim wrappers, the series tools,
+   `container_run.sh` for a `make sim-*`, and the flight script in the
+   container for a flight started by `make` alone; a chain holds it from
+   its first flight to its last. Flown: during r4049 and r4051 three
+   second launches of the checkout (a sim wrapper, a make target through
+   the container, a second series) were refused, each with status 3 on
+   d7c7a30d, and both flights counted with no failed check. The Urban five
+   and five on d7c7a30d (r4051 to r4060, specification A14: the launch
+   scripts are flight code): no contact, no failed check, every goal
+   within 1.04 m by the truth; 1.436, 1.338, 1.359, 1.320, 1.362 m/s on
+   the stereo set (mean 1.363 against 1.394 on 2a2541c7) and 2.484, 2.385,
+   2.234, 2.460, 2.305 on the lidar (mean 2.374 against 2.310).
+
+The guard of PX4 SITL's MAVLink ports is not taken (one simulator a host;
+[forks.md](forks.md), the review of 2026-11-20).
+
+Each with its author named ([forks.md](forks.md)).
