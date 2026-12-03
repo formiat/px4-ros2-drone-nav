@@ -6,14 +6,18 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
-- **A vehicle that speeds up does not pass its reference speed** (specification K100): the controller's
-  route-directed seed followed the route's velocity with a gain of one step, ran at the acceleration limit until it
-  had the speed it was given, and then needed `a^2 / 2j` more (0.69 m/s at 5 m/s² and 18 m/s³) to bring that
-  acceleration to nought. One vehicle sprinted three metres to a turn 1.5 m short of a wall at 3.76 m/s by the truth
-  under a reference of 2.19 and met the wall's base (r4581). While the seed is given no less speed than it has, its
-  horizontal control is now held to what the jerk limit can still take away over the velocity error that is left;
-  braking is unchanged. In the unit test the seed's own states peak at 2.205 m/s for 2.2 given (2.75 before).
-  `tools/reference_overspeed.py` counts the ticks a flight spent over its reference.
+- **A vehicle that speeds up settles on its reference speed** (specification K100): the controller's
+  route-directed seed followed the route's velocity with a gain of one step. It ran at the acceleration limit until
+  it had the speed it was given, the jerk limit took `a^2 / 2j` more (0.69 m/s at 5 m/s² and 18 m/s³) to bring
+  that acceleration to nought, and the vehicle, whose acceleration answers a control a tenth of a second later,
+  flew on meanwhile: the speed cycled about its reference, passing it by 0.3 m/s at the median of a lidar flight's
+  arrivals and 1.1 at most. One vehicle sprinted three metres to a turn 1.5 m short of a wall at 3.76 m/s by the
+  truth under a reference of 2.19 and met the wall's base (r4581). While the seed is given no less speed than it
+  has, its horizontal control is now held to what can still be taken away over the velocity error that is left,
+  `a^2 / 2j + a T <= e`, with twice the stopping laws' reaction latency in `T`; braking is unchanged. In the unit
+  test of the loop a vehicle that answers 0.10 s late peaks at 2.22 m/s for 2.2 given (2.71 with the jerk's part
+  alone, which was flown first and did not change the flights). `tools/reference_overspeed.py` measures the
+  arrivals and the ticks a flight spent over its reference.
 - **A vehicle that waits holds one place** (specification K99): while it had nothing to fly, the stack sent holds at
   the place the vehicle stood and planned horizons of no motion that began at its measured position, each anew,
   so a bias of the autopilot's velocity estimate carried the vehicle and every command followed it: one vehicle

@@ -264,13 +264,65 @@ TEST(MppiControlSequenceTest, ASeedThatSpeedsUpDoesNotPassTheSpeedItWasGiven) {
   const Flown along = fly(straight);
   const Flown around = fly(bent);
 
-  // Without the bound: 2.75 m/s, and 95 percent of the speed after 0.55 s.
+  // Under the whole gain: 2.75 m/s, and 95 percent of the speed after 0.55 s
+  // (0.95 s now).
   EXPECT_LE(along.fastest_mps, kRequestedSpeedMps + 0.05F);
   ASSERT_GT(along.reached_s, 0.0F);
-  EXPECT_LE(along.reached_s, 0.65F);
+  EXPECT_LE(along.reached_s, 1.0F);
   EXPECT_GE(along.last_mps, 0.98F * kRequestedSpeedMps);
   EXPECT_LE(around.fastest_mps, kRequestedSpeedMps + 0.05F);
   EXPECT_GE(around.last_mps, 0.98F * kRequestedSpeedMps);
+}
+
+// The loop the seed flies in: every tick its first control is asked anew of
+// the measured state, and the vehicle's acceleration is the control asked one
+// reaction latency before. Under the whole gain the speed cycled a metre a
+// second about its reference; held to the jerk limit alone it passed the
+// reference by 0.5 m/s and fell 0.9 under it (the flights r4626 to r4629: 0.4
+// to 0.8 over). With the vehicle's answer in the bound: 0.02 over, 0.07 under,
+// 95 percent of the speed after 0.80 s for 0.65.
+TEST(MppiControlSequenceTest, ASeedFlownByAVehicleThatAnswersLateSettlesOnItsSpeed) {
+  DynamicsConfig dynamics;
+  dynamics.dt_s = 0.05F;
+  dynamics.linear_drag_1ps = 0.0F;
+  dynamics.maximum_horizontal_acceleration_mps2 = 5.0F;
+  dynamics.maximum_control_jerk_mps3 = 18.0F;
+  const StoppingCapability capability{.reaction_latency_s = 0.10};
+  constexpr float kRequestedSpeedMps{2.2F};
+  const std::array route{
+      RouteSample3D{.x_m = 0.0F, .tangent_x = 1.0F, .station_m = 0.0F},
+      RouteSample3D{.x_m = 60.0F, .tangent_x = 1.0F, .station_m = 60.0F},
+  };
+
+  State state{};
+  Control asked{};
+  Control asked_one_step_ago{};
+  Control asked_two_steps_ago{};
+  float fastest_mps = 0.0F;
+  float slowest_after_mps = kRequestedSpeedMps;
+  float reached_s = -1.0F;
+  for (std::size_t tick = 0U; tick < 120U; ++tick) {
+    asked = buildGuideDirectedNominalSeed(state, State{.x = 60.0F}, route, 0.0F,
+                                          kRequestedSpeedMps, dynamics, 80U, asked,
+                                          capability)
+                .front();
+    const Control flown = asked_two_steps_ago;
+    asked_two_steps_ago = asked_one_step_ago;
+    asked_one_step_ago = asked;
+    state = integrateReference(state, flown, dynamics);
+    fastest_mps = std::max(fastest_mps, state.vx);
+    if (reached_s < 0.0F && state.vx >= 0.95F * kRequestedSpeedMps) {
+      reached_s = static_cast<float>(tick + 1U) * dynamics.dt_s;
+    }
+    if (reached_s >= 0.0F) {
+      slowest_after_mps = std::min(slowest_after_mps, state.vx);
+    }
+  }
+
+  EXPECT_LE(fastest_mps, kRequestedSpeedMps + 0.1F);
+  EXPECT_GE(slowest_after_mps, kRequestedSpeedMps - 0.2F);
+  ASSERT_GT(reached_s, 0.0F);
+  EXPECT_LE(reached_s, 1.2F);
 }
 
 TEST(MppiControlSequenceTest, AFastVehicleNearARouteEndIsNotLedPastIt) {
