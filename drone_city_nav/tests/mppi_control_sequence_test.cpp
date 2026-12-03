@@ -211,6 +211,68 @@ TEST(MppiControlSequenceTest, RouteSeedTracksThreeDimensionalTangentVelocity) {
   EXPECT_GT(seed.front().az, 1.0F);
 }
 
+// A seed that asks the whole velocity error within one step runs at the
+// acceleration limit until the requested speed is reached, and the jerk limit
+// then takes a^2 / 2j more speed to bring that acceleration to nought: 0.69
+// m/s at 5 m/s2 and 18 m/s3. The speed it is given is the speed the laws can
+// still stop within (r4581: a contact at a corner 1.5 m short of a wall).
+TEST(MppiControlSequenceTest, ASeedThatSpeedsUpDoesNotPassTheSpeedItWasGiven) {
+  DynamicsConfig dynamics;
+  dynamics.dt_s = 0.05F;
+  dynamics.linear_drag_1ps = 0.0F;
+  dynamics.maximum_horizontal_acceleration_mps2 = 5.0F;
+  dynamics.maximum_control_jerk_mps3 = 18.0F;
+  constexpr float kRequestedSpeedMps{2.2F};
+  const std::array straight{
+      RouteSample3D{.x_m = 0.0F, .tangent_x = 1.0F, .station_m = 0.0F},
+      RouteSample3D{.x_m = 40.0F, .tangent_x = 1.0F, .station_m = 40.0F},
+  };
+  // The leg of r4581: three metres, then a turn of 110 degrees.
+  const std::array bent{
+      RouteSample3D{.x_m = 0.0F, .tangent_x = 1.0F, .station_m = 0.0F},
+      RouteSample3D{.x_m = 3.0F, .tangent_x = 1.0F, .station_m = 3.0F},
+      RouteSample3D{.x_m = -0.42F,
+                    .y_m = -9.4F,
+                    .tangent_x = -0.342F,
+                    .tangent_y = -0.940F,
+                    .station_m = 13.0F},
+  };
+
+  struct Flown {
+    float fastest_mps{0.0F};
+    float reached_s{-1.0F};
+    float last_mps{0.0F};
+  };
+
+  const auto fly = [&](const std::span<const RouteSample3D> route) {
+    const std::vector<Control> seed = buildGuideDirectedNominalSeed(
+        State{}, State{.x = route.back().x_m, .y = route.back().y_m}, route, 0.0F,
+        kRequestedSpeedMps, dynamics, 80U, Control{});
+    Flown flown;
+    State state{};
+    for (std::size_t index = 0U; index < seed.size(); ++index) {
+      state = integrateReference(state, seed[index], dynamics);
+      flown.last_mps = std::hypot(state.vx, state.vy);
+      flown.fastest_mps = std::max(flown.fastest_mps, flown.last_mps);
+      if (flown.reached_s < 0.0F && flown.last_mps >= 0.95F * kRequestedSpeedMps) {
+        flown.reached_s = static_cast<float>(index + 1U) * dynamics.dt_s;
+      }
+    }
+    return flown;
+  };
+
+  const Flown along = fly(straight);
+  const Flown around = fly(bent);
+
+  // Without the bound: 2.75 m/s, and 95 percent of the speed after 0.55 s.
+  EXPECT_LE(along.fastest_mps, kRequestedSpeedMps + 0.05F);
+  ASSERT_GT(along.reached_s, 0.0F);
+  EXPECT_LE(along.reached_s, 0.65F);
+  EXPECT_GE(along.last_mps, 0.98F * kRequestedSpeedMps);
+  EXPECT_LE(around.fastest_mps, kRequestedSpeedMps + 0.05F);
+  EXPECT_GE(around.last_mps, 0.98F * kRequestedSpeedMps);
+}
+
 TEST(MppiControlSequenceTest, AFastVehicleNearARouteEndIsNotLedPastIt) {
   DynamicsConfig dynamics;
   dynamics.dt_s = 0.05F;

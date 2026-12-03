@@ -289,6 +289,31 @@ std::vector<Control> buildGuideDirectedSeed(
               vertical_velocity_gain * (desired_vz - predicted.vz),
         .yaw_accel = 0.0F,
     };
+    if (route_sample.valid && std::hypot(route_desired_vx, desired_vy) >=
+                                  std::hypot(predicted.vx, predicted.vy)) {
+      // The gain above asks the whole velocity error within one step, so the
+      // seed ran at the acceleration limit until it had the velocity it was
+      // given, and the jerk limit then took a^2 / 2j more to bring that
+      // acceleration to nought: 0.69 m/s at 5 m/s2 and 18 m/s3 past a speed
+      // the laws can still stop within, on a straight and out of a turn alike
+      // (r4581). The horizontal control is held to what the jerk limit can
+      // still take away over the velocity error that is left. A seed that is
+      // given less speed than it has brakes as before: held so, it would
+      // follow a falling speed that much above it.
+      const float error_mps =
+          std::hypot(route_desired_vx - predicted.vx, desired_vy - predicted.vy);
+      const float jerk_step_mps2 =
+          0.5F * dynamics.maximum_control_jerk_mps3 * dynamics.dt_s;
+      const float removable_mps2 =
+          std::sqrt(jerk_step_mps2 * jerk_step_mps2 +
+                    2.0F * dynamics.maximum_control_jerk_mps3 * error_mps) -
+          jerk_step_mps2;
+      const float asked_mps2 = std::hypot(seed[index].ax, seed[index].ay);
+      if (asked_mps2 > removable_mps2) {
+        seed[index].ax *= removable_mps2 / asked_mps2;
+        seed[index].ay *= removable_mps2 / asked_mps2;
+      }
+    }
     limitControlSequence(std::span<Control>{&seed[index], 1U}, dynamics, previous,
                          dynamics.dt_s);
     previous = seed[index];

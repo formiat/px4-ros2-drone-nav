@@ -166,6 +166,16 @@ A connector stretched over the whole horizon would be re-solved every tick
 for "rest at the horizon end" and creep toward a near route end at ever
 smaller accelerations without reaching it.
 
+Where the route interval ahead is not straight the candidate follows the route's
+velocity sample by sample with a gain of one step, under the acceleration and
+jerk limits. While it is given no less speed than it has, its horizontal
+control is held to what the jerk limit can still take away over the velocity
+error that is left, `sqrt((j dt / 2)^2 + 2 j e) - j dt / 2` (specification
+K100): under the whole gain it reached its speed at the acceleration limit and
+passed it by `a^2 / 2j`, 0.69 m/s at 5 m/s² and 18 m/s³, on a straight and out
+of a turn alike. A candidate given less speed than it has brakes with the whole
+gain.
+
 Arrival shaping uses
 `finite_path_arrival_maximum_horizontal_deceleration_mps2`, a conservative contract
 separate from the higher acceleration available to ordinary manoeuvres. This
