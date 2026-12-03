@@ -13,8 +13,9 @@ release names the asset tags it was validated with.
   from the truth in four flights of five (r4437, r4536, r4596, r4660). Such a reading is now read as the drag of a
   fast flight when it agrees with the estimate's own velocity, with the coefficient and the deviation measured at
   9 to 17 m/s on seven flights (0.109 1/s, 0.26 m/s²; `fast_rotor_drag_1ps`, `tools/rotor_drag_fit.py`). On the
-  recorded flight r4688, replayed, the estimate's error through the 90 s with no fix falls from 5.9 to 7.5 m at the
-  most to 3.2 to 3.6 m (`tools/unaided_error.py`).
+  recorded flight r4688, replayed, the estimate's error through the 90 s with no fix is 5.9 to 7.5 m at the most
+  with the reading left out (the flight and three replays) and 3.0 to 7.4 m with it, 4.35 at the median of thirteen
+  replays (`tools/unaided_error.py`): it helps more often than not, and a replay at this speed does not repeat.
 - **A vehicle that speeds up settles on its reference speed** (specification K100): the controller's
   route-directed seed followed the route's velocity with a gain of one step. It ran at the acceleration limit until
   it had the speed it was given, the jerk limit took `a^2 / 2j` more (0.69 m/s at 5 m/s² and 18 m/s³) to bring
