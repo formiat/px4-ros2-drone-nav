@@ -360,13 +360,22 @@ void VisualInertialOdometry::Impl::magneticHeadingPrior() {
 // drag of the body's velocity there and the accelerometer's bias. The model
 // is the hover's: the rotors' speed moves the coefficient with the thrust,
 // which the noise covers (0.036 m/s^2 of residual over the recorded flights).
-// A reading beyond what the drag of any flight can be is not drag: the
-// ground holding a body landed on a slope (r1194, tilted 12 degrees, read
-// 2.3 m/s^2 of the ground's friction for as long as it lay there, which the
-// model took for 21 m/s and ran the estimate 100 m away), or a collision.
-// Such a reading is left out; the drag of the fastest flight (5 m/s) is 0.53.
+// A reading beyond what the drag of a flight under 4.2 m/s can be is either
+// the drag of a faster one or no drag at all: the ground holding a body
+// landed on a slope (r1194, tilted 12 degrees, read 2.3 m/s^2 of the ground's
+// friction for as long as it lay there, which the model took for 21 m/s and
+// ran the estimate 100 m away), or a collision. It is the drag of a fast
+// flight when it stands within the same 0.5 m/s^2 of the drag of the
+// estimate's own velocity, read with the coefficient and the deviation
+// measured at that speed (specification K101): left out, as every such
+// reading was, the velocity over the open sky at 13 m/s was the pair's
+// alone, and with no fix to hold it the estimate ran 15 to 21 m off in 240 m
+// (r4437, r4536, r4596, r4660). Any other such reading is left out.
 void VisualInertialOdometry::Impl::fuseRotorDrag() {
   constexpr double kDragReadingSigmaMps2{0.05};
+  // An axis' residual at the frame's period: 0.16 m/s^2 at 9 to 12 m/s, 0.26
+  // at 12 to 17 (seven flights against the truth, tools/rotor_drag_fit.py).
+  constexpr double kFastDragReadingSigmaMps2{0.26};
   constexpr double kMaximumDragReadingMps2{0.5};
   if (!(config.rotor_drag_1ps > 0.0) || !(drag_reading_s > 0.0)) {
     return;
@@ -374,21 +383,28 @@ void VisualInertialOdometry::Impl::fuseRotorDrag() {
   const Eigen::Vector2d reading = drag_reading_sum_mps / drag_reading_s;
   drag_reading_sum_mps.setZero();
   drag_reading_s = 0.0;
-  if ((reading - accelerometer_bias.head<2>()).norm() > kMaximumDragReadingMps2) {
-    return;
-  }
   const Eigen::Vector3d body_velocity = body_to_ned.transpose() * velocity;
-  const double weight = config.observation_noise / kDragReadingSigmaMps2;
+  double coefficient = config.rotor_drag_1ps;
+  double sigma = kDragReadingSigmaMps2;
+  const Eigen::Vector2d drag = reading - accelerometer_bias.head<2>();
+  if (drag.norm() > kMaximumDragReadingMps2) {
+    coefficient = config.fast_rotor_drag_1ps;
+    sigma = kFastDragReadingSigmaMps2;
+    if ((drag + coefficient * body_velocity.head<2>()).norm() >
+        kMaximumDragReadingMps2) {
+      return;
+    }
+  }
+  const double weight = config.observation_noise / sigma;
   Eigen::MatrixXd jacobian = Eigen::MatrixXd::Zero(2, covariance.rows());
   jacobian.block<2, 3>(0, kVelocity) =
-      -weight * config.rotor_drag_1ps * body_to_ned.transpose().topRows<2>();
+      -weight * coefficient * body_to_ned.transpose().topRows<2>();
   jacobian.block<2, 3>(0, kTheta) =
-      -weight * config.rotor_drag_1ps * skew(body_velocity).topRows<2>();
+      -weight * coefficient * skew(body_velocity).topRows<2>();
   jacobian.block<2, 3>(0, kAccelerometerBias) =
       weight * Eigen::Matrix3d::Identity().topRows<2>();
   const Eigen::VectorXd residual =
-      weight * (reading + config.rotor_drag_1ps * body_velocity.head<2>() -
-                accelerometer_bias.head<2>());
+      weight * (drag + coefficient * body_velocity.head<2>());
   update(jacobian, residual);
 }
 

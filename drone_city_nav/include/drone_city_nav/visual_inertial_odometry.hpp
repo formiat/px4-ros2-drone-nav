@@ -148,6 +148,13 @@ struct VisualInertialOdometryConfig {
   // a coefficient 11 percent low at that speed; the fit of r575 and r576,
   // 0.106, had a residual of 0.036 m/s^2, 0.34 m/s, which could not see it.
   double rotor_drag_1ps{0.118};
+  // The same at the open sky's speed (specification K101): over 9 m/s the
+  // reading is the body's velocity times 0.109 1/s (0.108, 0.110 and 0.106
+  // at 9 to 12, 12 to 14 and 14 to 17 m/s over seven flights against the
+  // truth, r4660 to r4665 and r4688; tools/rotor_drag_fit.py). A reading
+  // beyond the slow model's 0.5 m/s^2 is read with it; zero leaves such a
+  // reading out. The airframe's, as the other.
+  double fast_rotor_drag_1ps{0.109};
   // The magnetometer's heading as a prior on the yaw (roadmap item 39 stage
   // 3, item 40): no feature observes the heading, and it drifted 0.2 to 2.3
   // degrees a flight under the imperfections profile (K52).

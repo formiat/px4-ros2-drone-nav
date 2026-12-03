@@ -937,6 +937,12 @@ visual_inertial_odometry_node:
     # to r2178, where the velocity is this model's alone: 0.118) and MUST be
     # fitted again for another vehicle; 0 switches the fusion off.
     rotor_drag_1ps: 0.118
+    # The same over 9 m/s (specification K101: 0.106 to 0.110 by band of speed
+    # over seven flights of the open sky, tools/rotor_drag_fit.py): a reading
+    # beyond the slow model's 0.5 m/s^2 is read with it when it agrees with
+    # the estimate's own velocity; 0 leaves every such reading out, as before
+    # 2026-12-03. The airframe's: fitted again for another vehicle.
+    fast_rotor_drag_1ps: 0.109
 
 lidar_inertial_odometry_node:
   ros__parameters:

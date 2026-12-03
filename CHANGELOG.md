@@ -6,6 +6,15 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The camera estimate holds its velocity at the open sky's speed with no satellite fix** (specification K101):
+  the estimator fuses the rotors' drag as a velocity (K21), and left out every reading beyond 0.5 m/s², the drag
+  of 4.2 m/s, as the ground's or a collision's. At 13 m/s over the open sky the velocity between the filter's
+  visual updates was therefore the IMU's alone, and with the signal lost for 90 s the first goal stood 15 to 21 m
+  from the truth in four flights of five (r4437, r4536, r4596, r4660). Such a reading is now read as the drag of a
+  fast flight when it agrees with the estimate's own velocity, with the coefficient and the deviation measured at
+  9 to 17 m/s on seven flights (0.109 1/s, 0.26 m/s²; `fast_rotor_drag_1ps`, `tools/rotor_drag_fit.py`). On the
+  recorded flight r4688, replayed, the estimate's error through the 90 s with no fix falls from 5.9 to 7.5 m at the
+  most to 3.2 to 3.6 m (`tools/unaided_error.py`).
 - **A vehicle that speeds up settles on its reference speed** (specification K100): the controller's
   route-directed seed followed the route's velocity with a gain of one step. It ran at the acceleration limit until
   it had the speed it was given, the jerk limit took `a^2 / 2j` more (0.69 m/s at 5 m/s² and 18 m/s³) to bring

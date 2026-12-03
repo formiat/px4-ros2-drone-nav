@@ -419,6 +419,61 @@ TEST(VisualInertialOdometry, TheGroundHoldingATiltedBodyIsNoDrag) {
   EXPECT_LT(estimate.position_ned_m.norm(), 1.0);
 }
 
+TEST(VisualInertialOdometry, TheRotorsDragHoldsAFastFlightsVelocityInTheDark) {
+  // Specification K101. A multirotor leaves rest and reaches 13 m/s with
+  // nothing to see, its thrust leaning against the rotors' drag: 1.4 m/s^2
+  // across the rotor axis, beyond the slow model's 0.5. The accelerometer is
+  // 0.2 m/s^2 off along the track. With every such reading left out the
+  // velocity past 4.2 m/s is the IMU's alone and ends 0.88 m/s off after
+  // 10 s; read as the drag of a fast flight it ends 0.02 m/s off.
+  const auto flight = [](const double fast_rotor_drag_1ps) {
+    constexpr double kDrag{0.109};
+    constexpr double kRampS{6.0};
+    constexpr double kSpeed{13.0};
+    VisualInertialOdometryConfig config = testConfig();
+    config.rotor_drag_1ps = kDrag;
+    config.fast_rotor_drag_1ps = fast_rotor_drag_1ps;
+    const double gravity = config.gravity_mps2;
+    const auto acceleration = [](const double t) {
+      return t < kRampS ? kSpeed / kRampS * (1.0 - std::cos(2.0 * M_PI * t / kRampS))
+                        : 0.0;
+    };
+    const auto speed = [](const double t) {
+      return t < kRampS
+                 ? kSpeed / kRampS *
+                       (t - kRampS / (2.0 * M_PI) * std::sin(2.0 * M_PI * t / kRampS))
+                 : kSpeed;
+    };
+    // The pitch at which the reading across the rotor axis is the drag alone.
+    const auto pitch = [&](const double t) {
+      return std::atan(-(acceleration(t) + kDrag * speed(t)) / gravity);
+    };
+    VisualInertialOdometry odometry{config};
+    odometry.initialize(0, Eigen::Vector3d::Zero(), 0.0);
+    VisualInertialEstimate estimate;
+    std::int64_t imu_stamp = 0;
+    std::int64_t stamp = 0;
+    for (std::int64_t frame = 1; frame <= 100; ++frame) {
+      stamp = frame * kFramePeriodNs;
+      for (; imu_stamp <= stamp; imu_stamp += kImuPeriodNs) {
+        const double t = 1.0e-9 * static_cast<double>(imu_stamp);
+        const double angle = pitch(t);
+        odometry.addImu(VisualInertialImuSample{
+            .stamp_ns = imu_stamp,
+            .gyro_radps = {0.0, (pitch(t + 1.0e-3) - pitch(t - 1.0e-3)) / 2.0e-3, 0.0},
+            .accelerometer_mps2 = {
+                acceleration(t) * std::cos(angle) + gravity * std::sin(angle) + 0.2,
+                0.0, acceleration(t) * std::sin(angle) - gravity * std::cos(angle)}});
+      }
+      estimate = odometry.addFrame(stamp, {});
+    }
+    return std::abs(estimate.velocity_ned_mps.x() -
+                    speed(1.0e-9 * static_cast<double>(stamp)));
+  };
+  EXPECT_GT(flight(0.0), 0.5);
+  EXPECT_LT(flight(0.109), 0.2);
+}
+
 TEST(VisualInertialOdometry, AnUncertainVelocityIsNotHealthy) {
   // The flying filter holds its least certain velocity within 0.2 m/s; a
   // bound below what features give it makes even a sighted flight unhealthy.

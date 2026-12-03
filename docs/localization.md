@@ -452,7 +452,13 @@ r576 the reading follows the true body velocity at 0.105 to 0.109 1/s forward
 and sideways, correlation 0.96, residual 0.036 m/s^2. The filter fuses the
 mean reading since the last frame, every frame, as that velocity plus the
 accelerometer's bias, deviation 0.05 m/s^2 (`rotor_drag_1ps`,
-`fuseRotorDrag`). Replayed on the recorded flights r779 and r795 with their
+`fuseRotorDrag`). A reading beyond 0.5 m/s^2 (4.2 m/s) is the drag of a fast
+flight when it agrees with the estimate's own velocity, and is read with the
+coefficient and the deviation measured over 9 m/s, 0.109 1/s and 0.26 m/s^2
+(`fast_rotor_drag_1ps`, specification K101): left out, the velocity over the
+open sky at 13 m/s with no satellite fix was the pair's alone, and the
+estimate stood 15 to 21 m off after 240 m in four flights of five. Any other
+such reading (the ground under a landed body, a collision) is left out. Replayed on the recorded flights r779 and r795 with their
 frames blanked, the horizontal drift through 10 s of dark fell from 1.0 to
 5.3 m to 0.5 to 1.1 m, and the lit replays end 0.74 and 0.44 m from the truth
 against 0.52 and 2.18 m. With a velocity that is right, a landed vehicle in

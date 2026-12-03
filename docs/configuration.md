@@ -408,10 +408,13 @@ shows dark (`unlit_surface_share_topic`, published by `stereo_depth_node`)
 and, with no reading, by the frames alone. On the way home it hands the planner
 the trail it flew, point by point (`return_trail.hpp`, K20).
 `visual_inertial_odometry_node` fuses the rotors' drag: `rotor_drag_1ps`
-(0.106, a parameter) is this airframe's and must be fitted again for another
+(0.118, a parameter) is this airframe's and must be fitted again for another
 vehicle, as the accelerometer's reading across the rotor axis against the
 true body velocity on recorded flights
-([`localization.md`](localization.md), K21). A frame under 20 features is
+([`localization.md`](localization.md), K21); `fast_rotor_drag_1ps` (0.109)
+is the same coefficient over 9 m/s, read when the reading is beyond the slow
+model's 0.5 m/s^2 (K101, `tools/rotor_drag_fit.py`), and zero leaves such
+readings out. A frame under 20 features is
 no aid (K13, a constant of the estimator's configuration structure).
 
 ## The Numbers The World's Name Chooses
