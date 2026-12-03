@@ -35,15 +35,17 @@ TEST(Px4OffboardSetpointIo, BrakingHoldOpposesTheVelocityAtTheBrakingAcceleratio
   // Moving at 3-4-0 m/s (speed 5), the hold brakes along the velocity at the
   // given magnitude, 4 m/s^2 split as -2.4, -3.2 horizontally and nothing
   // vertically, and asks for the velocity that leaves a quarter of a second
-  // on: 4 m/s, split as 2.4, 3.2. It names no position, horizontal or
-  // vertical: a pin behind the vehicle and a zero velocity made the autopilot
-  // ask more than the airframe gives, and its integrator kept the difference
-  // (K98).
+  // on: 4 m/s, split as 2.4, 3.2. It names no horizontal position: a pin
+  // behind the vehicle and a zero velocity made the autopilot ask more than
+  // the airframe gives, and its integrator kept the difference (K98). The
+  // height it carries is the vehicle's own, 12 m, not the 10 m the hold began
+  // at: with a vertical velocity asked and no height the autopilot reads that
+  // velocity against the derivative of its altitude (r4689).
   const auto braking = buildBrakingHoldTrajectorySetpoint(
-      7U, Point2{1.0, 2.0}, 10.0, Point2{3.0, 4.0}, 0.0, 4.0, 0.25, 0.5);
+      7U, Point2{1.0, 2.0}, 10.0, 12.0, Point2{3.0, 4.0}, 0.0, 4.0, 0.25, 0.5);
   EXPECT_TRUE(std::isnan(braking.position[0]));
   EXPECT_TRUE(std::isnan(braking.position[1]));
-  EXPECT_TRUE(std::isnan(braking.position[2]));
+  EXPECT_FLOAT_EQ(braking.position[2], -12.0F);
   EXPECT_FLOAT_EQ(braking.velocity[0], 2.4F);
   EXPECT_FLOAT_EQ(braking.velocity[1], 3.2F);
   EXPECT_FLOAT_EQ(braking.velocity[2], 0.0F);
@@ -54,19 +56,19 @@ TEST(Px4OffboardSetpointIo, BrakingHoldOpposesTheVelocityAtTheBrakingAcceleratio
 
   // A climb is braked by the same acceleration, and upward motion reads as a
   // downward (NED positive) acceleration. The vertical velocity asked for is
-  // the vehicle's own, 2 m/s up (NED negative), and no height is named: held
+  // the vehicle's own, 2 m/s up (NED negative), and so is the height: held
   // where the hold began, a descent had the autopilot spend its thrust on the
   // height it was leaving (r4498).
   const auto climbing = buildBrakingHoldTrajectorySetpoint(
-      7U, Point2{0.0, 0.0}, 10.0, Point2{0.0, 0.0}, 2.0, 4.0, 0.25, 0.0);
+      7U, Point2{0.0, 0.0}, 10.0, 12.0, Point2{0.0, 0.0}, 2.0, 4.0, 0.25, 0.0);
   EXPECT_FLOAT_EQ(climbing.acceleration[0], 0.0F);
   EXPECT_FLOAT_EQ(climbing.acceleration[2], 4.0F);
   EXPECT_FLOAT_EQ(climbing.velocity[2], -2.0F);
-  EXPECT_TRUE(std::isnan(climbing.position[2]));
+  EXPECT_FLOAT_EQ(climbing.position[2], -12.0F);
 
   // A descent while flying on: 3-0-(-4) m/s, 4 m/s^2 along it.
   const auto descending = buildBrakingHoldTrajectorySetpoint(
-      7U, Point2{0.0, 0.0}, 10.0, Point2{3.0, 0.0}, -4.0, 4.0, 0.25, 0.0);
+      7U, Point2{0.0, 0.0}, 10.0, 12.0, Point2{3.0, 0.0}, -4.0, 4.0, 0.25, 0.0);
   EXPECT_FLOAT_EQ(descending.velocity[0], 2.4F);
   EXPECT_FLOAT_EQ(descending.velocity[2], 4.0F);
   EXPECT_FLOAT_EQ(descending.acceleration[0], -2.4F);
@@ -75,7 +77,7 @@ TEST(Px4OffboardSetpointIo, BrakingHoldOpposesTheVelocityAtTheBrakingAcceleratio
   // Near rest the braking is proportional: a residual of 0.4 m/s over a
   // quarter of a second is 1.6 m/s^2, not the full four.
   const auto settling = buildBrakingHoldTrajectorySetpoint(
-      7U, Point2{0.0, 0.0}, 10.0, Point2{0.4, 0.0}, 0.0, 4.0, 0.25, 0.0);
+      7U, Point2{0.0, 0.0}, 10.0, 12.0, Point2{0.4, 0.0}, 0.0, 4.0, 0.25, 0.0);
   EXPECT_FLOAT_EQ(settling.acceleration[0], -1.6F);
   EXPECT_FLOAT_EQ(settling.acceleration[1], 0.0F);
   // The velocity asked for is nought there, as it was at every speed before.
@@ -84,7 +86,7 @@ TEST(Px4OffboardSetpointIo, BrakingHoldOpposesTheVelocityAtTheBrakingAcceleratio
 
   // At rest the hold is the plain position hold, with no motion feedforward.
   const auto resting = buildBrakingHoldTrajectorySetpoint(
-      7U, Point2{1.0, 2.0}, 10.0, Point2{0.0, 0.0}, 0.0, 4.0, 0.25, 0.0);
+      7U, Point2{1.0, 2.0}, 10.0, 12.0, Point2{0.0, 0.0}, 0.0, 4.0, 0.25, 0.0);
   EXPECT_FLOAT_EQ(resting.position[0], 1.0F);
   EXPECT_FLOAT_EQ(resting.position[2], -10.0F);
   EXPECT_TRUE(std::isnan(resting.velocity[0]));

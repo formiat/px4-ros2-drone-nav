@@ -18,7 +18,7 @@ namespace drone_city_nav {
 // centimetres into a wall it had come to rest a hull's width from, while
 // supposedly holding.
 //
-// The brake into the hold names no position (specification K98), so the
+// The brake into the hold names no place to stop at (specification K98), so the
 // vehicle rests a stopping distance past the pin. From that rest the
 // hold draws it back to the pin (`rest`, `retreat`), a step at a time: the pin
 // is the last place the vehicle held a motion somebody answered for, and the

@@ -85,7 +85,7 @@ buildTurningPositionTrajectorySetpoint(std::uint64_t timestamp_us, Point2 local_
 // ahead of the vehicle's own by the response time alone, the loop asks one and a half
 // times the acceleration and no more, and what the brake leaves in the
 // integrator points back along the way flown. The vertical axis is braked by
-// its share of the same acceleration and names no height either, and the
+// its share of the same acceleration and holds no height either, and the
 // vertical velocity asked for is the vehicle's own: the airframe hovers at
 // 0.78 of its thrust, and the horizontal braking with the loop's answer (7.25
 // m/s2) leaves half a metre a second squared for anything vertical. With the
@@ -96,11 +96,22 @@ buildTurningPositionTrajectorySetpoint(std::uint64_t timestamp_us, Point2 local_
 // after all: stopped 0.2 m short of a platform, the vehicle went on into it
 // at 0.14 m/s (r4498; r4487 the same way; the thrust at its limit in twelve
 // brakes of twenty-five in the finals world, every one of them in a descent).
+// The height the setpoint carries is the vehicle's own, `altitude_m`, and it
+// is there for the autopilot's choice of a velocity: with a vertical velocity
+// asked and no height, PX4's position controller takes the derivative of the
+// altitude for the vertical velocity, and the vehicle's own velocity asked of
+// it is then an error as large as the two estimates differ, which the brake
+// feeds back the next moment. With no satellite fix the derivative read 0.9
+// m/s less than the velocity in a descent: revoked at 13.9 m/s and 1.4 m/s
+// down, the vehicle was asked 3 m/s2 downwards from the brake's first moment,
+// fell at 5 m/s by its estimate (the autopilot's limit) and 6.9 by the truth,
+// and met the ground 32 m lower with the integrator charged downwards
+// (r4689); r4688 came 3.9 m over the ground and climbed away the same way.
 // A vehicle already at rest gets the plain position hold at `local_target`
 // and `target_altitude_m`.
 [[nodiscard]] px4_msgs::msg::TrajectorySetpoint buildBrakingHoldTrajectorySetpoint(
     std::uint64_t timestamp_us, Point2 local_target, double target_altitude_m,
-    Point2 local_velocity_xy, double vertical_velocity_up_mps,
+    double altitude_m, Point2 local_velocity_xy, double vertical_velocity_up_mps,
     double braking_acceleration_mps2, double braking_response_s, double yaw_rad);
 
 [[nodiscard]] px4_msgs::msg::TrajectorySetpoint

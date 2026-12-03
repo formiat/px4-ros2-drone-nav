@@ -11,6 +11,9 @@ position and a velocity under the vehicle's own (the brake since). For each one 
 - how long the thrust setpoint stood at its limit while the vehicle braked (`vehicle_thrust_setpoint`, a norm of
   0.99 or more): a brake that also had a height to hold against a descent spent its thrust there (r4498);
 - how far the vehicle went before it stood (under 0.2 m/s) and the mean deceleration that is, v^2 / 2d;
+- the height it lost and gained while it braked (the autopilot's own height): the brake holds no height, and with no
+  height named the autopilot read the vertical velocity asked against the derivative of its altitude (r4689). A
+  brake that did not stand within 3 s is listed with its heights alone;
 - where it went in the second after it stood, along its direction of travel: the farthest onward and the farthest
   back (a new horizon may move it too: the brake's own share is what a still position hold shows);
 - when a position hold with a still target follows for half a second: the part of the controller's acceleration
@@ -31,7 +34,7 @@ THRUST = "vehicle_thrust_setpoint"
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    asked_most, decelerations, onward_most, back_most, charges, saturated = [], [], [], [], [], []
+    asked_most, decelerations, onward_most, back_most, charges, saturated, sunk = [], [], [], [], [], [], []
     for path in sys.argv[1:]:
         log = ULog(path, [*TOPICS, THRUST])
         data = {entry.name: entry.data for entry in log.data_list}
@@ -64,8 +67,16 @@ def main():
             onward = velocity / speed
             standing = np.flatnonzero((t_local > t_local[i]) & (speed_all < 0.2))
             if not len(standing) or t_local[standing[0]] - t_local[i] > 3.0:
+                last = min(np.searchsorted(t_local, t_asked[min(end, len(t_asked) - 1)]), len(t_local) - 1)
+                fall = local["z"][i:last + 1] - local["z"][i]
+                sunk.append(float(fall.max()))
+                print(f"{path.split('/')[-1]}: a brake at {t_asked[start]:.1f} s from {speed:.2f} m/s, {local['vz'][i]:+.2f} "
+                      f"m/s down, not at rest within 3 s: {t_local[last] - t_local[i]:.1f} s of braking, the height lost "
+                      f"{fall.max():.2f} m and gained {max(0.0, -fall.min()):.2f} m at the most")
                 continue
             stood = standing[0]
+            fall = local["z"][i:stood + 1] - local["z"][i]
+            sunk.append(float(fall.max()))
             went = float((place[stood] - place[i]) @ onward)
             during = (t_control >= t_asked[start]) & (t_control <= t_local[stood])
             if not during.any() or went <= 0.05:
@@ -83,8 +94,8 @@ def main():
             saturated.append(at_limit)
             text = (f"{path.split('/')[-1]}: a brake at {t_asked[start]:.1f} s from {speed:.2f} m/s, {local['vz'][i]:+.2f} m/s "
                     f"down; asked {most:.1f} m/s2 at most; the thrust at its limit {at_limit:.2f} s; stood after {went:.2f} m "
-                    f"({speed * speed / (2.0 * went):.1f} m/s2); in the next second {along.max():+.2f} m onward and "
-                    f"{along.min():+.2f} m back at the farthest")
+                    f"({speed * speed / (2.0 * went):.1f} m/s2), the height lost {fall.max():.2f} m and gained {max(0.0, -fall.min()):.2f} m; "
+                    f"in the next second {along.max():+.2f} m onward and {along.min():+.2f} m back at the farthest")
             asked_most.append(most); decelerations.append(speed * speed / (2.0 * went))
             onward_most.append(float(along.max())); back_most.append(float(along.min()))
             # A still position hold through the half second after it stood: the integrator shows.
@@ -112,6 +123,9 @@ def main():
               f"farthest onward {np.median(onward_most):+.2f} m at the median ({max(onward_most):+.2f} at most), the "
               f"farthest back {np.median(back_most):+.2f} m ({min(back_most):+.2f} at most); the thrust at its limit in "
               f"{sum(1 for value in saturated if value >= 0.1)} of them for 0.1 s or more ({max(saturated):.2f} s at most)")
+    if sunk:
+        print(f"{len(sunk)} brakes with those that did not stand: the height lost {np.median(sunk):.2f} m at the median, "
+              f"{max(sunk):.2f} m at the most")
     if charges:
         print(f"{len(charges)} of them followed by a still position hold: the integrator's charge onward "
               f"{np.median(charges):+.2f} m/s2 at the median, {min(charges):+.2f} to {max(charges):+.2f}")

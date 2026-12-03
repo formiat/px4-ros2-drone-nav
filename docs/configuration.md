@@ -352,11 +352,13 @@ Speed policy and liveness:
   rather than thrown the other way. It is also how far the brake's velocity
   setpoint runs ahead of the vehicle's own velocity: the setpoint carries the
   acceleration and the velocity it leaves one response time on, and no
-  position, horizontal or vertical, while the vehicle moves (specification
+  horizontal position, while the vehicle moves (specification
   K98); the vertical axis is braked by its share of the acceleration with the
   vehicle's own vertical velocity asked, since a height held against a descent
   took the thrust the braking needed (the airframe hovers at 0.78 of its
-  thrust; r4498). A pinned
+  thrust; r4498), and with the vehicle's own height beside it, since PX4 reads
+  a vertical velocity asked with no height against the derivative of its
+  altitude and not against its velocity (r4689). A pinned
   position and a zero velocity beside the acceleration made the autopilot ask
   twice what the airframe gives, and PX4's anti-windup left the excess in its
   velocity integrator along the motion: the hold after the stop carried the

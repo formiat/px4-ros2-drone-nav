@@ -468,8 +468,8 @@ void MppiOffboardNode::publishUnavailablePathHoldSetpoint() {
     const Point2 local_velocity =
         px4_map_transform_.mapVectorToLocal(Point2{velocity_x_, velocity_y_});
     setpoint_pub_->publish(buildBrakingHoldTrajectorySetpoint(
-        now_us, Point2{target.x, target.y}, target.z, local_velocity, velocity_up_mps_,
-        unavailable_path_braking_acceleration_mps2_,
+        now_us, Point2{target.x, target.y}, target.z, altitude_m_, local_velocity,
+        velocity_up_mps_, unavailable_path_braking_acceleration_mps2_,
         unavailable_path_braking_response_s_, yaw));
     return;
   }

@@ -56,7 +56,10 @@ release names the asset tags it was validated with.
   over the open sky). The vertical axis is braked the same way and no height is held while the vehicle brakes: a
   height pinned against a descent had the autopilot spend its thrust there (it hovers at 0.78 of its limit), the
   horizontal braking got 3.2 m/s² of its 5, and a vehicle stopped 0.2 m short of a platform went on into it
-  (r4498, r4487). Versions on the way were wrong and are named in the specification's change log: the place the
+  (r4498, r4487). The setpoint carries the vehicle's own height beside its own vertical velocity: with a velocity
+  asked and no height PX4 reads it against the derivative of its altitude, the difference of the two estimates
+  became a command the brake fed back, and a vehicle revoked at 13.9 m/s over the open sky with no satellite fix
+  fell 32 m to the ground under its own brake (r4689). Versions on the way were wrong and are named in the specification's change log: the place the
   hold began named at once from the rest (the hold and the brake took the vehicle in turns for four and a half
   seconds, r4436), the hold left where the vehicle rested, and the height held through the brake.
   `tools/brake_windup.py` reads the brakes from PX4's own logs.
