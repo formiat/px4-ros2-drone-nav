@@ -34,9 +34,9 @@ Version 1.0 is the stack that a team with a vehicle could take, fly in the
 simulator on its own host in an afternoon, trust, and build on. It is
 reached when all of the following hold on one commit:
 
-1. **Safety.** Item 43 is closed, all seven points (done, 2026-12-02; the
-   contacts its full set met are rows of the register and belong to point 6
-   below). Of item 44, the layers
+1. **Safety.** Item 43 is closed, all seven points (done, 2026-12-02; its
+   full set flew without a contact on 2026-12-03, and the two lines it left
+   in the register belong to point 6 below). Of item 44, the layers
    that need no hardware are built and flown in the simulator: the law for a
    slow computer, the staged failsafe, the external PX4 mode, the flight
    supervisor in its own process and the manager of estimators. The safety
@@ -6500,23 +6500,28 @@ translated nor copied.
 
 ### 43. The Work Of The Forks: A Stop That Is Refused, Edges Left Blocked, The Lidar's Self Filter (Completed)
 
-Not yet in a release (after v0.8.0). Closed on 2026-12-02, all seven points (the flight code of `b7f95ae6`,
-the records of `920203aa`).
+Not yet in a release (after v0.8.0). Closed on 2026-12-02, all seven points; the full set that checks them
+flew without a contact on 2026-12-03 (the flight code of `d867539a`, the records of `e45bb433`).
 
-**The full set on the closing code** (57 flights, r4503 to r4565; the table is
-`log/tools/efs/stage4/series.md`): Urban five and five without a failed check (1.409 m/s on the stereo set,
-2.450 on the lidar, 1.375 and 2.342 before the two points); the eighteen meetings without a contact with a
-body, every stopping margin positive (+0.17 to +4.58 m); the open sky 10.145 m/s over five flights; the cave
-on the lidar four goals of five, on the stereo set two of five by the truth; the finals world three goals of
-five on the lidar and none on the stereo set. Two contacts, neither of the two points' own making and
-neither repaired here: the flight with the satellite signal lost (r4536: the unaided estimate read the speed
-40 percent under the truth) and a vehicle that rose 0.33 m into a ceiling while it waited (r4557). Both are
-rows of the register ([technical_debt.md](technical_debt.md)).
+**The full set on the closing code** (57 flights, r4631 to r4687; the table is
+`log/tools/efs/stage4/series.md`): no contact. Urban five and five without a failed check (1.364 m/s on the
+stereo set, 2.396 on the lidar; 1.375 and 2.342 before the two points); the eighteen meetings without a
+contact with a body, every stopping margin positive (+0.35 to +3.55 m); the open sky 10.196 m/s over five
+flights; the cave on the lidar five goals of five, on the stereo set one of five (the base's one); the finals
+world five goals of five on the lidar (two in the base) and none on the stereo set (one in the base). Two
+lines of the set are rows of the register ([technical_debt.md](technical_debt.md)) and are not repaired
+here: the first goal of the flight with the satellite signal lost stood 16.82 m off against 6.34 m allowed
+(r4660), and the stereo set did not find the finals world's upper level in 900 s (r4683 to r4687).
 
-What the set cost the two points on the way, each named in the specification's change log: the offboard's
-local brake (K98) was written four times before it stopped a descending vehicle without spending the
-thrust on a height, and the detours of point 3 are given only to a vehicle without a route (K96): given to
-every blocked edge they took the lidar set's routes off the lattice's levels.
+What the set cost on the way, each named in the specification's change log: the offboard's local brake (K98)
+was written four times before it stopped a descending vehicle without spending the thrust on a height; the
+detours of point 3 are given only to a vehicle without a route (K96): given to every blocked edge they took
+the lidar set's routes off the lattice's levels; a vehicle that waits keeps one place (K99: one rose into a
+ceiling while every command of rest followed it, r4557); and a vehicle that speeds up settles on its
+reference speed (K100: one came to a turn at a wall 1.6 m/s over it, r4581). The set was begun eight times;
+of the seven contacts met on the way six were repaired by their mechanism, and the seventh (r4536, the
+signal lost, an object of the park met on an estimate 20 m off) is the register's row on the unaided
+estimate and did not come back in the two flights of that kind since.
 
 **Type:** safety and planning, general. Proposed 2026-11-17 from the review of
 the forks ([forks.md](forks.md)); the findings are naipi11's and are to be

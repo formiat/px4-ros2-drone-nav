@@ -23,14 +23,16 @@ release names the asset tags it was validated with.
   so a bias of the autopilot's velocity estimate carried the vehicle and every command followed it: one vehicle
   rose 0.33 m in 8 s while it waited for a walking body and met a ceiling (r4557). The offboard now sends a run
   of commands of rest to the first place of the run.
-- **The full set on 920203aa** (57 flights on both sensor sets in every world, roadmap item 43's closing check;
-  the table is `log/tools/efs/stage4/series.md`): Urban 1.409 m/s on the stereo set and 2.450 on the lidar, no
-  failed check; the eighteen meetings without a contact with a body, every stopping margin positive; the open
-  sky 10.145 m/s; the cave four goals of five on the lidar and two of five on the stereo set; the finals world
-  three of five on the lidar and none on the stereo set. Two contacts, both rows of the register and neither
-  repaired: the flight with the satellite signal lost (the unaided estimate read the speed 40 percent under the
-  truth, r4536) and a vehicle that rose into a ceiling while it waited (r4557). The sets flown on the way met
-  four more in the finals world on the lidar, repaired (K98's brake in a descent, K96's detours).
+- **The full set on e45bb433** (57 flights on both sensor sets in every world, roadmap item 43's closing check;
+  the table is `log/tools/efs/stage4/series.md`, the base `log/tools/efs/base.md`): no contact in the 57. Urban
+  1.364 m/s on the stereo set and 2.396 on the lidar, no failed check; the eighteen meetings without a contact
+  with a body, every stopping margin positive (+0.35 to +3.55 m); the open sky 10.196 m/s; the cave five goals of
+  five on the lidar and one of five on the stereo set (the base's one); the finals world five of five on the lidar
+  (two in the base) and none on the stereo set (one in the base). What stays is in the register: the first goal
+  of the flight with the satellite signal lost stood 16.82 m off against 6.34 m allowed, and the stereo set does
+  not find the upper level of the finals world in 900 s. The sets flown on the way met seven contacts, each
+  repaired (K98's brake in a descent, K96's detours, K99's place of rest, K100's speed) but one, which did not
+  come back: a flight with the signal lost that met an object of the park (r4536, the same row of the register).
 - **A vehicle the offboard has braked stays where it stopped** (specification K98): the offboard's own brake, for a
   horizon revoked or not renewed, asked the autopilot for a zero velocity over a pinned position beside its braking
   acceleration. The autopilot's velocity loop asked ten metres a second squared for it (9.7 at the median of a day's
