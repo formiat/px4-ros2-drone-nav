@@ -81,6 +81,32 @@ TEST(LocalHoldPin, AHoldTakenAnewBrakesBeforeItHolds) {
   EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).x, 0.0);
 }
 
+TEST(LocalHoldPin, TheHoldsPlacesGoWithAJumpOfTheAutopilotsFrame) {
+  // A hold at rest 2 m past its pin, at 10 m. The autopilot's estimate jumps
+  // 5.6 m down and 1 m along x under a vehicle that did not move: the place
+  // the hold stands at and the pin it goes back to are both 5.6 m lower in
+  // the new frame, and the way back between them is what it was (r4730: the
+  // place left at its old height was 5.7 m under the vehicle).
+  LocalHoldPin pin;
+  ASSERT_TRUE(pin.acquire(Point3{0.0, 0.0, 10.0}));
+  pin.rest(Point3{2.0, 0.0, 10.0});
+  pin.shift(Vec3{1.0, 0.0, -5.6});
+  ASSERT_TRUE(pin.pin().has_value());
+  EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).x, 1.0);
+  EXPECT_DOUBLE_EQ(pin.pin().value_or(Point3{}).z, 4.4);
+  const Point3 place = pin.retreat(0.5);
+  EXPECT_DOUBLE_EQ(place.x, 2.5);
+  EXPECT_DOUBLE_EQ(place.z, 4.4);
+  // A pin with no rest yet moves alone, and nothing is made of no pin.
+  LocalHoldPin braking;
+  braking.shift(Vec3{1.0, 1.0, 1.0});
+  EXPECT_FALSE(braking.pin().has_value());
+  ASSERT_TRUE(braking.acquire(Point3{0.0, 0.0, 10.0}));
+  braking.shift(Vec3{0.0, 3.0, 0.0});
+  EXPECT_DOUBLE_EQ(braking.pin().value_or(Point3{}).y, 3.0);
+  EXPECT_FALSE(braking.rested());
+}
+
 TEST(LocalHoldPin, NothingRestsBeforeAPinIsTaken) {
   LocalHoldPin pin;
   pin.rest(Point3{3.0, 4.0, 5.0});

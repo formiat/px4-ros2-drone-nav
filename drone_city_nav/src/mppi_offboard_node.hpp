@@ -172,6 +172,10 @@ private:
   // runs from here (specification K89).
   std::int64_t horizon_received_ns_{0};
   LocalHoldPin unavailable_path_hold_pin_;
+  // The last valid state and when it came: a reset of the autopilot's
+  // estimate is read against it.
+  std::optional<AutopilotLocalState> last_local_state_;
+  std::int64_t last_local_state_receive_ns_{0};
   RestAnchor rest_anchor_;
   bool rest_commanded_{false};
   std::uint64_t unavailable_path_hold_retreat_us_{0U};

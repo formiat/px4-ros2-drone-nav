@@ -59,7 +59,9 @@ release names the asset tags it was validated with.
   (r4498, r4487). The setpoint carries the vehicle's own height beside its own vertical velocity: with a velocity
   asked and no height PX4 reads it against the derivative of its altitude, the difference of the two estimates
   became a command the brake fed back, and a vehicle revoked at 13.9 m/s over the open sky with no satellite fix
-  fell 32 m to the ground under its own brake (r4689). Versions on the way were wrong and are named in the specification's change log: the place the
+  fell 32 m to the ground under its own brake (r4689). The hold's own places (where it began and where it
+  stands) go with a reset of the autopilot's estimate: left in a frame that had jumped 5.6 m in height, a hold at
+  rest sent the vehicle into the ground (r4730, a flight the loaded host had voided). Versions on the way were wrong and are named in the specification's change log: the place the
   hold began named at once from the rest (the hold and the brake took the vehicle in turns for four and a half
   seconds, r4436), the hold left where the vehicle rested, and the height held through the brake.
   `tools/brake_windup.py` reads the brakes from PX4's own logs.

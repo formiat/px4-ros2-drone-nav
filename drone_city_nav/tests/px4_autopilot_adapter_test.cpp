@@ -86,6 +86,9 @@ TEST(Px4AutopilotAdapter, AResetBeyondTheToleranceIsANewFrame) {
   EXPECT_TRUE(autopilotFrameReset(previous, current, 0.1));
   current.position = Point3{11.3 + 0.5, 20.0, 30.0};
   EXPECT_FALSE(autopilotFrameReset(previous, current, 0.1));
+  // The jump itself: half a metre along x past the 1.3 m flown in the interval.
+  EXPECT_NEAR(autopilotResetJump(previous, current, 0.1).x, 0.5, 1.0e-9);
+  EXPECT_NEAR(autopilotResetJump(previous, current, 0.1).z, 0.0, 1.0e-9);
   EXPECT_TRUE(autopilotFrameReset(previous, current, 0.5));
   current.xy_reset_counter = 0U;
   current.z_reset_counter = 1U;

@@ -119,6 +119,26 @@ void MppiOffboardNode::onLocalState(const AutopilotLocalState& state) {
     position_valid_ = false;
     return;
   }
+  // A reset of the autopilot's estimate moves its frame under the hold. The
+  // hold's places go with the jump; where the jump cannot be read (a gap in
+  // the states) the hold begins anew where the vehicle is.
+  const std::int64_t receive_ns = get_clock()->now().nanoseconds();
+  if (last_local_state_.has_value() &&
+      (state.xy_reset_counter != last_local_state_->xy_reset_counter ||
+       state.z_reset_counter != last_local_state_->z_reset_counter)) {
+    const double interval_s =
+        1.0e-9 * static_cast<double>(receive_ns - last_local_state_receive_ns_);
+    if (interval_s > 0.0 && interval_s <= kAutopilotFrameResetMaximumIntervalS) {
+      const Vec3 jump = autopilotResetJump(*last_local_state_, state, interval_s);
+      const Point2 local_jump =
+          px4_map_transform_.mapVectorToLocal(Point2{jump.x, jump.y});
+      unavailable_path_hold_pin_.shift(Vec3{local_jump.x, local_jump.y, jump.z});
+    } else {
+      unavailable_path_hold_pin_.reset();
+    }
+  }
+  last_local_state_ = state;
+  last_local_state_receive_ns_ = receive_ns;
   // The setpoints go out in the autopilot's own frame, so the contract's
   // map position is read back through the transform this node commands in.
   const Point2 local_position =

@@ -83,6 +83,20 @@ public:
     return place_.value_or(*pin_);
   }
 
+  // The autopilot's estimate jumped by `jump` under a vehicle that did not
+  // move: the pin and the place the hold stands at are places in the
+  // autopilot's frame and go with it. Left where they were, a hold at rest
+  // sent the vehicle 5.7 m down into the ground when the height estimate
+  // jumped back from a reset (r4730, a flight the host had voided).
+  void shift(const Vec3& jump) noexcept {
+    if (pin_.has_value()) {
+      pin_ = Point3{pin_->x + jump.x, pin_->y + jump.y, pin_->z + jump.z};
+    }
+    if (place_.has_value()) {
+      place_ = Point3{place_->x + jump.x, place_->y + jump.y, place_->z + jump.z};
+    }
+  }
+
   // The hold is no longer the setpoint in force -- a horizon took the vehicle
   // over. The pin is kept for the next acquire to judge.
   void release() noexcept {

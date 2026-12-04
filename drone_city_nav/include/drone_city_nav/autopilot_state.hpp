@@ -132,6 +132,17 @@ struct AutopilotGroundContact {
 inline constexpr double kAutopilotFrameResetToleranceM{3.0};
 inline constexpr double kAutopilotFrameResetMaximumIntervalS{0.2};
 
+// How far a reset moved the estimate: the new position read against the
+// previous one carried at its velocity over the receive interval.
+[[nodiscard]] inline Vec3 autopilotResetJump(const AutopilotLocalState& previous,
+                                             const AutopilotLocalState& current,
+                                             const double interval_s) noexcept {
+  return Vec3{
+      current.position.x - (previous.position.x + previous.velocity.x * interval_s),
+      current.position.y - (previous.position.y + previous.velocity.y * interval_s),
+      current.position.z - (previous.position.z + previous.velocity.z * interval_s)};
+}
+
 [[nodiscard]] inline bool autopilotFrameReset(const AutopilotLocalState& previous,
                                               const AutopilotLocalState& current,
                                               const double interval_s) noexcept {
@@ -142,13 +153,9 @@ inline constexpr double kAutopilotFrameResetMaximumIntervalS{0.2};
   if (!(interval_s > 0.0) || interval_s > kAutopilotFrameResetMaximumIntervalS) {
     return true;
   }
-  const double dx =
-      current.position.x - (previous.position.x + previous.velocity.x * interval_s);
-  const double dy =
-      current.position.y - (previous.position.y + previous.velocity.y * interval_s);
-  const double dz =
-      current.position.z - (previous.position.z + previous.velocity.z * interval_s);
-  return !(std::sqrt(dx * dx + dy * dy + dz * dz) <= kAutopilotFrameResetToleranceM);
+  const Vec3 jump = autopilotResetJump(previous, current, interval_s);
+  return !(std::sqrt(jump.x * jump.x + jump.y * jump.y + jump.z * jump.z) <=
+           kAutopilotFrameResetToleranceM);
 }
 
 } // namespace drone_city_nav
