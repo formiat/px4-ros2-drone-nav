@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""body_encounters.py RUN [RUN...]: a flight's meetings with the walking bodies of scripts/moving_bodies.py, by the
-truth (roadmap item 21): one row a body. Host.
+"""body_encounters.py [--thinnest] RUN [RUN...]: a flight's meetings with the walking bodies of
+scripts/moving_bodies.py, by the truth (roadmap item 21): one row a body. With --thinnest a line under each row: the
+sample of the least stopping margin (its time, the distance with its gap and its height over the top, the vehicle's
+speed, the closing speed and what the stop is charged for it) and how many of the samples read under nought. Host.
 
 From log/runs/RUN: the bodies' true places (moving_bodies.csv), the vehicle's (gz_pose.csv), the stack's log
 (ros_drone_nav.log) and the obstacle memory's snapshots (raw_snapshot_3d_revision_*.json; the flight needs
@@ -198,11 +200,13 @@ def meeting(truth, body) -> dict[str, float]:
         speeds.append(math.dist(a[4:7], b[4:7]) / dt)
         closing = (a[1] - b[1]) / dt
         closings.append(closing)
-        margins.append(b[1] - VEHICLE_RADIUS_M - stop_way_m(closing))
+        margins.append((b[1] - VEHICLE_RADIUS_M - stop_way_m(closing), b[0], b[1], b[2], b[3], speeds[-1], closing))
     speed_at = speeds[-1] if speeds else 0.0
+    thinnest = min(margins, default=(float("nan"),) * 7)
     return {"t_s": closest[0], "distance_m": closest[1], "gap_m": closest[2], "over_m": closest[3],
             "speed_mps": speed_at, "speed_before_mps": max(speeds, default=0.0),
-            "closing_mps": max(closings, default=0.0), "margin_m": min(margins, default=float("nan")),
+            "closing_mps": max(closings, default=0.0), "margin_m": thinnest[0], "thinnest": thinnest,
+            "negative": (sum(1 for margin in margins if margin[0] < 0.0), len(margins)),
             "near": [sample[0] for sample in samples if sample[1] <= NEAR_M]}
 
 
@@ -490,6 +494,8 @@ def main() -> int:
           "in a field s |")
     print("|---|---|---|---|---|---|---|---|---|---|---|")
     for name in sys.argv[1:]:
+        if name == "--thinnest":
+            continue
         run = Path(name) if "/" in name else Path("log/runs") / name
         truth = read_truth(run)
         headings = read_headings(run)
@@ -504,6 +510,12 @@ def main() -> int:
                   + (f"{most} / {last} ({stale}, {oldest_s:.1f}, {snapshots}; {unlooked})" if snapshots
                      else "no snapshot holds the walk")
                   + f" | {'yes' if contact else 'no'} | {seen_s(truth, headings, body, met['t_s'], seen_in):.1f} |")
+            if "--thinnest" in sys.argv[1:]:
+                _, t_s, distance, gap, over, speed, closing = met["thinnest"]
+                print(f"the thinnest margin of {run.name}, body {index}, at {t_s:.2f} s: {distance:.2f} m from the "
+                      f"body's surface ({gap:.2f}, {over:+.2f}), the vehicle at {speed:.2f} m/s, the two closing at "
+                      f"{closing:.2f} m/s, which the stop is charged {VEHICLE_RADIUS_M + stop_way_m(closing):.2f} m "
+                      f"for; {met['negative'][0]} samples of {met['negative'][1]} under nought")
     return 0
 
 
