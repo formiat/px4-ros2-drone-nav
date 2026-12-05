@@ -14,7 +14,9 @@ for line in open(f'log/runs/{run}/gz_pose.csv'):
     except ValueError: pass
 bt = [b[0] for b in body]; pt = [p[0] for p in pose]; pw = [p[4] for p in pose]
 def body_at(t):
-    k = min(len(body) - 1, max(0, bisect.bisect_left(bt, t))); return body[k]
+    # Between the two rows of the body's truth round t, as body_encounters.py reads it (the rows are 0.15 s apart).
+    k = min(len(body) - 1, max(1, bisect.bisect_left(bt, t))); a, b = body[k - 1], body[k]
+    s = min(1.0, max(0.0, (t - a[0]) / max(1.0e-9, b[0] - a[0]))); return tuple(u + s * (v - u) for u, v in zip(a, b))
 def dist(p, b):
     gap_h = max(0.0, math.hypot(p[1] - b[1], p[2] - b[2]) - R); over = p[3] - (b[3] + H); under = b[3] - p[3]
     gap_v = max(0.0, over, under); return math.hypot(gap_h, gap_v), gap_h, over

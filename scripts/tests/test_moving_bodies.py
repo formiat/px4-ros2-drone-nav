@@ -87,6 +87,22 @@ class BodyEncountersTest(unittest.TestCase):
         self.assertEqual(0.0, gap)
         self.assertAlmostEqual(0.6, over)
 
+    def test_the_bodys_place_is_read_between_the_rows_of_its_truth(self) -> None:
+        # A body walks 1.2 m/s at a vehicle that stands at its own height; the body's truth is written every
+        # 0.15 s, the vehicle's every 0.02 s. The two close at the body's walk and no faster: read at the row
+        # after each of the vehicle's samples the distance fell in steps of 0.18 m, and the fastest half second
+        # read 1.44 m/s (r4795: 1.60 m/s read where the two closed at 1.38, and a margin of -0.01 m for +0.17).
+        body = [(0.15 * k, 12.0 - 1.2 * 0.15 * k, 0.0, 0.0) for k in range(60)]
+        stamps = [row[0] for row in body]
+        self.assertAlmostEqual(12.0 - 1.2 * 1.0, self.tool.place_between(body, stamps, 1.0)[1])
+        truth = [(0.02 * k, 0.0, 0.0, 1.0) for k in range(400)]
+        met = self.tool.meeting(truth, body)
+        self.assertAlmostEqual(1.2, met["closing_mps"], places=6)
+        closest_m = 12.0 - 1.2 * truth[-1][0] - self.tool.BODY_RADIUS_M
+        self.assertAlmostEqual(closest_m, met["distance_m"], places=6)
+        self.assertAlmostEqual(closest_m - self.tool.VEHICLE_RADIUS_M - self.tool.stop_way_m(1.2),
+                               met["margin_m"], places=6)
+
     def test_the_sweep_ahead_of_the_body_is_no_trace(self) -> None:
         import numpy as np  # noqa: PLC0415
         # A body at (40, -16) walking 1.2 m/s along +y: its rows a fifth of a second apart.

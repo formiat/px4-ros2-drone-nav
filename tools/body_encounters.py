@@ -13,7 +13,9 @@ RAW_SNAPSHOT_BOUNDS_M round the walk for them).
   there and its largest over the five seconds before;
 - the closing speed, the fastest the distance fell over those five seconds, and the stopping margin, the least over
   them of the distance less the vehicle's radius (0.35 m) less the way a stop needs at the closing speed
-  (v * 0.3 s + v^2 / (2 * 4 m/s^2), the reaction of a planner tick and the profile's acceleration);
+  (v * 0.3 s + v^2 / (2 * 4 m/s^2), the reaction of a planner tick and the profile's acceleration) the body's
+  place at each of the vehicle's samples is read between the two rows of its truth round it (the rows are 0.15 s
+  apart);
 - how long the body stood in a field of the navigating sensors over the ten seconds before the closest approach
   less its last one, by the truth (the stereo set: the pair's guaranteed field, 5.2 m, 60 degrees either side of
   the heading and 52.4 up and down, or the thermal core's, 19 m, 28.5 and 22.2 degrees; the lidar set: 14 m all
@@ -178,6 +180,17 @@ def at(track: list[tuple[float, float, float, float]], stamps: list[float], t_s:
     return track[index]
 
 
+def place_between(body: list[tuple[float, float, float, float]], stamps: list[float], t_s: float):
+    """The body's place at `t_s`, between the two rows of its truth round it. The truth of a body is written every
+    0.15 s where the vehicle's is every 0.02 s: the row after `t_s` stands up to 0.18 m further along a walk of
+    1.2 m/s than the body did, and the distance read to it fell in steps (r4795: a closing speed of 1.60 m/s over a
+    half second in which the two closed at 1.38)."""
+    index = min(len(body) - 1, max(1, bisect.bisect_left(stamps, t_s)))
+    before, after = body[index - 1], body[index]
+    share = min(1.0, max(0.0, (t_s - before[0]) / max(1.0e-9, after[0] - before[0])))
+    return tuple(a + share * (b - a) for a, b in zip(before, after))
+
+
 def meeting(truth, body) -> dict[str, float]:
     """The closest approach and the five seconds before it."""
     stamps = [row[0] for row in body]
@@ -185,7 +198,7 @@ def meeting(truth, body) -> dict[str, float]:
     for t_s, x, y, z in truth:
         if not stamps[0] <= t_s <= stamps[-1]:
             continue
-        place = at(body, stamps, t_s)
+        place = place_between(body, stamps, t_s)
         distance, gap, over = body_distance((x, y, z), place[1:])
         samples.append((t_s, distance, gap, over, x, y, z))
     closest = min(samples, key=lambda sample: sample[1])
