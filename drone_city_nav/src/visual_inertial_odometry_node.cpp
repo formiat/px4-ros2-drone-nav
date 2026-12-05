@@ -266,6 +266,15 @@ VisualInertialOdometryNode::VisualInertialOdometryNode(
         gnss_topic, px4_qos,
         [this](const px4_msgs::msg::SensorGps& fix) { onGnss(fix); }, in_group);
   }
+  // The pair's range for the planner of a faster sensor set while that signal
+  // is not trusted (specification K102); published only where a topic is named.
+  const std::string unaided_range_topic =
+      declare_parameter<std::string>("unaided_range_topic", "");
+  unaided_range_m_ = declare_parameter<double>("unaided_range_m", 0.0);
+  if (!unaided_range_topic.empty() && unaided_range_m_ > 0.0) {
+    unaided_range_pub_ = create_publisher<std_msgs::msg::Float64>(
+        unaided_range_topic, rclcpp::SensorDataQoS{});
+  }
   // The map registration's measuring mode (roadmap item 40): read, not applied.
   map_registration_act_ =
       declare_parameter<std::string>("map_registration", "act") != "measure";

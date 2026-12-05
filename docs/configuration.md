@@ -418,6 +418,13 @@ is the same coefficient over 9 m/s, read when the reading is beyond the slow
 model's 0.5 m/s^2 (K101, `tools/rotor_drag_fit.py`), and zero leaves such
 readings out. A frame under 20 features is
 no aid (K13, a constant of the estimator's configuration structure).
+While the satellite signal it is given is not trusted the node publishes
+`unaided_range_m` on `unaided_range_topic` with every pose (specification
+K102). Both are off in the configuration; the launch names them on the lidar
+set with the hybrid estimate alone (`sensor_profile.py`,
+`unaided_range_bound`: the pair's 5.2 m), where the planner reads the topic
+as its `silent_range_topic` and the open sky's leg is flown at the speed the
+pair's range admits until the trust returns.
 
 ## The Numbers The World's Name Chooses
 

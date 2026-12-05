@@ -908,6 +908,16 @@ visual_inertial_odometry_node:
     gnss_clock_step_gate_s: 0.072
     gnss_reference_fixes: 30
     gnss_sigma_floor_m: 0.5
+    # Specification K102: while that signal is not trusted the estimate
+    # stands on the pair alone and holds its scale at the speed the pair's
+    # range admits (K95), not at the open sky's (r4827: 19.4 m off within
+    # ten seconds of the loss at 13 to 14.6 m/s, the vehicle lost). The
+    # range goes out on this topic with every pose until the trust is held,
+    # for the planner of a faster sensor set to be bounded by. Off here:
+    # the launch names the topic and the pair's range (5.2 m, the stereo
+    # profile's contract) on the lidar set with the hybrid estimate alone.
+    unaided_range_topic: ""
+    unaided_range_m: 0.0
     # Specification K33: the pair as its calibration states it: pinhole
     # intrinsics [fx, fy, cx, cy] and radial-tangential distortion
     # [k1, k2, p1, p2] of each camera, the right camera's frame from the left

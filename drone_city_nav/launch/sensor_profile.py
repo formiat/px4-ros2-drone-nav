@@ -195,6 +195,32 @@ DEFAULT_LOCALIZATION_PROFILES = {
 }
 
 
+# Specification K102: the open sky's full set flies on the lidar what the lidar
+# admits (13 to 14.6 m/s on the leg) while its position is the stereo
+# estimator's with the satellite signal (the hybrid profile). Without the
+# signal that estimate stands on the pair alone, and holds its scale at the
+# speed the pair's own range admits (K95: 0.34 percent of the path at the
+# median at 1.52 to 1.62 m/s), not at the leg's (13 to 15 percent: 19.4 m in
+# ten seconds, r4827; of ten flights with the signal lost for 90 s two lost
+# the vehicle and one met an object). While the signal is not trusted the
+# estimator publishes the pair's range, and the lidar's planner reads it as
+# its bound on the heading, the one topic of the pair's four it reads.
+UNAIDED_RANGE_TOPIC = "/drone_city_nav/visual_inertial_odometry/unaided_range"
+
+
+def unaided_range_bound(navigation_sensor_profile: str, localization: str):
+    """The estimator's and the planner's parameters of K102's bound, or None
+    where the planner's own sensor is the pair (its contract is that range
+    already) or the estimator reads no satellite signal."""
+    if navigation_sensor_profile != "lidar" or localization != "hybrid":
+        return None
+    return (
+        {"unaided_range_topic": UNAIDED_RANGE_TOPIC,
+         "unaided_range_m": STEREO_TOF_OBSERVABILITY["guaranteed_lidar_detection_range_m"]},
+        {"silent_range_topic": UNAIDED_RANGE_TOPIC},
+    )
+
+
 def validate_sensor_profiles(camera_profile: str, navigation_sensor_profile: str):
     """Return the two profiles, normalized; the stereo navigation profile needs
     the camera set mounted."""

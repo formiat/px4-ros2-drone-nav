@@ -108,6 +108,40 @@ class HybridProfileTest(unittest.TestCase):
         for path in (REPOSITORY / "drone_city_nav/src").rglob("*.cpp"):
             self.assertNotIn("GNSS_FAULTS", path.read_text(encoding="utf-8"), path.name)
 
+    def test_without_the_trust_the_lidars_planner_is_bounded_by_the_pairs_range(self) -> None:
+        # Specification K102: on the open sky's full set the lidar admits 13 m/s and more on an estimate that
+        # holds its scale at the pair's speed alone once the signal is gone (r4827: 19.4 m off in ten seconds,
+        # the vehicle lost). The estimator publishes the pair's range while the signal is not trusted, and the
+        # lidar's planner reads it as its bound on the heading; nowhere else is anything published or read.
+        sys.path.insert(0, str(REPOSITORY / "drone_city_nav/launch"))
+        import sensor_profile  # noqa: PLC0415
+        estimator, planner = sensor_profile.unaided_range_bound("lidar", "hybrid")
+        self.assertEqual(estimator["unaided_range_topic"], planner["silent_range_topic"])
+        self.assertTrue(estimator["unaided_range_topic"].startswith("/drone_city_nav/visual_inertial_odometry/"))
+        self.assertEqual(estimator["unaided_range_m"],
+                         sensor_profile.STEREO_TOF_OBSERVABILITY["guaranteed_lidar_detection_range_m"])
+        self.assertEqual(estimator["unaided_range_m"], 5.2)
+        for sensors, localization in (("stereo_tof", "hybrid"), ("lidar", "lidar_inertial"),
+                                      ("lidar", "visual_inertial"), ("stereo_tof", "visual_inertial")):
+            self.assertIsNone(sensor_profile.unaided_range_bound(sensors, localization), (sensors, localization))
+        launch = (REPOSITORY / "drone_city_nav/launch/city_nav.launch.py").read_text(encoding="utf-8")
+        self.assertIn("unaided_bound = unaided_range_bound(navigation_sensors, localization)", launch)
+        self.assertIn("visual_inertial_overrides.update(unaided_bound[0])", launch)
+        # After the lidar's own overrides, which leave the topic empty.
+        self.assertLess(launch.index("production_mppi_parameters.append(LIDAR_OBSERVABILITY)"),
+                        launch.index("production_mppi_parameters.append(unaided_bound[1])"))
+        configuration = yaml.safe_load((REPOSITORY / "drone_city_nav/config/urban_mvp.yaml").read_text(encoding="utf-8"))
+        parameters = configuration["visual_inertial_odometry_node"]["ros__parameters"]
+        self.assertEqual(parameters["unaided_range_topic"], "")
+        self.assertEqual(parameters["unaided_range_m"], 0.0)
+        node = (REPOSITORY / "drone_city_nav/src/visual_inertial_odometry_node.cpp").read_text(encoding="utf-8")
+        self.assertIn('declare_parameter<std::string>("unaided_range_topic", "")', node)
+        self.assertIn("if (!unaided_range_topic.empty() && unaided_range_m_ > 0.0) {", node)
+        publishing = (REPOSITORY / "drone_city_nav/src/visual_inertial_odometry_node_class.hpp").read_text(
+            encoding="utf-8")
+        self.assertIn("if (unaided_range_pub_ != nullptr && gnss_input_ != nullptr &&\n"
+                      "        !gnss_input_->trusted()) {", publishing)
+
     def test_the_trust_is_a_measurement_without_a_latch(self) -> None:
         trust = (REPOSITORY / "drone_city_nav/src/gnss_trust.cpp").read_text(encoding="utf-8")
         # A disagreeing fix resets the agreement; nothing else is remembered.

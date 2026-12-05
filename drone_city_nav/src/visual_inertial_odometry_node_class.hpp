@@ -220,6 +220,16 @@ private:
     }
     odometry_pub_->publish(odometry);
     last_autopilot_stamp_ns_ = stamp_ns;
+    // Without the trust the estimate stands on the pair alone, whose scale it
+    // holds at the speed the pair's own range admits and not at the open
+    // sky's (specification K102): that range goes out with every pose until
+    // the trust is held, for a planner whose own sensor admits more.
+    if (unaided_range_pub_ != nullptr && gnss_input_ != nullptr &&
+        !gnss_input_->trusted()) {
+      std_msgs::msg::Float64 range;
+      range.data = unaided_range_m_;
+      unaided_range_pub_->publish(range);
+    }
     ++published_poses_;
     // How old the pose is when it leaves for the autopilot: a host that
     // starves the estimator shows here and nowhere else.
@@ -722,6 +732,10 @@ private:
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr pose_pub_;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr mission_event_pub_;
   rclcpp::Publisher<px4_msgs::msg::VehicleOdometry>::SharedPtr odometry_pub_;
+  // K102: the range the planner is bounded by while the signal is not trusted;
+  // no publisher where the launch names no topic.
+  rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr unaided_range_pub_;
+  double unaided_range_m_{0.0};
   bool publish_to_autopilot_{false};
   std::int64_t last_autopilot_stamp_ns_{0};
   bool dead_reckoning_declared_{false};

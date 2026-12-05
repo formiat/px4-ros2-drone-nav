@@ -44,6 +44,7 @@ from sensor_profile import (
     STEREO_TOF_OBSERVABILITY,
     VISION_MEMORY_OVERRIDES,
     stereo_tof_topics,
+    unaided_range_bound,
     validate_sensor_profiles,
 )
 
@@ -290,6 +291,9 @@ def generate_launch_description():
         visual_inertial_overrides = compute_visual_inertial_overrides(
             localization, gnss_topic.perform(context), map_registration.perform(context),
             loop_closure.perform(context))
+        unaided_bound = unaided_range_bound(navigation_sensors, localization)
+        if unaided_bound is not None:
+            visual_inertial_overrides.update(unaided_bound[0])
         if visual_inertial_overrides is not None and optional_bool_override(
                 context, estimator_frame_log, "estimator_frame_log") is True:
             visual_inertial_overrides["frame_log"] = True
@@ -459,6 +463,8 @@ def generate_launch_description():
         if navigation_sensors == "lidar":
             production_mppi_parameters.append(LIDAR_OBSERVABILITY)
             obstacle_memory_parameters.append(LIDAR_MEMORY)
+        if unaided_bound is not None:
+            production_mppi_parameters.append(unaided_bound[1])
         if navigation_sensors == "stereo_tof":
             production_mppi_parameters.append(STEREO_TOF_OBSERVABILITY)
             production_mppi_parameters.append(STEREO_TOF_PROFILE)
