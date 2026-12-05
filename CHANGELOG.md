@@ -40,20 +40,26 @@ release names the asset tags it was validated with.
   so a bias of the autopilot's velocity estimate carried the vehicle and every command followed it: one vehicle
   rose 0.33 m in 8 s while it waited for a walking body and met a ceiling (r4557). The offboard now sends a run
   of commands of rest to the first place of the run.
-- **The full set on 931bb194** (57 flights on both sensor sets in every world, roadmap item 43's closing check;
+- **The full set on 6bb3646b** (57 flights on both sensor sets in every world, roadmap item 43's closing check;
   the table is `log/tools/efs/stage4/series.md`, the base `log/tools/efs/base.md`): no contact in the 57. Urban
-  1.314 m/s on the stereo set and 2.353 on the lidar, no failed check; the eighteen meetings without a contact
-  with a body, the stopping margin positive in seventeen (+0.55 to +4.41 m) and −0.38 m in one side meeting of the
-  stereo set (r4754); the open sky 10.227 m/s; the cave five goals of five on the lidar and one of five on the
-  stereo set (the base's one); the finals world four of five on the lidar (two in the base) and three of five on
-  the stereo set (one in the base). What stays is in the register: the first goal of the flight with the satellite
-  signal lost stood 11.33 m off against 6.07 m allowed (15 to 21 m before the estimator read the rotors' drag at
-  speed, K101), the stereo set does not read a body that walks up from outside its fields, and four flights of the
-  tunnels did not reach their goal in 900 s. The set was flown once before on e45bb433 (2026-12-03, no contact;
-  `log/tools/efs/stage4/eighth/series_e45bb433.md`) and begun eleven times in all: the sets flown on the way met
-  eight contacts in valid flights, each repaired (K98's brake in a descent, its height and its hold's places,
-  K96's detours, K99's place of rest, K100's speed) but one, which did not come back: a flight with the signal
-  lost that met an object of the park (r4536, the same row of the register).
+  1.331 m/s on the stereo set and 2.170 on the lidar, no failed check; the eighteen meetings without a contact
+  with a body, the stopping margin positive in seventeen (+0.18 to +2.73 m; the three side meetings of the stereo
+  set, which the look above was written for, +0.69 to +2.73 m) and −0.01 m in one meeting of the stereo set with
+  an oncoming body, a pass 0.91 m over its head (r4795); the open sky 10.152 m/s; the cave four goals of five on
+  the lidar (five in the base; one acknowledged 2.01 m off against the radius of 2.0) and two of five on the
+  stereo set (one in the base); the finals world four of five on the lidar (two in the base) and one of five on
+  the stereo set (the base's one). What stays is in the register: the flight with the satellite signal lost
+  acknowledged its first goal 22.42 m off against 6.03 m allowed and was lost at its second, landing by dead
+  reckoning 17.7 m from it where the world has no ground (r4827; 11 to 16 m in the three flights before it since
+  the estimator read the rotors' drag at speed, K101); the pass over a walking body's head is charged by the
+  meetings' measure for a vehicle that moves; the lidar's estimate turns a third of a degree over the cave; and
+  six flights of the tunnels did not reach their goal in 900 s. The set was flown twice before, on e45bb433
+  (2026-12-03) and on 931bb194 (2026-12-04, one side meeting at −0.38 m, the look's reason), no contact in either
+  (`log/tools/efs/stage4/eighth/series_e45bb433.md`, `log/tools/efs/stage4/tenth/series_931bb194.md`), and begun
+  twelve times in all: the sets flown on the way met eight contacts in valid flights, each repaired (K98's brake
+  in a descent, its height and its hold's places, K96's detours, K99's place of rest, K100's speed) but one,
+  which did not come back: a flight with the signal lost that met an object of the park (r4536, the same row of
+  the register).
 - **A vehicle the offboard has braked stays where it stopped** (specification K98): the offboard's own brake, for a
   horizon revoked or not renewed, asked the autopilot for a zero velocity over a pinned position beside its braking
   acceleration. The autopilot's velocity loop asked ten metres a second squared for it (9.7 at the median of a day's
