@@ -204,11 +204,19 @@ TEST(MovingBodyTracker3D, TheGazeTurnsToTheNearestUnseenBodyWithinThePlacesReach
       MovingBody3D{.centre_map = {6.0, 0.0, 1.0}, .warm = true, .unseen_s = 5.0},
       MovingBody3D{.centre_map = {0.0, -12.0, 1.0}, .warm = true, .unseen_s = 1.0},
   };
-  const std::optional<Point3> place = unseenBodyPlace(bodies, vehicle);
+  // A cluster seen to step that the core has not looked at (r4754) is looked
+  // at where no body read before is owed the look, the nearest within the
+  // same 10 m.
+  const std::vector<Point3> unread{{0.0, 11.0, 1.0}, {0.0, 4.0, 1.0}, {-5.0, 0.0, 1.0}};
+  const std::optional<Point3> place = unseenBodyPlace(bodies, unread, vehicle);
   ASSERT_TRUE(place.has_value());
   EXPECT_DOUBLE_EQ(place->x, 6.0); // NOLINT(bugprone-unchecked-optional-access)
-  EXPECT_FALSE(unseenBodyPlace(std::span{bodies}.first(1U), vehicle).has_value());
-  EXPECT_FALSE(unseenBodyPlace(std::span{bodies}.last(1U), vehicle).has_value());
+  EXPECT_FALSE(unseenBodyPlace(std::span{bodies}.first(1U), {}, vehicle).has_value());
+  EXPECT_FALSE(unseenBodyPlace(std::span{bodies}.last(1U), {}, vehicle).has_value());
+  const std::optional<Point3> cluster =
+      unseenBodyPlace(std::span{bodies}.first(1U), unread, vehicle);
+  EXPECT_DOUBLE_EQ(cluster.value_or(Point3{}).y, 4.0);
+  EXPECT_FALSE(unseenBodyPlace({}, std::span{unread}.first(1U), vehicle).has_value());
 }
 
 } // namespace

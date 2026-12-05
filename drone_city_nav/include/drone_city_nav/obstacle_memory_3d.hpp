@@ -194,6 +194,10 @@ public:
   // The clusters of the last scan seen to move that the planner does not
   // read, for the log.
   [[nodiscard]] const std::vector<MovingBody3D>& steppingClusters() const noexcept;
+  // Of those, the places the thermal core's frame did not hold in the last
+  // scan and a turn of the heading would bring into it: the look they are
+  // owed (K87).
+  [[nodiscard]] const std::vector<Point3>& unreadPlaces() const noexcept;
 
 private:
   struct ScanEvidenceChunk {
@@ -282,6 +286,12 @@ private:
   [[nodiscard]] bool lookOutstanding(const MovingBody3D& body,
                                      const ScanEvidence& scan_evidence,
                                      const LidarScan3DView& scan) const;
+  // Whether the upper half of `body` (its middle and `top_level_m`) stands
+  // aside of the frame of the sensor that reads bodies, where a turn of the
+  // heading would bring it in: within the frame's range and its field up and
+  // down.
+  [[nodiscard]] static bool asideOfFrame(const MovingBody3D& body, double top_level_m,
+                                         const BodyReadingView3D& view) noexcept;
   // The places and the ways the bodies followed after a scan keep (K66).
   void layPlaces(const Point3& origin, ObstacleMemory3DStats& stats);
   void holdMoving(GridIndex3D cell, std::int64_t now_ms, ObstacleMemory3DStats& stats);
@@ -316,6 +326,7 @@ private:
   // clusters seen to move that the planner does not read.
   std::vector<MovingBody3D> enveloped_bodies_;
   std::vector<MovingBody3D> stepping_clusters_;
+  std::vector<Point3> unread_places_;
   std::int64_t followed_ms_{0};
   // The voxels the sweep holds occupied and the state each had before.
   std::vector<std::pair<GridIndex3D, ObservedVoxelState>> swept_;

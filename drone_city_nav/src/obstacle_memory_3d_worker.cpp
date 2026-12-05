@@ -135,6 +135,13 @@ void ObstacleMemory3DWorker::publishMovingBodies(
         std::min<std::size_t>(body.voxels, std::numeric_limits<std::uint32_t>::max()));
     message.bodies.push_back(output);
   }
+  for (const Point3& place : memory_.unreadPlaces()) {
+    geometry_msgs::msg::Point output;
+    output.x = place.x;
+    output.y = place.y;
+    output.z = place.z;
+    message.unread_places.push_back(output);
+  }
   moving_body_pub_->publish(message);
 }
 

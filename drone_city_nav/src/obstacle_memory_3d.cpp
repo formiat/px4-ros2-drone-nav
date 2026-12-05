@@ -534,6 +534,7 @@ void ObstacleMemory3D::reset() {
   held_places_.clear();
   enveloped_bodies_.clear();
   stepping_clusters_.clear();
+  unread_places_.clear();
   followed_ms_ = 0;
   swept_.clear();
   dirty_chunks_.clear();

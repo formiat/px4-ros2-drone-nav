@@ -531,9 +531,10 @@ PlanningCycleCoordinator3D::prepare(const PlanningCycleRequest3D& request) {
   std::optional<mppi::GazePlace> gaze_place;
   if (moving_body_evidence != nullptr) {
     const MovingBodyEvidence3D& bodies = *moving_body_evidence;
-    if (const std::optional<Point3> place = unseenBodyPlace(
-            bodies.bodies, {request.navigation.state.x, request.navigation.state.y,
-                            request.navigation.state.z})) {
+    if (const std::optional<Point3> place =
+            unseenBodyPlace(bodies.bodies, bodies.unread_places,
+                            {request.navigation.state.x, request.navigation.state.y,
+                             request.navigation.state.z})) {
       gaze_place = mppi::GazePlace{.x = static_cast<float>(place->x),
                                    .y = static_cast<float>(place->y)};
     }

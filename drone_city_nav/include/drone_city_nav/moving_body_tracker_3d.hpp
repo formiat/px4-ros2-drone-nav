@@ -59,10 +59,13 @@ struct MovingBody3D {
   }
 };
 
-// The bodies the memory follows, at the stamp of the scan they were read on.
+// The bodies the memory follows, at the stamp of the scan they were read on,
+// and the places of the clusters seen to step that the core has not looked
+// at (K87).
 struct MovingBodyEvidence3D {
   std::int64_t stamp_ns{0};
   std::vector<MovingBody3D> bodies;
+  std::vector<Point3> unread_places;
 };
 
 struct MovingBodyTrackerConfig3D {
@@ -193,8 +196,11 @@ private:
 
 // The place the gaze turns to (K87): of the bodies the memory reads and its
 // last scan did not show, within the distance a place is kept in, the nearest
-// to the vehicle. None while every body is shown.
+// to the vehicle; with none of them, the nearest within that distance of the
+// clusters seen to step that the core's frame did not hold (`unread`). None
+// while every body is shown and no such cluster stands.
 [[nodiscard]] std::optional<Point3>
-unseenBodyPlace(std::span<const MovingBody3D> bodies, const Point3& vehicle) noexcept;
+unseenBodyPlace(std::span<const MovingBody3D> bodies, std::span<const Point3> unread,
+                const Point3& vehicle) noexcept;
 
 } // namespace drone_city_nav

@@ -306,6 +306,14 @@ void ProductionMppiNode::onMovingBodyEvidence(
     }
     evidence->bodies.push_back(read);
   }
+  for (const geometry_msgs::msg::Point& place : message.unread_places) {
+    if (evidence->unread_places.size() >= kMaximumBodies) {
+      break;
+    }
+    if (finitePoint(place)) {
+      evidence->unread_places.push_back({place.x, place.y, place.z});
+    }
+  }
   if (planning_cycle_coordinator_ != nullptr) {
     planning_cycle_coordinator_->setMovingBodyEvidence(std::move(evidence));
   }

@@ -362,6 +362,7 @@ std::vector<GridIndex3D> sweptCells3D(const MovingBody3D& body, const double swe
 }
 
 std::optional<Point3> unseenBodyPlace(const std::span<const MovingBody3D> bodies,
+                                      const std::span<const Point3> unread,
                                       const Point3& vehicle) noexcept {
   std::optional<Point3> place;
   double nearest_m = kBodyPlaceKeptWithinM;
@@ -371,6 +372,16 @@ std::optional<Point3> unseenBodyPlace(const std::span<const MovingBody3D> bodies
     if (body.unseen_s > 0.0 && apart_m <= nearest_m) {
       nearest_m = apart_m;
       place = body.centre_map;
+    }
+  }
+  if (place.has_value()) {
+    return place;
+  }
+  for (const Point3& cluster : unread) {
+    const double apart_m = std::hypot(cluster.x - vehicle.x, cluster.y - vehicle.y);
+    if (apart_m <= nearest_m) {
+      nearest_m = apart_m;
+      place = cluster;
     }
   }
   return place;

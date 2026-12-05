@@ -104,12 +104,16 @@ bool ObstacleMemory3D::lookOutstanding(const MovingBody3D& body,
       return true;
     }
   }
-  const BodyReadingView3D& view = scan.body_view;
+  return asideOfFrame(body, grid_.cellCenter(high).z, scan.body_view);
+}
+
+bool ObstacleMemory3D::asideOfFrame(const MovingBody3D& body, const double top_level_m,
+                                    const BodyReadingView3D& view) noexcept {
   if (!(view.range_m > 0.0)) {
     return false;
   }
   bool aside = false;
-  for (const double level_m : {middle_m, grid_.cellCenter(high).z}) {
+  for (const double level_m : {0.5 * (body.bottom_m + body.top_m), top_level_m}) {
     const Vec3 to{body.centre_map.x - view.origin_map.x,
                   body.centre_map.y - view.origin_map.y, level_m - view.origin_map.z};
     const double ahead_m = to.x * view.forward_map.x + to.y * view.forward_map.y +
@@ -129,6 +133,10 @@ bool ObstacleMemory3D::lookOutstanding(const MovingBody3D& body,
             std::abs(std::atan2(across_m, ahead_m)) > view.half_across_rad;
   }
   return aside;
+}
+
+const std::vector<Point3>& ObstacleMemory3D::unreadPlaces() const noexcept {
+  return unread_places_;
 }
 
 } // namespace drone_city_nav

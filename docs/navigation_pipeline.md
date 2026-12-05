@@ -22,7 +22,10 @@ have at the place is outstanding) reach the planner as
 the vehicle's way out while the body is within 10 m) and its sweep occupied
 in the snapshots between scans. The planner turns the heading to the place
 of a body the last scan did not show (K87: the gaze's rule `body`; a
-stationary hold turns too), so that the look is had.
+stationary hold turns too), so that the look is had; with no such body it
+turns the same way to the nearest cluster the scan saw stepping that the
+memory does not read as a body and the thermal core's frame did not hold
+(the message's `unread_places`), a body's first look or a wall's skin.
 
 In no-static mode the reconstructed raw state is the planning world. The 3D
 pipeline publishes the current physical scan first, integrates persistent memory

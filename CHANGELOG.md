@@ -6,6 +6,13 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The heading turns to what steps unread beside the way** (specification K87): the stereo pair sees 60 degrees
+  either way, the thermal core that tells a body from a wall 28.5. A body that stepped out from behind a corner
+  6 m off and 53 degrees to the right was, for the 1.5 s the pair read it, a cluster seen to step and no body:
+  swept, never looked at, and the vehicle crossed its line 1.2 m before it (r4754 of the full set on 931bb194:
+  the stopping margin -0.38 m, no contact). The memory now names the places of such clusters that the core's
+  frame does not hold (`unread_places` of `MovingBodyEvidence3D`), and with no body read before to look for the
+  heading turns to the nearest within 10 m, by the rule and inside the bounds of the look at an unseen body.
 - **The camera estimate holds its velocity at the open sky's speed with no satellite fix** (specification K101):
   the estimator fuses the rotors' drag as a velocity (K21), and left out every reading beyond 0.5 m/s², the drag
   of 4.2 m/s, as the ground's or a collision's. At 13 m/s over the open sky the velocity between the filter's

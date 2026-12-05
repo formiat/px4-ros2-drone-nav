@@ -472,6 +472,7 @@ void ObstacleMemory3D::followMoving(const ScanEvidence& scan_evidence,
   followed_marked_at_.clear();
   enveloped_bodies_.clear();
   stepping_clusters_.clear();
+  unread_places_.clear();
   constexpr double kEnvelopesWithinM{12.0};
   for (std::size_t index = 0U; index < tracker_.bodies().size(); ++index) {
     const MovingBody3D& body = tracker_.bodies()[index];
@@ -555,6 +556,16 @@ void ObstacleMemory3D::followMoving(const ScanEvidence& scan_evidence,
       followed_marked_at_.push_back(marked_at);
     } else if (body.moving()) {
       stepping_clusters_.push_back(body);
+      // Without the class it is a wall's young skin or a body the core has
+      // not looked at: the pair's field is twice the core's 57 degrees wide.
+      // A body that stepped out from behind a corner 6 m off, 43 to 55
+      // degrees to the right of the heading, was such a cluster for the
+      // 1.5 s the pair read it, from 4.6 to 3.4 m, and the vehicle crossed
+      // its line 1.2 m before it at 1.8 m/s (r4754, -0.38 m). The look that
+      // tells the two apart is the heading's turn (K87).
+      if (asideOfFrame(body, body.top_m, scan.body_view)) {
+        unread_places_.push_back(body.centre_map);
+      }
     }
     // The layer grows in the envelope of a body the planner reads, and of a
     // cluster seen to move that it holds by half at least within 12 m: a

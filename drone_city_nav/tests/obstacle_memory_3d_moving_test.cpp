@@ -1047,5 +1047,38 @@ TEST(ObstacleMemory3D, AClusterSeenToStepNearTheVehicleIsSweptAndHandsNoBody) {
   EXPECT_GT(stats.swept_voxels, 0U);
 }
 
+TEST(ObstacleMemory3D, AClusterSeenToStepAsideOfTheCoresFrameIsOwedTheLook) {
+  // K87 (r4754): the same block steps two to three metres before the vehicle
+  // while the core's frame looks 80 degrees aside of it: a body the core has
+  // not looked at, or a wall's skin. Its place is owed the look; the frame
+  // turned to it, or no frame at all, none is.
+  ObstacleMemory3D memory{
+      kBounds, ObstacleMemory3DConfig{.maximum_range_m = 20.0, .minimum_range_m = 0.1}};
+  const Point3 origin{1.5, 1.5, 2.5};
+  const auto step = [&](const int scan, const BodyReadingView3D& view) {
+    static_cast<void>(memory.integrateScan(
+        {.origin_map = origin,
+         .beams = coldBlockAt(origin, 3.5 + 0.12 * scan),
+         .acquisition_stamp_ns =
+             kSecondNs + static_cast<std::int64_t>(scan) * 100'000'000,
+         .body_view = view}));
+  };
+  for (int scan = 0; scan <= 5; ++scan) {
+    step(scan, coreLookingAt(origin, {origin.x, origin.y + 5.0, origin.z}));
+  }
+  ASSERT_EQ(memory.steppingClusters().size(), 1U);
+  ASSERT_EQ(memory.unreadPlaces().size(), 1U);
+  EXPECT_DOUBLE_EQ(memory.unreadPlaces().front().x,
+                   memory.steppingClusters().front().centre_map.x);
+  step(6, coreLookingAt(origin, memory.steppingClusters().front().centre_map));
+  EXPECT_EQ(memory.steppingClusters().size(), 1U);
+  EXPECT_TRUE(memory.unreadPlaces().empty());
+  step(7, coreLookingAt(origin, {origin.x, origin.y + 5.0, origin.z}));
+  EXPECT_EQ(memory.unreadPlaces().size(), 1U);
+  step(8, BodyReadingView3D{});
+  EXPECT_EQ(memory.steppingClusters().size(), 1U);
+  EXPECT_TRUE(memory.unreadPlaces().empty());
+}
+
 } // namespace
 } // namespace drone_city_nav
