@@ -33,16 +33,20 @@ release names the asset tags it was validated with.
   so a bias of the autopilot's velocity estimate carried the vehicle and every command followed it: one vehicle
   rose 0.33 m in 8 s while it waited for a walking body and met a ceiling (r4557). The offboard now sends a run
   of commands of rest to the first place of the run.
-- **The full set on e45bb433** (57 flights on both sensor sets in every world, roadmap item 43's closing check;
+- **The full set on 931bb194** (57 flights on both sensor sets in every world, roadmap item 43's closing check;
   the table is `log/tools/efs/stage4/series.md`, the base `log/tools/efs/base.md`): no contact in the 57. Urban
-  1.364 m/s on the stereo set and 2.396 on the lidar, no failed check; the eighteen meetings without a contact
-  with a body, every stopping margin positive (+0.35 to +3.55 m); the open sky 10.196 m/s; the cave five goals of
-  five on the lidar and one of five on the stereo set (the base's one); the finals world five of five on the lidar
-  (two in the base) and none on the stereo set (one in the base). What stays is in the register: the first goal
-  of the flight with the satellite signal lost stood 16.82 m off against 6.34 m allowed, and the stereo set does
-  not find the upper level of the finals world in 900 s. The sets flown on the way met seven contacts, each
-  repaired (K98's brake in a descent, K96's detours, K99's place of rest, K100's speed) but one, which did not
-  come back: a flight with the signal lost that met an object of the park (r4536, the same row of the register).
+  1.314 m/s on the stereo set and 2.353 on the lidar, no failed check; the eighteen meetings without a contact
+  with a body, the stopping margin positive in seventeen (+0.55 to +4.41 m) and −0.38 m in one side meeting of the
+  stereo set (r4754); the open sky 10.227 m/s; the cave five goals of five on the lidar and one of five on the
+  stereo set (the base's one); the finals world four of five on the lidar (two in the base) and three of five on
+  the stereo set (one in the base). What stays is in the register: the first goal of the flight with the satellite
+  signal lost stood 11.33 m off against 6.07 m allowed (15 to 21 m before the estimator read the rotors' drag at
+  speed, K101), the stereo set does not read a body that walks up from outside its fields, and four flights of the
+  tunnels did not reach their goal in 900 s. The set was flown once before on e45bb433 (2026-12-03, no contact;
+  `log/tools/efs/stage4/eighth/series_e45bb433.md`) and begun eleven times in all: the sets flown on the way met
+  eight contacts in valid flights, each repaired (K98's brake in a descent, its height and its hold's places,
+  K96's detours, K99's place of rest, K100's speed) but one, which did not come back: a flight with the signal
+  lost that met an object of the park (r4536, the same row of the register).
 - **A vehicle the offboard has braked stays where it stopped** (specification K98): the offboard's own brake, for a
   horizon revoked or not renewed, asked the autopilot for a zero velocity over a pinned position beside its braking
   acceleration. The autopilot's velocity loop asked ten metres a second squared for it (9.7 at the median of a day's

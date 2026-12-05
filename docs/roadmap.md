@@ -6501,27 +6501,41 @@ translated nor copied.
 ### 43. The Work Of The Forks: A Stop That Is Refused, Edges Left Blocked, The Lidar's Self Filter (Completed)
 
 Not yet in a release (after v0.8.0). Closed on 2026-12-02, all seven points; the full set that checks them
-flew without a contact on 2026-12-03 (the flight code of `d867539a`, the records of `e45bb433`).
+flew without a contact on 2026-12-03 (the flight code of `d867539a`, the records of `e45bb433`) and, after
+three repairs met past it, again on 2026-12-04 and 05 (the flight code of `c3202b4e`, the records of
+`931bb194`), which is the set that stands.
 
-**The full set on the closing code** (57 flights, r4631 to r4687; the table is
-`log/tools/efs/stage4/series.md`): no contact. Urban five and five without a failed check (1.364 m/s on the
-stereo set, 2.396 on the lidar; 1.375 and 2.342 before the two points); the eighteen meetings without a
-contact with a body, every stopping margin positive (+0.35 to +3.55 m); the open sky 10.196 m/s over five
-flights; the cave on the lidar five goals of five, on the stereo set one of five (the base's one); the finals
-world five goals of five on the lidar (two in the base) and none on the stereo set (one in the base). Two
-lines of the set are rows of the register ([technical_debt.md](technical_debt.md)) and are not repaired
-here: the first goal of the flight with the satellite signal lost stood 16.82 m off against 6.34 m allowed
-(r4660), and the stereo set did not find the finals world's upper level in 900 s (r4683 to r4687).
+**The full set on the closing code** (57 flights, r4731 to r4782 and r4784 to r4788; the table is
+`log/tools/efs/stage4/series.md`): no contact. Urban five and five without a failed check (1.314 m/s on the
+stereo set, 2.353 on the lidar; 1.375 and 2.342 before the two points); the eighteen meetings without a
+contact with a body, the stopping margin positive in seventeen (+0.55 to +4.41 m) and −0.38 m in one meeting
+of the stereo set with a body from the side (r4754); the open sky 10.227 m/s over five flights; the cave on
+the lidar five goals of five, on the stereo set one of five inside the radius by the truth (the base's one)
+and three more acknowledged 2.9 to 4.7 m off; the finals world four goals of five on the lidar (two in the
+base) and three of five on the stereo set (one in the base). Three lines of the set are rows of the register
+([technical_debt.md](technical_debt.md)) and are not repaired here: the first goal of the flight with the
+satellite signal lost stood 11.33 m off against 6.07 m allowed (r4731; one repair was aimed at it, K101, and
+three flights flown on it), the side meeting's margin (the stereo set does not read a body that walks up from
+outside its fields), and the flights of the tunnels that did not reach their goal in 900 s (r4773, r4780,
+r4786, r4788). The set of 2026-12-03 on `e45bb433` (r4631 to r4687, no contact, every margin positive, none
+of five in the finals world on the stereo set) is kept beside it,
+`log/tools/efs/stage4/eighth/series_e45bb433.md`.
 
 What the set cost on the way, each named in the specification's change log: the offboard's local brake (K98)
-was written four times before it stopped a descending vehicle without spending the thrust on a height; the
-detours of point 3 are given only to a vehicle without a route (K96): given to every blocked edge they took
-the lidar set's routes off the lattice's levels; a vehicle that waits keeps one place (K99: one rose into a
-ceiling while every command of rest followed it, r4557); and a vehicle that speeds up settles on its
-reference speed (K100: one came to a turn at a wall 1.6 m/s over it, r4581). The set was begun eight times;
-of the seven contacts met on the way six were repaired by their mechanism, and the seventh (r4536, the
-signal lost, an object of the park met on an estimate 20 m off) is the register's row on the unaided
-estimate and did not come back in the two flights of that kind since.
+was written four times before it stopped a descending vehicle without spending the thrust on a height, and
+twice more after the set of 2026-12-03: it names the vehicle's own height (a vertical velocity asked with no
+height is read by the autopilot against the derivative of its altitude, and a vehicle revoked at 13.9 m/s
+after two resets of its estimate sank 32 m to the ground, r4689), and the places of its hold go with a reset
+of the autopilot's estimate (a hold at rest was left 5.7 m under the vehicle by a height reset in a flight the
+loaded host had voided, r4730); the detours of point 3 are given only to a vehicle without a route (K96):
+given to every blocked edge they took the lidar set's routes off the lattice's levels; a vehicle that waits
+keeps one place (K99: one rose into a ceiling while every command of rest followed it, r4557); a vehicle that
+speeds up settles on its reference speed (K100: one came to a turn at a wall 1.6 m/s over it, r4581); and the
+stereo set's estimator reads the rotors' drag at the open sky's speed (K101), which did not bring the flight
+with the signal lost inside its bound. The set was begun eleven times; of the eight contacts met on the way in
+flights the host had not voided seven were repaired by their mechanism, and the eighth (r4536, the signal
+lost, an object of the park met on an estimate 20 m off) is the register's row on the unaided estimate and did
+not come back in the flights of that kind since, whose one contact (r4689) was the brake's.
 
 **Type:** safety and planning, general. Proposed 2026-11-17 from the review of
 the forks ([forks.md](forks.md)); the findings are naipi11's and are to be
