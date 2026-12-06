@@ -69,7 +69,7 @@ reached when all of the following hold on one commit:
 **Not in 1.0.** These stay items and may land in a 1.x release or later:
 items 15 and 48 (the fleet, a project of its own), 22, 26, 27's later
 blocks, 30, 36, 37, 50, 51, 52 (recurring), 53 (R8's aim of 20 m/s), 54, 55,
-56, 60, 61 and 63; item 62 is recurring.
+56, 60, 61, 63 and 64; item 62 is recurring.
 
 **The order proposed:** item 21's look at a body;
 items 45, 44 and 46; item 41; item 49, written after the items that change
@@ -2112,6 +2112,65 @@ estimate, the control and the laws of safety. The loop closure of item 41
 takes the classical way first (what item 41 names); a learned place
 recognition only if that fails by measurement.
 
+**The licences, read on 2026-12-06** in the repositories (GitHub's licence
+field and the licence files; a model's weights and the data they were
+trained on are still read one by one before a proposal). Can be taken:
+YOLOX (Megvii, Apache-2.0), NanoDet (Apache-2.0), RT-DETR (`lyuwenyu`,
+Apache-2.0; Ultralytics' packaging of it is AGPL), RF-DETR (Roboflow:
+Apache-2.0 for the package and the Nano to Large detection models; the Atto,
+Femto, Pico, XL and 2XL of its "plus" package are under PML 1.0, not
+permissive), D-FINE (Apache-2.0); the tracker ByteTrack (MIT). Cannot:
+Ultralytics' YOLOv8, YOLO11 and YOLO26 (AGPL-3.0 for the code and the
+models, or its enterprise licence), YOLOv10 (AGPL-3.0), YOLOv9 (GPL-3.0),
+BoxMOT's trackers (AGPL-3.0); DUSt3R, MASt3R and MASt3R-SLAM are CC BY-NC-SA
+4.0, for no commercial use.
+
+**How a model is kept (the owner's rule of 2026-12-06).** No weights under
+git, whatever their licence: tens to hundreds of megabytes of a binary that
+its publisher already hosts. A model is fetched by a script from its
+publisher's release with a recorded sha256, as the environment assets are,
+and the document says where from and how. A model whose licence does not go
+with MIT may be used so for an experiment on one's own machine and is not
+published here: the document then says that the model stands under another
+licence and is downloaded by the user, with the instruction. The agent's
+amendment: this holds for a research licence (allowed for an experiment,
+never for the product of R6), and does not lift a copyleft: code written
+against an AGPL library or its models and distributed or served with them
+falls under AGPL as a whole, whoever fetched the file, so what is meant for
+the product stays with the permissive candidates.
+
+**How a detector is wired** (from a walkthrough of a stack that follows a
+person: Techlab, "Build a Human-Following Drone", 2026-05; PX4 SITL, MAVROS,
+YOLOv8 with ByteTrack, an image-based follower; its code is not released).
+What is worth taking is not its model but its plumbing:
+
+- A detection is not a track: a detector's boxes carry no identity from
+  frame to frame. The lock on a person stands on a tracker's identity.
+- A gate of plausibility before any box is trusted: a confidence of 0.45
+  (at the usual 0.25 a shadow is a person), a box at least 5 percent of the
+  frame's height, a standing body's shape (no square, nothing over five to
+  one).
+- The lock in three steps: the locked track is in the frame; it is gone and
+  the nearest candidate within 35 percent of the frame's width of its last
+  place takes it over, any farther is refused; no lock, the most confident
+  candidate. The lock is dropped after 2 s without a candidate.
+- The contract of the node: six numbers a frame (the centre, the size, the
+  confidence, the track's identity), in shares of the frame and not in
+  pixels.
+- Its follower flies by the image (a yaw rate from the horizontal error, a
+  forward speed from the box's size), with velocities in the body's frame,
+  the box's rate as a slope over stamped history and never a difference of
+  two frames, and the yaw and the sideways motion never at once.
+
+For this stack: one more node that reads the camera, where the thermal core
+stands (whose warm class is a program), running a permissively licensed model
+through ONNX Runtime or TensorRT; it publishes the class and the track of a
+body the moving layer already holds by measurement (K64 to K66), and neither
+certifies free space nor takes a body off. Item 47's following is not flown
+by the image here: the pair's depth gives the body's place in the map, so
+the target is a goal that moves, under every law of the planner. The model's
+cost on the onboard computer is measured before it is proposed (R6).
+
 ## 51. Recorded Data Instead Of More Simulated Realism
 
 **Type:** validation; the continuation of item 25.
@@ -2244,6 +2303,68 @@ points 6 and 7) is a later candidate, and only if the scripts begin to
 hinder. The fault relays in Python are rewritten only by item 52's
 measurement of their jitter. A contribution to ros2_rust discloses
 generative tools (`Assisted-by:`, its `docs/AI_POLICY.md`).
+
+**The audit of 2026-11-29 and the owner's plan of 2026-12-06** (recorded on
+2026-12-06). The audit (the owner's discussion, on `741762f2`) went through
+the modules that would be written in Rust were they begun today, and found
+about half of them existing in C++, Python or bash. Its conclusions, with
+which the agent agrees: the new processes are written in Rust (the
+supervisor after the spike, the station, the fleet layer, later the firmware
+of a synchronisation hub, on Embassy, when there is hardware); the
+simulator's fault relays are the best first rewrite and the pilot of the
+toolchain, before the supervisor (small, isolated, tested, a topic in and a
+topic out, in the IMU's stream at 1000 Hz, and a mistake in them risks no
+flight's safety; they answer the spike's questions: `colcon-ros-cargo`, the
+messages' generation, the gate's checks); the orchestration is not rewritten
+whole (552 script tests and every acceptance stand on it), and if its
+operational defects go on, one small binary for the management of processes.
+
+The owner's plan goes further than the audit and replaces "nothing that
+exists is rewritten" (2026-11-27) for the modules of its list: they are
+planned for a rewrite in echelons by size, the first of 5000 lines and
+under, the second under 10000, the third under 15000. Non-blank lines of
+sources, measured on `63ee9fc2`:
+
+| Module | Today | Lines (tests) | Its border | Echelon |
+|---|---|---|---|---|
+| The simulator's fault relays (GNSS, IMU, camera frames) | Python | 646 (176) | processes, a topic in and a topic out | 1, the first of all |
+| Records and replay: the replay tools | C++ 486, bash and Python 585 | 1071 | tools run offline; rosbag2 does the work | 1 |
+| The mission layer: the survey mission's node 1730, the mission monitor 1201, the waypoint and goal libraries 1454 | C++ | 4385 (4458) | two nodes; the libraries are compiled into the MPPI node and move only with it | 1 (the audit counted 6 thousand: its search for "mission" also met "admission") |
+| The onboard cooperative coordination (the passage, space and time, the agent, the referee) | C++ | 5204 (1127) | nodes, and an adapter inside the MPPI node | 2 |
+| The simulation's orchestration: 126 bash scripts 5041, the launch's Python 3425, and the Python of the checks | bash, Python | 8466 and the checks | the host's side | 3 (over ten thousand with the checks, the audit's count) |
+| The obstacle memory 4435, the occupancy grid 1516, the distance field 2976, the persistent D\* Lite 8531 | C++ | 17458 (6683); 12 thousand by the audit's count | the memory is a node; the grid, the field and the planner are libraries inside the planner's and the MPPI's processes | as one module over the third echelon's bound; cut by parts, the memory and the grid with the field fall into the first echelon and the planner into the second: to be decided by the owner |
+
+**The condition, the owner's and the first of all: the new code is no less
+performant than the old.** The order of every rewrite:
+
+1. before it, the module's results are recorded;
+2. it is rewritten;
+3. after it, the same results are recorded;
+4. where they are worse, the cause is found and repaired or optimised;
+5. where it cannot be optimised, or was not after many attempts, the work
+   stops and the decision goes to the owner.
+
+What the results are, so that step 1 can be done (the agent's proposal): on
+one recorded input, the same for both, a process in a stream is measured by
+the delay and the jitter it adds (the stamp to the publication, at the 50th,
+95th and 99th percentile), its share of a core and its resident memory; a
+node of the stack also by its replay (K62: the poses within 0.05 m at the
+95th percentile) and its tick's time; the orchestration by the wall time of
+a flight's start and cleanup and by its script tests. "No worse" is read
+against what the old code shows between two runs of itself. What this item
+already asks stands beside it: node by node, the replay before any flight,
+A14's flights for a node that flies, the CUDA kernels as they are; the first
+rewrite pays for the toolchain (the spike named above is its first step, and
+for the relays step 1 is item 52's measurement of their jitter).
+
+The agent's reservations, recorded for the owner's decision and not acted
+on: the mission layer in two languages while its libraries live inside a C++
+node (the audit: worse than either language alone); the numerical core (the
+memory, the field, the planner), where another order of floating-point
+operations is another flight and every acceptance is flown again, proposed
+last and only after the first two echelons have shown what a rewrite gains;
+and that each rewrite names its gain before step 1 (for the relays the
+jitter; for a node that works, none is known yet but one language).
 
 ## 57. An Open Benchmark: The Worlds And The Acceptance For Any Stack
 
@@ -2609,6 +2730,58 @@ GPU's memory; the generated picture against an aerial photograph. **Stage
 environment pipeline with its truth grid and a scenario drawn by
 `tools/open_sky_scenario.py`. **Stage 2:** the probe flown again on it; then
 item 39's stage 3 is decided on a world that can answer.
+
+## 64. Planes As A Second Layer, From What Was Measured
+
+**Type:** localization and missions; the owner's discussion of 2026-11-30 (on
+`740b5cdd`), recorded on 2026-12-06. Not in 1.0. Each use is measured before
+it is built.
+
+Whether large planes (walls, a floor, a ceiling as polygons) should stand in
+the place of the point cloud or the voxels. They should not:
+
+- the cave and the finals world are not flat: the voxels stay, and the planes
+  are double work;
+- a plane builds a wall between measured points: a prohibition by inference
+  and not by measurement (I2), and unknown space that is no longer free (I1);
+  a door in a wall not measured through would be closed;
+- nothing gets faster: the distance field already answers "how far is the
+  nearest obstacle" in constant time;
+- two representations have to be kept in step (moving bodies, repeated
+  observation).
+
+The cloud is the input alone today: the memory is voxels of 0.25 m with the
+distance field over them, and local planes exist already (`point_plane_map_3d`,
+cells of 0.4 m, each with a plane through its points, which the scan-to-map
+registration of both estimators uses). Planes as a second layer, built only
+from what was measured, are of use in narrow roles, by falling return:
+
+1. **The heading from the walls.** Where walls run in two or three
+   directions, a histogram of the normals `point_plane_map_3d` already holds
+   corrects the heading with no magnetometer, up to a turn of 90 degrees,
+   which the estimate resolves. Under a millisecond a keyframe. First the
+   measurement: how much heading drift is left on Urban, and what the main
+   directions would take off. The agent's amendment to the discussion: the
+   open sky is not where it pays (few walls in the pair's 5.2 m, and the
+   magnetometer holds the yaw there, K60); it pays inside a building where
+   steel disturbs the magnetometer, which the simulator shows only through
+   `scripts/magnetometer_disturbance.py`.
+2. **A place to land.** A level patch of the vehicle's size near it, asked
+   once a second from the voxels round the vehicle: for the failsafe ladder's
+   landing where the vehicle stands (K90), which knows a flat floor alone
+   (K30; the finals world's round tunnel floor met a leg at every landing),
+   and for a landing on a point or a dock (item 47).
+3. **The inspection of an object** (item 47): a wall's plane and its normal
+   give the distance and the attitude of a pass at a set distance.
+4. **A compact map for the station and the fleet** (items 59 and 48): a wall
+   is a few numbers and not thousands of voxels, on a channel that loses
+   packets. A global map of planes kept up to date (merging, updating,
+   polygons) is moderate to compute and dear to build: only when the station
+   or the fleet asks for it.
+
+Extracting planes from every depth frame costs milliseconds of a core a
+frame (an estimate) on the stereo set, where the processor is the bound
+already: not proposed.
 
 ## Completed
 

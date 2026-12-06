@@ -185,6 +185,7 @@ of baseline times focal length ([camera_perception.md](camera_perception.md)).
 |---|---|---|---|---|
 | ST VL53L5CX on a carrier (Pololu #3417) | 8 x 8 zones, 45 x 45 degrees (65 diagonal), up to 4 m, up to 15 Hz at 8 x 8 | $24.95 each, six $149.70 [8] | **Yes** | The simulated unit as it is ([camera_perception.md](camera_perception.md)); six on one I2C bus need their addresses set or a multiplexer. No driver in the stack yet |
 | ST VL53L8CX on a carrier (Pololu #3419) | the same matrix, better in ambient light | not priced | Yes | The same contract |
+| ST VL53L9CX (in OpenMV's lidar camera module, announced 2026-12) | 54 x 42 zones over about 55 degrees across, about 29 frames a second, 3 to 7 mm of noise on a flat surface by the module's maker; the range not stated on its page, bright sunlight untested | not priced; pre-orders, a first run of 100 units [28] | To be read | Thirty-five times the zones of the ring's unit in one field: a candidate for the forward or the downward unit (the landing patch of roadmap item 64, the blind descent), or a depth camera for a small airframe (item 30). The module is built for OpenMV's own camera board (the N6) and carries a colour sensor; what matters here is the sensor, whose datasheet (range, ambient light, interface) is read when a vehicle is planned |
 
 ## 3D Lidar
 
@@ -422,3 +423,4 @@ Prices and specifications as found on 2026-10-13.
 25. [Jetson Orin Nano Super Developer Kit at NVIDIA](https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/) (67 INT8 TOPS, 1024 CUDA cores, 32 tensor cores, 6 Cortex-A78AE, 8 GB, 7 to 25 W); the GPU's 1020 MHz from [CNX Software's spec list](https://cnx-software.com/2024/12/18/249-nvidia-jetson-orin-nano-super-developer-kit-targets-generative-ai-applications-at-the-edge/); 1024 x 2 x 1.02 GHz = 2.1 TFLOPS dense FP32, derived as item 28 derives the Orin NX's.
 26. [FLIR Lepton 3.5 at GroupGets](https://groupgets.com/products/flir-lepton-3-5) ($164.00, 160 x 120, 57 degrees with shutter, radiometric; DigiKey part 500-0771-01 at $131 to $164 by region).
 27. [AVerMedia D137](https://professional.avermedia.com/product-detail/D137) (the specification table and the description, read on 2026-11-20; part number 61D137CB01AC, no price), [the D137 at Unmanned Systems Technology](https://www.unmannedsystemstechnology.com/company/avermedia-technologies/d137-carrier-board/).
+28. [OpenMV, "Introducing the LiDAR Camera Module"](https://openmv.io/blogs/news/introducing-the-lidar-camera-module) (read on 2026-12-06).

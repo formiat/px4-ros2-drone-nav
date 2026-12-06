@@ -94,7 +94,27 @@ Read on 2026-11-22, by their READMEs, neither built here:
   Its "street walked with a camera into a simulator" is a splat that
   pictures are rendered from, with no collisions: the sensors here (a
   lidar, a depth pair, time of flight) need geometry, and Gazebo does not
-  render splats, so it is not a source of worlds.
+  render splats, so it is not a source of worlds. Read again on 2026-12-06
+  (its repository's page; 376 stars): it now names nodes for Nav2 that
+  publish `map -> odom`, a mean error of 0.031 m over eleven EuRoC sequences
+  on the stereo-inertial set against ORB-SLAM3's 0.035 m (ORB-SLAM3 better on
+  MH_04 and MH_05), a localisation against a saved map at 0.019 m, and
+  benchmarks on public recordings alone; still no lidar and no robot. Nothing
+  changes for this project: the stereo set's estimator and its closures
+  exist and are settled by flights (K92); it stays a reference to read ours
+  against, and item 56's example of a ROS 2 estimator in Rust.
+- **All-St3R SLAM** (KIST and Korea University; arXiv 2610.16143, for IROS
+  2026; read on 2026-12-06 by its project page, no code linked there): a
+  dense SLAM from one colour camera that leaves moving pixels out of its map,
+  on DUSt3R's network with a dense point tracker; about 10 frames a second
+  with 7.6 to 9.7 GB of a GPU's memory, 2.3 to 2.5 cm on the dynamic
+  sequences of Bonn and TUM. Not for this stack: a network in the place of
+  the estimate (roadmap item 50 names the pose estimate as where none is
+  proposed), a desktop GPU's memory against R6, one camera with no metric
+  scale, and DUSt3R's licence is CC BY-NC-SA 4.0. Its idea is worth keeping
+  for item 21's bodies that are not warm: a pixel is moving where what the
+  vehicle's own motion predicts for it and what a tracker follows part ways,
+  with no class and no segmentation model.
 - **GSeg3D** (`dfki-ric/ground_segmentation` and its wrapper
   `ground_segmentation_ros2`; DFKI Robotics Innovation Center; BSD-3; C++
   on PCL and nanoflann; Humble and Jazzy): a lidar scan split into ground
