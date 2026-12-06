@@ -6504,28 +6504,36 @@ Not yet in a release (after v0.8.0). Closed on 2026-12-02, all seven points; the
 flew without a contact on 2026-12-03 (the flight code of `d867539a`, the records of `e45bb433`) and, after
 three repairs met past it, again on 2026-12-04 and 05 (the flight code of `c3202b4e`, the records of
 `931bb194`) and, after the repair its one negative stopping margin asked for, on 2026-12-05 (the flight code
-of `76575209`, the records of `6bb3646b`), which is the set that stands.
+of `76575209`, the records of `6bb3646b`), which is the set that stands; its flight with the satellite signal
+lost, which lost the vehicle, was repaired the same day (specification K102, `724b53d6`) and the open sky's
+groups and Urban flown again (the records of `91c51d0b`).
 
 **The full set on the closing code** (57 flights, r4789 to r4845; the table is
 `log/tools/efs/stage4/series.md`): no contact. Urban five and five without a failed check (1.331 m/s on the
-stereo set, 2.170 on the lidar; 1.375 and 2.342 before the two points); the eighteen meetings without a
-contact with a body, the stopping margin positive in seventeen (+0.18 to +2.73 m) and −0.01 m in one meeting
-of the stereo set with an oncoming body (r4795: a pass 0.91 m over its head at 0.65 m/s, the body walking
-back under the vehicle); the open sky 10.152 m/s over five flights; the cave on the lidar four goals of five
-(r4823 acknowledged 2.01 m off, the radius 2.0; five in the base), on the stereo set two of five inside the
-radius by the truth (one in the base) and two more acknowledged 2.2 and 3.1 m off; the finals world four
-goals of five on the lidar (two in the base) and one of five on the stereo set (the base's one). Four lines
-of the set are rows of the register ([technical_debt.md](technical_debt.md)) and are not repaired here: the
-flight with the satellite signal lost (r4827: its first goal 22.42 m off against 6.03 m allowed, the vehicle
-lost at the second, landing by dead reckoning where the world has no ground; one repair was aimed at the
-drift, K101, and four flights flown on it); the oncoming meeting's margin (the pass over a head is charged
-for a vehicle that moves); the lidar estimate's turn over the cave (0.36 degrees and 1.79 m at r4823's goal);
-and the flights of the tunnels that did not reach their goal in 900 s (r4817, r4839, r4841 to r4844). The
-sets of 2026-12-03 on `e45bb433` (r4631 to r4687, no contact, every margin positive, none of five in the
-finals world on the stereo set) and of 2026-12-04 on `931bb194` (r4731 to r4788, no contact, one side meeting
-of the stereo set at −0.38 m, r4754: a body that stepped out beside the way, read by the pair as a cluster
-seen to step and never looked at; the heading now turns to such a cluster, specification K87, and the three
-side meetings of the set that stands read +0.69 to +2.73 m) are kept beside it,
+stereo set, 2.170 on the lidar; 1.375 and 2.342 before the two points; flown again after K102, 1.337 m/s
+(r4854 to r4856, r4860, r4861) and 2.209 m/s (r4862 to r4866)); the eighteen meetings without a contact with a
+body, every stopping margin positive, +0.17 to +2.73 m (the thinnest a meeting of the stereo set with an
+oncoming body, r4795: a pass 0.92 m over its head at 0.66 m/s, the body walking back under the vehicle; first
+read −0.01 m by a measure that took the body's place 0.15 s late, repaired in `tools/body_encounters.py`); the
+open sky 10.152 m/s over five flights (10.155 over the five flown again after K102, r4849 to r4853); the cave
+on the lidar four goals of five (r4823 acknowledged 2.01 m off, the radius 2.0; five in the base), on the
+stereo set two of five inside the radius by the truth (one in the base) and two more acknowledged 2.2 and 3.1
+m off; the finals world four goals of five on the lidar (two in the base) and one of five on the stereo set
+(the base's one). The flight with the satellite signal lost (r4827: its first goal 22.42 m off against 6.03 m
+allowed, the vehicle lost at the second, landing by dead reckoning where the world has no ground) was read as
+a crash and repaired: without the signal's trust the lidar's planner is bounded by the pair's range (K102),
+and three such flights on `91c51d0b` (r4846 to r4848) lost no vehicle and stood 0.3 to 5.0 m from the truth
+through the loss, eight goals of nine inside two sigma plus 2 m. Four lines of the set are rows of the
+register ([technical_debt.md](technical_debt.md)) and are not repaired here: one goal of those nine 0.06 m
+over its bound (r4848: 5.09 m against 5.03, the estimate falling behind where the leg turns down; closed by
+the record after that one repair and its three flights); the pass over a walking body's head, the thinnest of
+the meetings; the lidar estimate's turn over the cave (0.36 degrees and 1.79 m at r4823's goal); and the
+flights of the tunnels that did not reach their goal in 900 s (r4817, r4839, r4841 to r4844). The sets of
+2026-12-03 on `e45bb433` (r4631 to r4687, no contact, every margin positive, none of five in the finals world
+on the stereo set) and of 2026-12-04 on `931bb194` (r4731 to r4788, no contact, one side meeting of the stereo
+set at −0.38 m, r4754: a body that stepped out beside the way, read by the pair as a cluster seen to step and
+never looked at; the heading now turns to such a cluster, specification K87, and the three side meetings of
+the set that stands read +0.76 to +2.73 m) are kept beside it,
 `log/tools/efs/stage4/eighth/series_e45bb433.md` and `log/tools/efs/stage4/tenth/series_931bb194.md`.
 
 What the set cost on the way, each named in the specification's change log: the offboard's local brake (K98)

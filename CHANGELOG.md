@@ -6,6 +6,27 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **Without the satellite signal's trust the open sky's full set flies what the stereo pair's range admits**
+  (specification K102): on that set the lidar navigates and admits 13 to 14.6 m/s on the leg, while the position is
+  the stereo estimator's with the satellite signal. Without the signal the estimate stood 19.4 m off within ten
+  seconds of the loss, and of ten flights with the signal lost for 90 s two lost the vehicle on a dead-reckoning
+  descent 16 to 18 m from where the estimate stood (r4436, r4827) and one met an object (r4536). While the signal it
+  is given is not trusted the estimator now publishes the pair's guaranteed range (`unaided_range_topic`,
+  `unaided_range_m`), and the lidar's planner reads it as its bound along the heading: the vehicle brakes to 3.2 m/s
+  within three seconds of the loss and has its speed back when the trust returns. Three such flights (r4846 to r4848):
+  the estimate 0.3 to 3.0 m from the truth over the first 40 s of the loss and 5.0 m at the most, no vehicle lost,
+  eight goals of nine inside two sigma plus 2 m and one 0.06 m over it (the register's row); 6.8 to 7.1 m/s at the
+  flight's mean (7.5 before). The open sky with its signal 10.155 m/s over five flights (r4849 to r4853), one of them
+  braked once for a step of the fix that withdrew the trust for 5.5 s; Urban five and five without a failed check,
+  1.337 m/s (r4854 to r4856, r4860, r4861) on the stereo set and 2.209 m/s (r4862 to r4866) on the lidar.
+- **The meetings' measure reads a walking body where it was** (`tools/body_encounters.py`,
+  `tools/encounter_timeline.py`): the truth of a body is written every 0.14 to 0.16 s and the vehicle's every 0.02 s,
+  and the measure took the body's place from the row after each of the vehicle's samples, up to 0.18 m further along a
+  walk of 1.2 m/s; the distance fell in steps and the closing speed over a half second read up to 0.36 m/s fast. The
+  place is now read between the two rows. The one negative margin of the full set on 6bb3646b was that reading (r4795:
+  −0.01 m at a closing speed read as 1.60 m/s where the two closed at 1.38; +0.17 m); the eighteen meetings moved by
+  −0.04 to +0.21 m, and the side meeting the look above was written for stays under nought (r4754: −0.12 m, −0.38 as
+  read then).
 - **The heading turns to what steps unread beside the way** (specification K87): the stereo pair sees 60 degrees
   either way, the thermal core that tells a body from a wall 28.5. A body that stepped out from behind a corner
   6 m off and 53 degrees to the right was, for the 1.5 s the pair read it, a cluster seen to step and no body:
@@ -40,26 +61,26 @@ release names the asset tags it was validated with.
   so a bias of the autopilot's velocity estimate carried the vehicle and every command followed it: one vehicle
   rose 0.33 m in 8 s while it waited for a walking body and met a ceiling (r4557). The offboard now sends a run
   of commands of rest to the first place of the run.
-- **The full set on 6bb3646b** (57 flights on both sensor sets in every world, roadmap item 43's closing check;
-  the table is `log/tools/efs/stage4/series.md`, the base `log/tools/efs/base.md`): no contact in the 57. Urban
-  1.331 m/s on the stereo set and 2.170 on the lidar, no failed check; the eighteen meetings without a contact
-  with a body, the stopping margin positive in seventeen (+0.18 to +2.73 m; the three side meetings of the stereo
-  set, which the look above was written for, +0.69 to +2.73 m) and −0.01 m in one meeting of the stereo set with
-  an oncoming body, a pass 0.91 m over its head (r4795); the open sky 10.152 m/s; the cave four goals of five on
-  the lidar (five in the base; one acknowledged 2.01 m off against the radius of 2.0) and two of five on the
-  stereo set (one in the base); the finals world four of five on the lidar (two in the base) and one of five on
-  the stereo set (the base's one). What stays is in the register: the flight with the satellite signal lost
-  acknowledged its first goal 22.42 m off against 6.03 m allowed and was lost at its second, landing by dead
-  reckoning 17.7 m from it where the world has no ground (r4827; 11 to 16 m in the three flights before it since
-  the estimator read the rotors' drag at speed, K101); the pass over a walking body's head is charged by the
-  meetings' measure for a vehicle that moves; the lidar's estimate turns a third of a degree over the cave; and
-  six flights of the tunnels did not reach their goal in 900 s. The set was flown twice before, on e45bb433
-  (2026-12-03) and on 931bb194 (2026-12-04, one side meeting at −0.38 m, the look's reason), no contact in either
+- **The full set on 6bb3646b** (57 flights on both sensor sets in every world, roadmap item 43's closing check; the
+  table is `log/tools/efs/stage4/series.md`, the base `log/tools/efs/base.md`): no contact in the 57. Urban 1.331 m/s
+  on the stereo set and 2.170 on the lidar, no failed check; the eighteen meetings without a contact with a body and
+  with a positive stopping margin (+0.17 to +2.73 m by the measure as repaired above; the three side meetings of the
+  stereo set, which the look above was written for, +0.76 to +2.73 m; the thinnest an oncoming body passed 0.92 m over
+  its head, r4795, first read −0.01 m); the open sky 10.152 m/s; the cave four goals of five on the lidar (five in the
+  base; one acknowledged 2.01 m off against the radius of 2.0) and two of five on the stereo set (one in the base);
+  the finals world four of five on the lidar (two in the base) and one of five on the stereo set (the base's one). The
+  flight with the satellite signal lost acknowledged its first goal 22.42 m off against 6.03 m allowed and was lost at
+  its second, landing by dead reckoning 17.7 m from it where the world has no ground (r4827; 11 to 16 m in the three
+  flights before it since the estimator read the rotors' drag at speed, K101): repaired by the bound above (K102), and
+  the open sky's groups and Urban flown again on 91c51d0b. What stays is in the register: one goal of nine of the
+  three flights with the signal lost 0.06 m over its bound (r4848); the pass over a walking body's head, the thinnest
+  of the meetings; the lidar's estimate turns a third of a degree over the cave; and six flights of the tunnels did
+  not reach their goal in 900 s. The set was flown twice before, on e45bb433 (2026-12-03) and on 931bb194 (2026-12-04,
+  one side meeting at −0.38 m, the look's reason), no contact in either
   (`log/tools/efs/stage4/eighth/series_e45bb433.md`, `log/tools/efs/stage4/tenth/series_931bb194.md`), and begun
-  twelve times in all: the sets flown on the way met eight contacts in valid flights, each repaired (K98's brake
-  in a descent, its height and its hold's places, K96's detours, K99's place of rest, K100's speed) but one,
-  which did not come back: a flight with the signal lost that met an object of the park (r4536, the same row of
-  the register).
+  twelve times in all: the sets flown on the way met eight contacts in valid flights, each repaired (K98's brake in a
+  descent, its height and its hold's places, K96's detours, K99's place of rest, K100's speed) but one, which did not
+  come back: a flight with the signal lost that met an object of the park (r4536, the same row of the register).
 - **A vehicle the offboard has braked stays where it stopped** (specification K98): the offboard's own brake, for a
   horizon revoked or not renewed, asked the autopilot for a zero velocity over a pinned position beside its braking
   acceleration. The autopilot's velocity loop asked ten metres a second squared for it (9.7 at the median of a day's
