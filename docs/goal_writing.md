@@ -141,7 +141,9 @@ file a part in a folder beside it.
    "every series on one commit", does not order the other locations after
    every fix, and names a location the owner did not name only as a
    proposal in the console reply; the whole set is a stage of its own only
-   where the owner asked for it, flown once.
+   where the owner asked for it, flown once: a goal never asks for it "on
+   one flight code", and a repair found in it is followed by A14's flights
+   for that repair, not by the set again.
 9. **Recording, right after every step**: the journal (the time with its
    offset, the hypothesis before each run, the result, the decisions with who
    took them and why, the failures, the output paths, the time left after

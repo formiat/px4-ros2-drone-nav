@@ -158,7 +158,7 @@ a `.keep` file; the weekly pruning deletes the rest.
      | The change touches | Flown besides the acceptance | `tools/fix_series.sh` |
      |---|---|---|
      | the warm bodies: the moving layer, the following of bodies, the body's speed law, the thermal core's marks | the three meetings of roadmap item 21 on Urban, three flights a set, eighteen (2.7 h) | `bodies` |
-     | the lidar-inertial estimator's unobserved axis (K70) | the finals world on the lidar, five: the one world with tunnels longer than the lidar's range (1.3 h) | `tunnels` |
+     | the lidar-inertial estimator's unobserved axis (K70) | the finals world on the lidar, three: the one world with tunnels longer than the lidar's range (0.8 h) | `tunnels` |
      | the open sky's profile, its leg and its descents | R8's five on the full set (0.6 h) | `open-sky` |
      | the satellite trust, the estimate without the signal | R8's five and one flight with the signal lost for 90 s | `signal` |
      | a scenario of its own (the survey, a return home, a light failure) | that scenario, three flights | `TARGET=... tools/series2.sh` |
@@ -166,9 +166,15 @@ a `.keep` file; the weekly pruning deletes the rest.
 
   4. The acceptance: Urban five and five (1.2 h), on the fix's commit.
   5. The whole set (the meetings, R8 with the lost signal and the camera
-     set, the cave and the finals world on both sets, the acceptance:
-     fifty-seven flights, 13 to 14 hours; `tools/fix_series.sh FIRST release`)
-     is flown once, before a release and on the owner's word. The cave, the
+     set, the cave and the finals world on the lidar, three each, the
+     acceptance: forty-three flights, about 8 hours;
+     `tools/fix_series.sh FIRST release`) is flown once, before a release and
+     on the owner's word. A repair found in it does not begin it again: the
+     repair is followed by this rule's flights for a fix, and the release's
+     entry names the flight code of every group. The cave and the finals
+     world on the stereo set are in no set (the owner, 2026-12-06: a third of
+     the set's time for one to three goals of five on one planner); they are
+     flown when their own rows are worked on. The cave, the
      finals world and the open sky are not flown after a change that does not
      touch their code, and the agent does not widen this list by itself: a
      flight it would add is proposed, not flown.
@@ -366,3 +372,11 @@ its closure is written with numbers and options.
   none of the worlds re-flown; and it had added a world the owner had not
   named. After a fix: what the change acts on and the Urban five and five
   (`tools/fix_series.sh`); the whole set once before a release.
+- 2026-12-06: a goal that asked the whole set on one flight code began it
+  twelve times in a week (171 hours, 57 percent of them in flights), each
+  repair of code every group executes starting it over. The set is flown
+  once and a repair found in it is followed by the fix's own flights; the
+  tunnels on the stereo set left it, the tunnels on the lidar fly three
+  flights a group. An early end of a flight "for no progress" was measured
+  and not built: flights that reach their goal stall as long as those that
+  do not (`tools/progress_stall.py`).

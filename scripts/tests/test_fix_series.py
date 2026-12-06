@@ -29,7 +29,7 @@ class FixSeriesTest(unittest.TestCase):
         for world in ("cave", "finals", "open-sky"):
             self.assertNotIn(world, " ".join(bodies))
         self.assertEqual(chain("tunnels"),
-                         ["tools/world_series.sh FIRST finals-lidar:5", ACCEPTANCE])
+                         ["tools/world_series.sh FIRST finals-lidar:3", ACCEPTANCE])
         self.assertEqual(chain("signal"),
                          ["tools/world_series.sh FIRST open-sky-full:5",
                           'EXTRA="GNSS_FAULTS=lost@30:90" tools/world_series.sh FIRST open-sky-full:1',
@@ -40,7 +40,9 @@ class FixSeriesTest(unittest.TestCase):
         for line in chain("release"):
             flights += sum(int(group.rsplit(":", 1)[1]) for group in line.split()
                            if ":" in group and group.rsplit(":", 1)[1].isdigit())
-        self.assertEqual(flights, 57)
+            for tunnel_on_cameras in ("cave-cameras", "finals-cameras"):
+                self.assertNotIn(tunnel_on_cameras, line)
+        self.assertEqual(flights, 43)
 
     def test_an_unknown_scope_is_refused_before_any_flight(self) -> None:
         result = subprocess.run(["bash", str(TOOL), "-n", "5000", "everything"],

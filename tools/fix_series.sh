@@ -6,13 +6,15 @@
 #
 #   bodies    the warm bodies (the moving layer, the following, the body's speed law, the core's marks): the three
 #             meetings of roadmap item 21, three flights a set, eighteen
-#   tunnels   the lidar-inertial estimator's unobserved axis (K70): the finals world on the lidar, five
+#   tunnels   the lidar-inertial estimator's unobserved axis (K70): the finals world on the lidar, three
 #   open-sky  the open sky's profile, leg and descent: R8's five on the full set
 #   signal    the satellite trust and the estimate without the signal: open-sky and one flight with the signal lost
 #             for 90 s
 #   release   the whole set, once before a release and on the owner's word: bodies, signal, the open sky's camera
-#             set (three), the cave and the finals world on both sets (five each); fifty-seven flights with the
-#             acceptance, 13 to 14 hours
+#             set (three), the cave and the finals world on the lidar (three each); forty-three flights with the
+#             acceptance, about 8 hours. A repair found in it does not begin it again: the repair's own scope and
+#             the acceptance follow, as after any fix. The cave and the finals world on the stereo set are in no
+#             scope (the owner, 2026-12-06): tools/world_series.sh flies them when their rows are worked on
 #
 # The cave, the finals world and the open sky are not flown after a change that does not touch their code. -n prints
 # the chain and flies nothing. FIRST is the first run number; the flights go through tools/world_series.sh, one at a
@@ -22,7 +24,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 dry=""
 if [ "${1:-}" = "-n" ]; then dry=1; shift; fi
 if [ $# -lt 1 ]; then
-  sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
   exit 2
 fi
 first=${1#r}; shift
@@ -32,12 +34,12 @@ before=(); lost=""; after=()
 for scope in "$@"; do
   case $scope in
     bodies) before+=("${bodies[@]}") ;;
-    tunnels) before+=(finals-lidar:5) ;;
+    tunnels) before+=(finals-lidar:3) ;;
     open-sky) before+=(open-sky-full:5) ;;
     signal) before+=(open-sky-full:5); lost=1 ;;
     release)
       before+=("${bodies[@]}" open-sky-full:5); lost=1
-      after+=(open-sky-hybrid:3 cave-lidar:5 cave-cameras:5 finals-lidar:5 finals-cameras:5) ;;
+      after+=(open-sky-hybrid:3 cave-lidar:3 finals-lidar:3) ;;
     *) echo "fix_series.sh: '$scope' is no scope (bodies, tunnels, open-sky, signal, release)" >&2; exit 2 ;;
   esac
 done

@@ -177,8 +177,10 @@ with a walking body before them (a change to the warm bodies' code),
 unobserved axis), `open-sky` and `signal` R8's flights; `-n` prints the chain
 and flies nothing. The cave, the finals world and the open sky are not flown
 after a change that does not touch their code; the whole set
-(`./tools/fix_series.sh FIRST release`, fifty-seven flights) is flown once
-before a release. A commit of documents, tools, tests or the mission check
+(`./tools/fix_series.sh FIRST release`, forty-three flights: no cave and no
+finals world on the stereo set, three flights a group in them on the lidar)
+is flown once before a release, and a repair found in it does not begin it
+again. A commit of documents, tools, tests or the mission check
 does not restart a series.
 
 **What a flight must show** (specification R1 to R4;
