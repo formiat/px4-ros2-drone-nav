@@ -18,7 +18,13 @@ release names the asset tags it was validated with.
   flight (r4867) and PX4's logs of four; `tools/drag_lever.py` fits the lever and weighs the reading as the
   estimator does, `tools/unaided_error.py --between` reads the error's step between two moments. The change moves
   every frame's update, so the camera set's kept bag of the replay gate is flown again on it (r4868 in the place of
-  r2944, specification K62).
+  r2944, specification K62). Flown on `0d832bd4`, 40 flights without a contact (r4869 to r4908; the table is
+  `log/tools/efs/stage4/series.md`): three flights with the signal lost hold nine goals of nine inside their
+  bounds (the first goals 4.03, 1.69 and 4.42 m against 5.07 to 5.09 allowed), and the groups that execute the
+  estimator stand where they stood (Urban 1.335 and 2.448 m/s, the open sky 10.177 and 1.567 m/s, the nine
+  meetings on the cameras +0.12 to +2.16 m, the cave's cameras two goals of five, the finals world's one). What
+  stays is the estimate's lead from the brake at the loss of the signal (1.2 to 4.1 m ahead before the first
+  goal, its least margin 0.67 m): the register's row.
 - **Without the satellite signal's trust the open sky's full set flies what the stereo pair's range admits**
   (specification K102): on that set the lidar navigates and admits 13 to 14.6 m/s on the leg, while the position is
   the stereo estimator's with the satellite signal. Without the signal the estimate stood 19.4 m off within ten

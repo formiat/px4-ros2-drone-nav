@@ -6506,7 +6506,9 @@ three repairs met past it, again on 2026-12-04 and 05 (the flight code of `c3202
 `931bb194`) and, after the repair its one negative stopping margin asked for, on 2026-12-05 (the flight code
 of `76575209`, the records of `6bb3646b`), which is the set that stands; its flight with the satellite signal
 lost, which lost the vehicle, was repaired the same day (specification K102, `724b53d6`) and the open sky's
-groups and Urban flown again (the records of `91c51d0b`).
+groups and Urban flown again (the records of `91c51d0b`); one goal of those flights stood 0.06 m beyond its
+bound, its cause was read on a recorded flight and repaired on 2026-12-06 (specification K103, `b230d1d5`), and
+every group that executes the camera estimator was flown again (the flight code of `0d832bd4`).
 
 **The full set on the closing code** (57 flights, r4789 to r4845; the table is
 `log/tools/efs/stage4/series.md`): no contact. Urban five and five without a failed check (1.331 m/s on the
@@ -6523,12 +6525,23 @@ m off; the finals world four goals of five on the lidar (two in the base) and on
 allowed, the vehicle lost at the second, landing by dead reckoning where the world has no ground) was read as
 a crash and repaired: without the signal's trust the lidar's planner is bounded by the pair's range (K102),
 and three such flights on `91c51d0b` (r4846 to r4848) lost no vehicle and stood 0.3 to 5.0 m from the truth
-through the loss, eight goals of nine inside two sigma plus 2 m. Four lines of the set are rows of the
-register ([technical_debt.md](technical_debt.md)) and are not repaired here: one goal of those nine 0.06 m
-over its bound (r4848: 5.09 m against 5.03, the estimate falling behind where the leg turns down; closed by
-the record after that one repair and its three flights); the pass over a walking body's head, the thinnest of
-the meetings; the lidar estimate's turn over the cave (0.36 degrees and 1.79 m at r4823's goal); and the
-flights of the tunnels that did not reach their goal in 900 s (r4817, r4839, r4841 to r4844). The sets of
+through the loss, eight goals of nine inside two sigma plus 2 m. The ninth stood 0.06 m over its bound (r4848:
+5.09 m against 5.03, the estimate falling 5.9 m behind where the leg turns down). Its cause was read on a
+flight recorded for it (r4867) and on PX4's logs of four: the accelerometer stands 0.048 m under the centre of
+mass, and the camera estimator read the angular acceleration across that lever as the rotors' drag, 0.9 to 1.7
+m/s under the truth as it weighed it through the swing of the turn. The lever's share is taken out of the
+reading (K103), and the groups that execute the estimator were flown again on `0d832bd4` (40 flights, r4869 to
+r4908, no contact): three flights with the signal lost hold nine goals of nine inside their bounds (the first
+goals 4.03, 1.69 and 4.42 m against 5.07 to 5.09), Urban 1.335 m/s on the stereo set and 2.448 on the lidar
+without a failed check, the nine meetings of the stereo set +0.12 to +2.16 m, the open sky 10.177 m/s over five
+flights and 1.567 on the stereo set, the cave two goals of five on the stereo set and the finals world one
+(r4907 a second at the goal's place, acknowledged 2.39 m off). Four lines of the set are rows of the
+register ([technical_debt.md](technical_debt.md)) and are not repaired here: the unaided estimate's lead from
+the brake at the loss of the signal (1.2 to 4.1 m ahead before the first goal, whose least margin is 0.67 m);
+the pass over a walking body's head, the thinnest of the meetings (r4795, +0.17 m; r4893 of the flights after
+K103, +0.12 m, 1.42 m over a side body's head with the two closing at 2.35 m/s); the lidar estimate's turn over
+the cave (0.36 degrees and 1.79 m at r4823's goal); and the flights of the tunnels that did not reach their
+goal in 900 s (r4817; r4900, r4902 to r4906 of the flights after K103). The sets of
 2026-12-03 on `e45bb433` (r4631 to r4687, no contact, every margin positive, none of five in the finals world
 on the stereo set) and of 2026-12-04 on `931bb194` (r4731 to r4788, no contact, one side meeting of the stereo
 set at −0.38 m, r4754: a body that stepped out beside the way, read by the pair as a cluster seen to step and
