@@ -35,6 +35,7 @@ from record_flight_video import (  # noqa: E402
     compose,
     distinct_frames_per_second, flight_clock, flight_end_wall_s, frame_table, moving_windows,
     picture_statistics, probe, redraws, simulation_time_at, verdict)
+from runtime_manifest import read_manifest  # noqa: E402
 
 
 def read_clock(path: Path) -> list[tuple[float, ...]]:
@@ -73,6 +74,36 @@ def map_to_sdf_offset(manifest: dict) -> tuple[float, float, float]:
                  for key in ("sdf_x_offset_m", "sdf_y_offset_m", "sdf_z_offset_m"))
 
 
+def world_path(manifest: dict) -> str:
+    """The run's world as the manifest's writer records it: a path inside the
+    repository. A run directory may come from elsewhere (a report, a fork), so
+    what its manifest says is data and is refused where it is not that."""
+    path = manifest.get("world", {}).get("path")
+    if not isinstance(path, str) or not path or Path(path).is_absolute() \
+            or ".." in Path(path).parts:
+        raise ValueError(f"the manifest's world is no path inside the repository: {path!r}")
+    return path
+
+
+def container_commands(run_directory: Path, world_sdf: str, rate: float, begin_s: float,
+                       end_s: float, map_to_sdf: tuple[float, float, float]
+                       ) -> tuple[list[str], list[str]]:
+    """The two commands run in the simulation container: the preparation of
+    the recording and the render's runtime. Every value is an argument of its
+    own, read by the container's shell as "$1" and "$@" and never as its text:
+    a path with a space or a semicolon in it stays a path."""
+    container = ["./scripts/container_run.sh", "bash", "-lc"]
+    workspace_run = f"/workspace/{run_directory}"
+    prepare = container + [
+        'cd /workspace && source scripts/video_recording_runtime.sh && '
+        'prepare_video_recording /workspace "$1"', "bash", workspace_run]
+    runtime = container + [
+        'exec bash /workspace/scripts/render_flight_runtime.sh "$@"', "bash",
+        workspace_run, f"/workspace/{world_sdf}", f"{rate}", f"{begin_s:.3f}", f"{end_s:.3f}",
+        f"{map_to_sdf[0]:.6f},{map_to_sdf[1]:.6f},{map_to_sdf[2]:.6f}"]
+    return prepare, runtime
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run")
@@ -81,25 +112,19 @@ def main() -> int:
     parser.add_argument("rate", type=float, nargs="?", default=1.0)
     args = parser.parse_args()
     run_directory = Path(f"log/runs/{args.run}")
-    manifest = json.loads((run_directory / "manifest.json").read_text())
-    world_sdf = manifest["world"]["path"]
+    manifest = read_manifest(run_directory / "manifest.json")
+    world_sdf = world_path(manifest)
     begin_s, end_s = flight_span(run_directory)
     map_to_sdf = map_to_sdf_offset(manifest)
 
-    container = ["./scripts/container_run.sh", "bash", "-lc"]
-    workspace_run = f"/workspace/{run_directory}"
+    prepare, render = container_commands(run_directory, world_sdf, args.rate, begin_s, end_s,
+                                         map_to_sdf)
     for name in SOURCES:
         for suffix in (".bgra", ".bgra.size", ".bgra.rate"):
             (run_directory / f"capture_{name}{suffix}").unlink(missing_ok=True)
-    subprocess.run(container + [
-        f"cd /workspace && source scripts/video_recording_runtime.sh && "
-        f"prepare_video_recording /workspace {workspace_run}"], check=True,
-        stdout=subprocess.DEVNULL)
-    runtime = subprocess.Popen(container + [
-        f"bash /workspace/scripts/render_flight_runtime.sh {workspace_run} "
-        f"/workspace/{world_sdf} {args.rate} {begin_s:.3f} {end_s:.3f} "
-        f"{map_to_sdf[0]:.6f},{map_to_sdf[1]:.6f},{map_to_sdf[2]:.6f}"],
-        stdout=(run_directory / "render_runtime.log").open("w"), stderr=subprocess.STDOUT,
+    subprocess.run(prepare, check=True, stdout=subprocess.DEVNULL)
+    runtime = subprocess.Popen(
+        render, stdout=(run_directory / "render_runtime.log").open("w"), stderr=subprocess.STDOUT,
         start_new_session=True)
 
     sizes: dict[str, tuple[int, int]] = {}

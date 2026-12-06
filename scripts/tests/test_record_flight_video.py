@@ -265,6 +265,44 @@ class RenderedFlightTest(unittest.TestCase):
         tool = (REPOSITORY / "tools/render_flight.sh").read_text()
         self.assertIn('open-sky) target="sim-open-sky-point-to-point-headless"; export SMOKE_DURATION_S=', tool)
 
+    def test_a_run_s_manifest_is_data_and_never_the_container_s_shell(self) -> None:
+        # A run directory may come from elsewhere (a report, a fork). Its
+        # manifest's world went unquoted into the text of `bash -lc` in a
+        # privileged container with the repository mounted for writing
+        # (reported privately on 2026-12-04): a path that held "; command"
+        # ran the command. Every value is now an argument of its own.
+        spec = importlib.util.spec_from_file_location(
+            "render_flight_video", REPOSITORY / "scripts/render_flight_video.py")
+        video = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(video)
+        hostile = "worlds/x.sdf ; touch /workspace/scripts/owned ; #"
+        prepare, runtime = video.container_commands(
+            Path("log/runs/r1 $(id)"), hostile, 1.0, 2.0, 30.5, (6.5, -233.0, -37.5))
+        for command in (prepare, runtime):
+            self.assertEqual(["./scripts/container_run.sh", "bash", "-lc"], command[:3])
+            # The shell's text names no value: it reads them as "$1" and "$@".
+            self.assertNotIn("r1", command[3])
+            self.assertNotIn("touch", command[3])
+            self.assertEqual("bash", command[4])
+        self.assertEqual(["/workspace/log/runs/r1 $(id)"], prepare[5:])
+        self.assertEqual(["/workspace/log/runs/r1 $(id)", f"/workspace/{hostile}", "1.0", "2.000",
+                          "30.500", "6.500000,-233.000000,-37.500000"], runtime[5:])
+        # The world is a path inside the repository, as the writer records it.
+        self.assertEqual("external/w/world.sdf",
+                         video.world_path({"world": {"path": "external/w/world.sdf"}}))
+        for refused in ({}, {"world": {}}, {"world": {"path": 7}}, {"world": {"path": ""}},
+                        {"world": {"path": "/etc/passwd"}},
+                        {"world": {"path": "external/../../outside.sdf"}}):
+            with self.assertRaises(ValueError):
+                video.world_path(refused)
+        # The manifest is read through the reader that checks its schema.
+        directory = Path(tempfile.mkdtemp())
+        (directory / "manifest.json").write_text('{"world": {"path": "x.sdf"}}')
+        with self.assertRaises(ValueError):
+            video.read_manifest(directory / "manifest.json")
+        self.assertNotIn("json.loads((run_directory", (
+            REPOSITORY / "scripts/render_flight_video.py").read_text())
+
     def test_a_rendered_flight_is_the_ordinary_one_with_no_window(self) -> None:
         tool = (REPOSITORY / "tools/render_flight.sh").read_text()
         for setting in ("RENDER_BAG=1", "ENABLE_RVIZ=true", "RVIZ_CONFIG_FILE=none",

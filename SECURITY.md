@@ -12,6 +12,9 @@ Security-sensitive areas include:
 - files that may contain logs, bags, or generated simulator artifacts;
 - configuration that affects offboard control or terminal behavior;
 - dependency setup scripts that fetch external projects.
+- tools that read a run's records (`log/runs/<run>/`): a run directory received
+  from elsewhere (a report, a fork) is untrusted data, and the simulation
+  container runs privileged with the repository mounted for writing.
 
 ## Reporting
 
