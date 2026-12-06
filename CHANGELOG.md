@@ -91,10 +91,12 @@ release names the asset tags it was validated with.
   flight with the satellite signal lost acknowledged its first goal 22.42 m off against 6.03 m allowed and was lost at
   its second, landing by dead reckoning 17.7 m from it where the world has no ground (r4827; 11 to 16 m in the three
   flights before it since the estimator read the rotors' drag at speed, K101): repaired by the bound above (K102), and
-  the open sky's groups and Urban flown again on 91c51d0b. What stays is in the register: one goal of nine of the
-  three flights with the signal lost 0.06 m over its bound (r4848); the pass over a walking body's head, the thinnest
-  of the meetings; the lidar's estimate turns a third of a degree over the cave; and six flights of the tunnels did
-  not reach their goal in 900 s. The set was flown twice before, on e45bb433 (2026-12-03) and on 931bb194 (2026-12-04,
+  the open sky's groups and Urban flown again on 91c51d0b. One goal of nine of the three flights with the signal lost
+  then stood 0.06 m over its bound (r4848): its cause is the first entry above (K103), and every group that executes
+  the camera estimator was flown again on 0d832bd4 (40 flights, no contact; the table's first rows). What stays is in
+  the register: the unaided estimate's lead from the brake at the loss of the signal; the pass over a walking body's
+  head, the thinnest of the meetings; the lidar's estimate turns a third of a degree over the cave; and seven flights
+  of the tunnels in the rows that stand did not reach their goal in 900 s. The set was flown twice before, on e45bb433 (2026-12-03) and on 931bb194 (2026-12-04,
   one side meeting at −0.38 m, the look's reason), no contact in either
   (`log/tools/efs/stage4/eighth/series_e45bb433.md`, `log/tools/efs/stage4/tenth/series_931bb194.md`), and begun
   twelve times in all: the sets flown on the way met eight contacts in valid flights, each repaired (K98's brake in a
