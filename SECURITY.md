@@ -18,9 +18,9 @@ Security-sensitive areas include:
 
 ## Reporting
 
-Please report security concerns privately to the maintainer before public
-disclosure. If you do not have a direct contact channel, open a GitHub security
-advisory or a private report through the hosting platform if available.
+Please report security concerns privately before public disclosure, through
+GitHub's private vulnerability reporting: the repository's Security tab,
+"Report a vulnerability". The report reaches the maintainer alone.
 
 Do not include secrets, private logs, or sensitive environment details in a
 public issue.

@@ -6,6 +6,18 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The whole set of flights is forty-three and is flown once** (specification A14, the owner's decision of
+  2026-12-06): a repair found in it is followed by the flights of that repair and not by the set again; the cave and
+  the finals world on the stereo set are in no set; the tunnels on the lidar fly three flights a group
+  (`tools/fix_series.sh`). An early end of a flight "for no progress" was measured and not built
+  (`tools/progress_stall.py`).
+- **Security.** Private vulnerability reporting is on for the repository and is the way `SECURITY.md` names. The
+  repaired injection of v0.6.0 to v0.8.0 has its advisory, GHSA-x445-m83f-96x7. `scripts/render_flight_video.py`
+  warns when the world's file is no longer the one the flight's manifest recorded, and renders.
+- **Roadmap.** The Rust rewrite planned in echelons with the condition that the new code is no less performant
+  (item 56; the numerical core in no echelon for now); planes as a second layer from what was measured (item 64);
+  the licences of the candidate detectors and how a model is kept (item 50).
+
 ## v0.9.0 (2026-12-06)
 
 One vehicle for every world, and a stack watched from outside. The caves and the open sky are flown by one launch: no

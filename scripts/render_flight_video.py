@@ -35,7 +35,7 @@ from record_flight_video import (  # noqa: E402
     compose,
     distinct_frames_per_second, flight_clock, flight_end_wall_s, frame_table, moving_windows,
     picture_statistics, probe, redraws, simulation_time_at, verdict)
-from runtime_manifest import read_manifest  # noqa: E402
+from runtime_manifest import read_manifest, sha256_file  # noqa: E402
 
 
 def read_clock(path: Path) -> list[tuple[float, ...]]:
@@ -114,6 +114,11 @@ def main() -> int:
     run_directory = Path(f"log/runs/{args.run}")
     manifest = read_manifest(run_directory / "manifest.json")
     world_sdf = world_path(manifest)
+    if sha256_file(Path(world_sdf)) != manifest["world"].get("sha256"):
+        # A warning and no refusal (the owner, 2026-12-06): a flight whose world was built again
+        # since is still rendered, and the reader is told the picture is not the flight's world.
+        print(f"WARNING: {world_sdf} is not the file the flight flew in (its sha256 differs from "
+              "the manifest's): the rendered world may differ from the flight's", file=sys.stderr)
     begin_s, end_s = flight_span(run_directory)
     map_to_sdf = map_to_sdf_offset(manifest)
 

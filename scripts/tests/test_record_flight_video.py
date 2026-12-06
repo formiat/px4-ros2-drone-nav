@@ -295,6 +295,10 @@ class RenderedFlightTest(unittest.TestCase):
                         {"world": {"path": "external/../../outside.sdf"}}):
             with self.assertRaises(ValueError):
                 video.world_path(refused)
+        # A world that changed since the flight is rendered with a warning, never in silence.
+        source = (REPOSITORY / "scripts/render_flight_video.py").read_text()
+        self.assertIn('if sha256_file(Path(world_sdf)) != manifest["world"].get("sha256"):', source)
+        self.assertIn("WARNING: {world_sdf} is not the file the flight flew in", source)
         # The manifest is read through the reader that checks its schema.
         directory = Path(tempfile.mkdtemp())
         (directory / "manifest.json").write_text('{"world": {"path": "x.sdf"}}')

@@ -2329,10 +2329,11 @@ sources, measured on `63ee9fc2`:
 |---|---|---|---|---|
 | The simulator's fault relays (GNSS, IMU, camera frames) | Python | 646 (176) | processes, a topic in and a topic out | 1, the first of all |
 | Records and replay: the replay tools | C++ 486, bash and Python 585 | 1071 | tools run offline; rosbag2 does the work | 1 |
-| The mission layer: the survey mission's node 1730, the mission monitor 1201, the waypoint and goal libraries 1454 | C++ | 4385 (4458) | two nodes; the libraries are compiled into the MPPI node and move only with it | 1 (the audit counted 6 thousand: its search for "mission" also met "admission") |
+| The mission layer: the survey mission's node 1730 and the mission monitor 1201 | C++ | 2931 | two processes of their own | 1 |
+| The mission layer's waypoint and goal libraries | C++ | 1454 | compiled into the MPPI node | none: they move only with that node (the owner, 2026-12-06). The audit counted the layer at 6 thousand: its search for "mission" also met "admission" |
 | The onboard cooperative coordination (the passage, space and time, the agent, the referee) | C++ | 5204 (1127) | nodes, and an adapter inside the MPPI node | 2 |
 | The simulation's orchestration: 126 bash scripts 5041, the launch's Python 3425, and the Python of the checks | bash, Python | 8466 and the checks | the host's side | 3 (over ten thousand with the checks, the audit's count) |
-| The obstacle memory 4435, the occupancy grid 1516, the distance field 2976, the persistent D\* Lite 8531 | C++ | 17458 (6683); 12 thousand by the audit's count | the memory is a node; the grid, the field and the planner are libraries inside the planner's and the MPPI's processes | as one module over the third echelon's bound; cut by parts, the memory and the grid with the field fall into the first echelon and the planner into the second: to be decided by the owner |
+| The obstacle memory 4435, the occupancy grid 1516, the distance field 2976, the persistent D\* Lite 8531 | C++ | 17458 (6683); 12 thousand by the audit's count | the memory is a node; the grid, the field and the planner are libraries inside the planner's and the MPPI's processes | none for now (the owner, 2026-12-06): over the third echelon's bound as one module, and not cut into parts to fit an echelon; decided after the first two echelons have shown what a rewrite gains |
 
 **The condition, the owner's and the first of all: the new code is no less
 performant than the old.** The order of every rewrite:
@@ -2357,14 +2358,15 @@ A14's flights for a node that flies, the CUDA kernels as they are; the first
 rewrite pays for the toolchain (the spike named above is its first step, and
 for the relays step 1 is item 52's measurement of their jitter).
 
-The agent's reservations, recorded for the owner's decision and not acted
-on: the mission layer in two languages while its libraries live inside a C++
-node (the audit: worse than either language alone); the numerical core (the
-memory, the field, the planner), where another order of floating-point
-operations is another flight and every acceptance is flown again, proposed
-last and only after the first two echelons have shown what a rewrite gains;
-and that each rewrite names its gain before step 1 (for the relays the
-jitter; for a node that works, none is known yet but one language).
+Decided by the owner on 2026-12-06, on the agent's reservations: the
+numerical core (the memory, the grid, the field, the planner) stands in no
+echelon for now, since another order of floating-point operations is another
+flight and every acceptance flown again; whether and how it is rewritten is
+decided after the first two echelons. Of the mission layer the first echelon
+holds the two processes alone; a layer in two languages inside one node was
+the audit's own warning. Still the agent's proposal and not decided: each
+rewrite names its gain before step 1 (for the relays the jitter; for a node
+that works, none is known yet but one language).
 
 ## 57. An Open Benchmark: The Worlds And The Acceptance For Any Stack
 
