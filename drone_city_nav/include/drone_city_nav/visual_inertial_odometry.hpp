@@ -155,6 +155,18 @@ struct VisualInertialOdometryConfig {
   // beyond the slow model's 0.5 m/s^2 is read with it; zero leaves such a
   // reading out. The airframe's, as the other.
   double fast_rotor_drag_1ps{0.109};
+  // Where the accelerometer stands from the centre of mass, in the body's
+  // forward-right-down frame (specification K103). The drag is the centre of
+  // mass's; at the accelerometer the body's turning adds its own
+  // acceleration, the angular acceleration and the rate across this lever,
+  // and through a swing of the pitch of 20 degrees at 1.2 s the reading
+  // across the rotor axis stood 2.2 m/s of velocity from the truth (r4867:
+  // the drag model's residual 0.22 m/s^2 against 0.03 in level flight,
+  // correlation 0.95 with the angular acceleration). The airframe's, from
+  // its masses: the accelerometer at the body's origin, the lidar's 0.37 kg
+  // 0.12 m ahead of it and 0.30 m over it and the rotors 0.06 m over it, in
+  // 2.43 kg. Zero takes nothing out.
+  Eigen::Vector3d accelerometer_from_mass_centre_m{-0.018, 0.0, 0.048};
   // The magnetometer's heading as a prior on the yaw (roadmap item 39 stage
   // 3, item 40): no feature observes the heading, and it drifted 0.2 to 2.3
   // degrees a flight under the imperfections profile (K52).

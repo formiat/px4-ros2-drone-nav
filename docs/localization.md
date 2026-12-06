@@ -458,7 +458,12 @@ coefficient and the deviation measured over 9 m/s, 0.109 1/s and 0.26 m/s^2
 (`fast_rotor_drag_1ps`, specification K101): left out, the velocity over the
 open sky at 13 m/s with no satellite fix was the pair's alone, and the
 estimate stood 15 to 21 m off after 240 m in four flights of five. Any other
-such reading (the ground under a landed body, a collision) is left out. Replayed on the recorded flights r779 and r795 with their
+such reading (the ground under a landed body, a collision) is left out. The drag is the centre of mass's, and the
+accelerometer stands 0.048 m under it and 0.018 m behind it (the lidar's mass): while the attitude swings, the
+angular acceleration across that lever reads at the accelerometer as an acceleration across the rotor axis, 0.22
+m/s^2 through a swing of the pitch of 20 degrees at 1.2 s against 0.03 in level flight, and the weighing of the
+readings beyond 0.5 m/s^2 made a velocity 0.9 to 1.7 m/s slow of it; the lever's share is taken out of the reading
+before it is fused (`accelerometer_from_mass_centre_frd_m`, specification K103, `tools/drag_lever.py`). Replayed on the recorded flights r779 and r795 with their
 frames blanked, the horizontal drift through 10 s of dark fell from 1.0 to
 5.3 m to 0.5 to 1.1 m, and the lit replays end 0.74 and 0.44 m from the truth
 against 0.52 and 2.18 m. With a velocity that is right, a landed vehicle in

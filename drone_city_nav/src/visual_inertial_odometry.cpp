@@ -144,6 +144,20 @@ std::int64_t VisualInertialOdometry::Impl::propagateTo(const std::int64_t target
                     transition, noise);
       drag_reading_sum_mps +=
           0.5 * dt * (from.accelerometer_mps2 + to.accelerometer_mps2).head<2>();
+      // Less what the body's turning adds at the accelerometer, which stands
+      // off the centre of mass: the angular acceleration across the lever
+      // (the gyroscope's change over the step, which carries no bias) and
+      // the rate's own (its bias is nothing beside a swing's rate).
+      const double span_s = static_cast<double>(to.stamp_ns - from.stamp_ns) * 1.0e-9;
+      if (span_s > 0.0) {
+        const Eigen::Vector3d& lever_m = config.accelerometer_from_mass_centre_m;
+        const Eigen::Vector3d rate_radps = 0.5 * (from.gyro_radps + to.gyro_radps);
+        const Eigen::Vector3d turn_radps =
+            (to.gyro_radps - from.gyro_radps) * (dt / span_s);
+        drag_reading_sum_mps -= (turn_radps.cross(lever_m) +
+                                 dt * rate_radps.cross(rate_radps.cross(lever_m)))
+                                    .head<2>();
+      }
       drag_reading_s += dt;
       // Samples were lost when the two that bracket the step are further
       // apart than the stream's period, not when the step itself is long:

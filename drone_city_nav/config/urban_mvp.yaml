@@ -953,6 +953,15 @@ visual_inertial_odometry_node:
     # the estimate's own velocity; 0 leaves every such reading out, as before
     # 2026-12-03. The airframe's: fitted again for another vehicle.
     fast_rotor_drag_1ps: 0.109
+    # Where the accelerometer stands from the centre of mass, forward, right
+    # and down in the body (specification K103): the drag is the centre of
+    # mass's, and at the accelerometer the body's turning adds its own
+    # acceleration across this lever, which a swing of the pitch made a
+    # velocity of (r4867). The airframe's, from the model's masses (the
+    # accelerometer at the body's origin; the lidar's 0.37 kg 0.12 m ahead of
+    # it and 0.3035 m over it, the rotors 0.06 m over it, in 2.434 kg), and
+    # MUST be worked out again for another vehicle; zeros take nothing out.
+    accelerometer_from_mass_centre_frd_m: [-0.018, 0.0, 0.048]
 
 lidar_inertial_odometry_node:
   ros__parameters:

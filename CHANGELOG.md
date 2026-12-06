@@ -6,6 +6,19 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The camera estimator reads the rotors' drag at the centre of mass** (specification K103): the accelerometer
+  stands 0.048 m under the centre of mass and 0.018 m behind it (the lidar's mass), and while the attitude swings the
+  angular acceleration across that lever read as an acceleration across the rotor axis, which the drag's fusion
+  took for a velocity (2.2 to 2.6 m/s from the true one by the root mean square through a swing of the pitch of 20
+  degrees at 1.2 s, 0.6 to 0.9 with the lever's share taken out).
+  The weighing of the readings beyond 0.5 m/s^2 turned that into a bias: 0.9 to 1.7 m/s under the truth through the
+  swing the lidar set makes where its leg turns down with the satellite signal lost, and the estimate fell 4.3 to
+  5.9 m behind in eight seconds (r4846 to r4848; one goal 0.06 m beyond its bound). The lever's share is now taken
+  out of the reading (`accelerometer_from_mass_centre_frd_m`, the airframe's, from its masses). Found on a recorded
+  flight (r4867) and PX4's logs of four; `tools/drag_lever.py` fits the lever and weighs the reading as the
+  estimator does, `tools/unaided_error.py --between` reads the error's step between two moments. The change moves
+  every frame's update, so the camera set's kept bag of the replay gate is flown again on it (r4868 in the place of
+  r2944, specification K62).
 - **Without the satellite signal's trust the open sky's full set flies what the stereo pair's range admits**
   (specification K102): on that set the lidar navigates and admits 13 to 14.6 m/s on the leg, while the position is
   the stereo estimator's with the satellite signal. Without the signal the estimate stood 19.4 m off within ten

@@ -79,6 +79,15 @@ VisualInertialOdometryNode::VisualInertialOdometryNode(
       declare_parameter<double>("rotor_drag_1ps", config.rotor_drag_1ps);
   config.fast_rotor_drag_1ps =
       declare_parameter<double>("fast_rotor_drag_1ps", config.fast_rotor_drag_1ps);
+  const std::vector<double> lever = declare_parameter<std::vector<double>>(
+      "accelerometer_from_mass_centre_frd_m",
+      {config.accelerometer_from_mass_centre_m.x(),
+       config.accelerometer_from_mass_centre_m.y(),
+       config.accelerometer_from_mass_centre_m.z()});
+  if (lever.size() != 3U) {
+    throw std::invalid_argument{"the accelerometer's lever needs 3 values"};
+  }
+  config.accelerometer_from_mass_centre_m = {lever[0], lever[1], lever[2]};
   // One line a frame of what the filter consumed (the stack bag's replay
   // against the flight, roadmap item 27 block 6); off on the vehicle.
   frame_log_ = declare_parameter<bool>("frame_log", false);

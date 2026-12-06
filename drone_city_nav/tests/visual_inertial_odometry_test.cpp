@@ -31,8 +31,10 @@ VisualInertialOdometryConfig testConfig() {
                         .position_body_m = {0.3, -0.1, 0.0}};
   config.right_camera = {.camera_to_body = forwardCamera(),
                          .position_body_m = {0.3, 0.1, 0.0}};
-  // The synthetic motion is a point's, not a multirotor's: it has no drag.
+  // The synthetic motion is a point's, not a multirotor's: it has no drag,
+  // and its accelerometer is at its centre of mass.
   config.rotor_drag_1ps = 0.0;
+  config.accelerometer_from_mass_centre_m.setZero();
   return config;
 }
 
@@ -472,6 +474,79 @@ TEST(VisualInertialOdometry, TheRotorsDragHoldsAFastFlightsVelocityInTheDark) {
   };
   EXPECT_GT(flight(0.0), 0.5);
   EXPECT_LT(flight(0.109), 0.2);
+}
+
+TEST(VisualInertialOdometry, ASwingOfThePitchIsNoDrag) {
+  // Specification K103. A multirotor reaches 3.3 m/s with nothing to see and
+  // then swings its speed between 2.1 and 3.3 m/s every 1.2 s, its pitch with
+  // it by some 18 degrees; its accelerometer stands 0.048 m under its centre
+  // of mass, so the pitch's acceleration reads across the rotor axis beside
+  // the drag (r4867). The mean of the velocity's error over the swing's last
+  // four periods: read as drag, the swing leaves the estimate 0.91 m/s slow
+  // (the half that reads the speed high goes beyond the slow model's
+  // 0.5 m/s^2 and is muted, the half that reads it low is believed); with the
+  // lever taken out it holds within 0.01 m/s.
+  const auto flight = [](const double lever_m) {
+    constexpr double kDrag{0.118};
+    constexpr double kLeverM{0.048};
+    constexpr double kRampS{4.0};
+    constexpr double kSpeed{3.3};
+    constexpr double kSwing{0.6};
+    constexpr double kSwingRate{2.0 * M_PI / 1.2};
+    VisualInertialOdometryConfig config = testConfig();
+    config.rotor_drag_1ps = kDrag;
+    config.accelerometer_from_mass_centre_m = {0.0, 0.0, lever_m};
+    const double gravity = config.gravity_mps2;
+    const auto acceleration = [](const double t) {
+      return t < kRampS ? kSpeed / kRampS * (1.0 - std::cos(2.0 * M_PI * t / kRampS))
+                        : -kSwing * kSwingRate * std::sin(kSwingRate * (t - kRampS));
+    };
+    const auto speed = [](const double t) {
+      return t < kRampS
+                 ? kSpeed / kRampS *
+                       (t - kRampS / (2.0 * M_PI) * std::sin(2.0 * M_PI * t / kRampS))
+                 : kSpeed - kSwing * (1.0 - std::cos(kSwingRate * (t - kRampS)));
+    };
+    // The pitch at which the centre of mass reads the drag alone across the
+    // rotor axis.
+    const auto pitch = [&](const double t) {
+      return std::atan(-(acceleration(t) + kDrag * speed(t)) / gravity);
+    };
+    const auto rate = [&](const double t) {
+      return (pitch(t + 1.0e-3) - pitch(t - 1.0e-3)) / 2.0e-3;
+    };
+    VisualInertialOdometry odometry{config};
+    odometry.initialize(0, Eigen::Vector3d::Zero(), 0.0);
+    std::int64_t imu_stamp = 0;
+    double error_sum_mps = 0.0;
+    int frames = 0;
+    for (std::int64_t frame = 1; frame <= 100; ++frame) {
+      const std::int64_t stamp = frame * kFramePeriodNs;
+      for (; imu_stamp <= stamp; imu_stamp += kImuPeriodNs) {
+        const double t = 1.0e-9 * static_cast<double>(imu_stamp);
+        const double angle = pitch(t);
+        const double turn = (rate(t + 1.0e-3) - rate(t - 1.0e-3)) / 2.0e-3;
+        odometry.addImu(VisualInertialImuSample{
+            .stamp_ns = imu_stamp,
+            .gyro_radps = {0.0, rate(t), 0.0},
+            .accelerometer_mps2 = {acceleration(t) * std::cos(angle) +
+                                       gravity * std::sin(angle) + kLeverM * turn,
+                                   0.0,
+                                   acceleration(t) * std::sin(angle) -
+                                       gravity * std::cos(angle) -
+                                       kLeverM * rate(t) * rate(t)}});
+      }
+      const VisualInertialEstimate estimate = odometry.addFrame(stamp, {});
+      const double t = 1.0e-9 * static_cast<double>(stamp);
+      if (t > kRampS + 1.2) {
+        error_sum_mps += estimate.velocity_ned_mps.x() - speed(t);
+        ++frames;
+      }
+    }
+    return error_sum_mps / frames;
+  };
+  EXPECT_LT(flight(0.0), -0.5);
+  EXPECT_LT(std::abs(flight(0.048)), 0.1);
 }
 
 TEST(VisualInertialOdometry, AnUncertainVelocityIsNotHealthy) {

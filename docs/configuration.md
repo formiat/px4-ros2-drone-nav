@@ -416,7 +416,11 @@ true body velocity on recorded flights
 ([`localization.md`](localization.md), K21); `fast_rotor_drag_1ps` (0.109)
 is the same coefficient over 9 m/s, read when the reading is beyond the slow
 model's 0.5 m/s^2 (K101, `tools/rotor_drag_fit.py`), and zero leaves such
-readings out. A frame under 20 features is
+readings out. `accelerometer_from_mass_centre_frd_m` (-0.018, 0, 0.048) is
+where the accelerometer stands from the centre of mass, forward, right and
+down: what the body's turning adds across that lever is taken out of the
+reading before it is fused (K103, `tools/drag_lever.py`); it is the
+airframe's too, from its masses, and zeros take nothing out. A frame under 20 features is
 no aid (K13, a constant of the estimator's configuration structure).
 While the satellite signal it is given is not trusted the node publishes
 `unaided_range_m` on `unaided_range_topic` with every pose (specification
