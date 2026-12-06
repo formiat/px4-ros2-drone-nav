@@ -430,7 +430,7 @@ and the records carry.
 Since 2026-11-05 the replay is the measure of the stack's determinism (the
 owner's decision, roadmap item 36, specification K53) and a gate: one bag a
 sensor set is kept under `log/tools/replay/regression/<run>/` (the bag with the
-flight's `ros_launch_args.txt` and manifest; r2918 for the lidar set, flown on 11d8c809; r4868 for the camera set, flown on the code of specification K103 at `REAL_TIME_FACTOR=0.8`, in the place of r2944, flown on 1a3f9669 and kept until 2026-12-06), and `./tools/gates.sh --replay` replays
+flight's `ros_launch_args.txt` and manifest; r2918 for the lidar set, flown on 11d8c809; r4868 for the camera set, flown on the code of b230d1d5 (specification K103) at `REAL_TIME_FACTOR=0.8`, in the place of r2944, flown on 1a3f9669 and kept until 2026-12-06), and `./tools/gates.sh --replay` replays
 them both (`tools/replay_stack.sh` on the kept directory, at the set's real-time
 factor of record), `X=0` when every replay's poses stand within 0.05 m at p95 of
 the flight's. It is run after the whole gate on a change to the estimators,
