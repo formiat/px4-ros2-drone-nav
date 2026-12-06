@@ -14,8 +14,8 @@ authors:
 repository-code: "https://github.com/formiat/px4-ros2-drone-nav"
 url: "https://github.com/formiat/px4-ros2-drone-nav"
 license: MIT
-version: 0.8.0
-date-released: "2026-11-20"
+version: 0.9.0
+date-released: "2026-12-06"
 keywords:
   - UAV
   - PX4

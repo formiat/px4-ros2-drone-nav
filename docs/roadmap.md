@@ -99,9 +99,9 @@ To be decided by the owner: whether item 21's doors and cold bodies are in
 (they matter for a product among people); which two missions; whether the
 lidar set's closure is in when its measurement asks for one (it did, in the
 held-out worlds: K93); whether an intermediate release is cut after item 43
-(much stands unreleased since v0.8.0: the safety layers, the loop closure,
-the one profile, the guide, CI; a release is a whole acceptance, 57 flights
-and 13 to 14 hours, and a stable point before the supervisor's rework);
+(decided on 2026-12-06: v0.9.0, with the safety layers, the loop closure,
+the one profile, the guide and CI, a stable point before the supervisor's
+rework);
 whether the external PX4 mode becomes the default.
 
 ## 15. Realistic Cooperative Communication
@@ -678,7 +678,7 @@ acceptance are not done.
 
 **The look at an unread body's place, done on 2026-11-23** (the goal of
 2026-11-20, part 1; specification K66 and K87; the flight code of 35436008).
-Not yet in a release (after v0.8.0). v0.8.0 shipped with a body taken off
+Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. v0.8.0 shipped with a body taken off
 by a clock where no sensor had looked: read from 5.4 m, a body walked aside
 out of the thermal core's 57 degrees beyond the pair's reach, was no body 5 s
 later, and came back unread (r4017, the stopping margin -0.47 m).
@@ -1816,7 +1816,7 @@ radius of 2.0 m by the truth, or a wall seen twice lies in the memory as two lay
   the return itself is lost: r3211 acknowledged it 2.82 m from the goal by the truth, beyond the radius. Stage 1
   (the recognition) is where the stereo set's work starts.
 
-**Stages 1 to 4 for the stereo set, done on 2026-11-26** (the goal of 2026-11-20, part 5; specification K92;
+**Stages 1 to 4 for the stereo set, done on 2026-11-26**, shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) (the goal of 2026-11-20, part 5; specification K92;
 [localization.md](localization.md), "Loop Closure", holds the gates, the replays and the references' table). The
 recognition keeps a keyframe a metre (ORB features with the pair's depth) and reads a new one against the ten
 nearest old ones by the estimate; a closure passes six gates (inliers, the points' own residual, eight inliers off
@@ -1945,8 +1945,7 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
 - **An external PX4 mode** (px4-ros2-interface-lib): the stack as a mode the
   pilot switches on and off, known to PX4's failsafes.
   **Built on 2026-11-24, a flag** (`px4_external_mode`; specification K91; the
-  code of `8eb1f2fe`, the pilot's way of `19531f4b`). Not yet in a release
-  (after v0.8.0). The mode registers ("Drone City Nav", nav state 23), the
+  code of `8eb1f2fe`, the pilot's way of `19531f4b`). Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. The mode registers ("Drone City Nav", nav state 23), the
   pilot flies it through PX4's Takeoff and switches it off with any mode of
   PX4's (r4211: Land, the stack released and silent). The Urban five and five
   through it (r4212 to r4222): no contact, the lidar 2.278 m/s with every goal
@@ -1956,7 +1955,7 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
 - **A staged failsafe**: hover, emergency landing, landing without an
   estimator, motors off; a safety area.
   **Done on 2026-11-24, but for the safety area** (`7e530521`; specification
-  K90). Not yet in a release (after v0.8.0). One ladder of four rungs, each
+  K90). Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. One ladder of four rungs, each
   entered and left by measurement; flown a rung a flight on each set with a
   planner or an estimator hung (r4204 to r4209), no contact; before it a hung
   lidar estimator ended in a rotor on the staging area's base at 3.3 m/s
@@ -1977,7 +1976,7 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   documentation), then a microcontroller hub; an FPGA only for raw video.
 - **A law for a slow computer**: at a planner that ticks at 0.6 Hz instead of
   50 the vehicle flew on (item 36); too slow means slower or a hover.
-  **Done on 2026-11-24** (the flight code of `94598d99`; specification K89,
+  **Done on 2026-11-24**, shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) (the flight code of `94598d99`; specification K89,
   K24). A planned horizon carries a renewal promise measured over the
   planner's own last intervals (1.5 times the longest of 25, 0.2 s at
   least); the speed laws charge what it takes over its floor as reaction
@@ -2019,7 +2018,7 @@ acceptance series stay on the workstation.
 
 **The jobs written and checked locally on 2026-11-25**
 (`.github/workflows/ci.yml`; [`testing.md`](testing.md), "Continuous
-Integration"). Not yet in a release (after v0.8.0). The x86-64 job: the dev
+Integration"). Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. The x86-64 job: the dev
 image, the format of the whole tree, the build, the unit tests but the two
 that need a CUDA device, the script tests, clang-tidy and cppcheck on what a
 push or a pull request changes. The arm64 job: the onboard image and the
@@ -2520,7 +2519,7 @@ on the web nearly nothing describes it in words, and words are what search
 engines and the assistants that search read. The steps are done once and
 then work by themselves.
 
-**Done on 2026-11-28.** `CITATION.cff` (GitHub's "Cite this repository"; its
+**Done on 2026-11-28**, shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0). `CITATION.cff` (GitHub's "Cite this repository"; its
 version is one of the places `tools/release_check.sh` reads).
 `.devin/wiki.json`: the pages and notes DeepWiki builds its wiki from. The
 wiki it had planned by itself was fresh and well ordered but described
@@ -6417,7 +6416,7 @@ workspace, with the panels above, and `tools/README.md` names it.
 
 ### 45. One Flight Profile: The Open Sky Read From What The Sensors Measure (Completed)
 
-Not yet in a release (after v0.8.0). Done on 2026-11-24 (the flight code of
+Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. Done on 2026-11-24 (the flight code of
 `b2337634`).
 
 **Type:** navigation, general. The owner's requirement of 2026-11-17: the
@@ -6474,7 +6473,7 @@ and jerk flew 0.5 m/s faster in two flights.
 
 ### 49. A Guide In English And A Map Of The Architecture (Completed)
 
-Not yet in a release (after v0.8.0). Done on 2026-11-26.
+Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. Done on 2026-11-26.
 
 **Type:** documentation (the idea is hundong2's Korean course,
 [forks.md](forks.md)).
@@ -6500,7 +6499,7 @@ translated nor copied.
 
 ### 43. The Work Of The Forks: A Stop That Is Refused, Edges Left Blocked, The Lidar's Self Filter (Completed)
 
-Not yet in a release (after v0.8.0). Closed on 2026-12-02, all seven points; the full set that checks them
+Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. Closed on 2026-12-02, all seven points; the full set that checks them
 flew without a contact on 2026-12-03 (the flight code of `d867539a`, the records of `e45bb433`) and, after
 three repairs met past it, again on 2026-12-04 and 05 (the flight code of `c3202b4e`, the records of
 `931bb194`) and, after the repair its one negative stopping margin asked for, on 2026-12-05 (the flight code
@@ -6629,7 +6628,7 @@ verified here before anything is taken.
 2. **The autopilot's exit recorded** (`px4_liveness_runtime.sh`): a flight in
    which PX4 SITL stopped is void, not a crash of the stack.
 
-   **Point 2 done on 2026-11-24.** Not yet in a release (after v0.8.0).
+   **Point 2 done on 2026-11-24.** Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06.
    Specification A15: when the launch has returned the flight script reads
    whether the autopilot's own process is still alive (theirs: the `px4`
    binary under the job that carries it, a zombie counting as gone); a
@@ -6713,7 +6712,7 @@ verified here before anything is taken.
    (`b7b2a6d2`, `d7ed1713`, `9bde562b`): `evidence_not_current` tells an
    obstacle on the path from a revalidation that could not be made.
 
-   **Point 5 done on 2026-11-24.** Not yet in a release (after v0.8.0). The
+   **Point 5 done on 2026-11-24.** Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. The
    revalidation answers with its clause and the view it was read on
    (specification K86); the commit's line prints both for every refusal at
    `evidence_not_current`, the refused stop's line carries them, and
@@ -6728,8 +6727,7 @@ verified here before anything is taken.
    workspace mount alone, not by the dev image, which every checkout on the
    host runs.
 
-   **Point 6 done on 2026-11-22** (144622d8). Not yet in a release (after
-   v0.8.0). Read by its diff, the repair had a half the review had not
+   **Point 6 done on 2026-11-22** (144622d8). Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. Read by its diff, the repair had a half the review had not
    seen (`bb3e6d20`): on the host the cleanup's process half selected any
    process by its command line, and the host's `ps` lists every
    container's processes. Both are taken, rewritten: a container is this
@@ -6744,8 +6742,7 @@ verified here before anything is taken.
    `cc30b16a`): a lock in `run_drone_nav_sim.sh`, a second flight refused
    with its owner named.
 
-   **Point 7 done on 2026-11-22** (4302998f, 480c9b57, d7c7a30d). Not yet
-   in a release (after v0.8.0). The rule is theirs (a second flight
+   **Point 7 done on 2026-11-22** (4302998f, 480c9b57, d7c7a30d). Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. The rule is theirs (a second flight
    refused with status 3 and the owner named, a dead owner's lock taken
    over), the lock is not: theirs is a directory with its owner's pid in
    the flight script, read through `/proc`, and here every flight has a

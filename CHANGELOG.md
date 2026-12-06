@@ -6,6 +6,72 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+## v0.9.0 (2026-12-06)
+
+One vehicle for every world, and a stack watched from outside. The caves and the open sky are flown by one launch: no
+world names a kind of space, and the lidar reads from every scan whether the sky is open over the vehicle (roadmap
+item 45; specification V3, K75, K76, K85, K88). The stereo estimate closes loops over a pose graph of its own (item
+41, stages 1 to 4; K92) and says how far it may have drifted (K95). The first layers of safety that need no hardware
+stand round the stack (item 44): a law for a slow computer (K89), a failsafe ladder (K90), and the stack as a mode of
+PX4's own, behind a flag (K91). Roadmap item 43, the work of the forks (the findings are naipi11's), is closed, all
+seven points: a flight whose autopilot exited is void, a passage the planner's detour budget did not reach is no
+longer closed to a vehicle without a route (K96), the self filter's 0.9 m measured and explained (K97), a refused
+commit says why, the cleanup and the flight lock keep one checkout's flights apart. The heading turns to a body the
+vehicle has not read (item 21, K87), and every one of the eighteen meetings with a walking body has a positive
+stopping margin (one of eighteen was -0.47 m in v0.8.0). The repository is built and tested on GitHub at every push,
+on x86-64 and on arm64 (item 46), and has a guide in English with a map of the architecture (item 49) and a citation
+file (item 62).
+
+Beside it, what the full set of flights found and what was repaired for it: the offboard's own brake asks a
+deceleration and nothing behind the vehicle, carries the vehicle's height and backs off to where the brake began
+(K98); a vehicle that waits holds one place (K99); a vehicle that speeds up settles on its reference speed (K100); the
+stereo depth no longer lays a surface behind a near one (K94); without the satellite signal's trust the open sky's
+full set flies what the stereo pair's range admits (K102), and the camera estimator holds its velocity there by the
+rotors' drag read at the centre of mass (K101, K103); a flight whose simulated autopilot lost its IMU stream is void
+(A15).
+
+Validated on Urban Circuit Practice 01 (`environment-assets-urban-v1`) on the flight code of b230d1d5 (the records of
+0d832bd4; only documents and the version differ in the release commit), without GNSS, no static map, the clear
+location, the imperfections profile on, the repository's defaults: the stereo set five of five, complete and
+collision-free (r4877 to r4881), 1.212, 1.405, 1.293, 1.364 and 1.403 m/s (mean 1.335, above the target 1.16), the
+true position 0.18, 0.56, 1.05, 0.96 and 0.30 m from the goal; the 3D lidar five of five (r4882 to r4886), 2.457,
+2.659, 2.035, 2.679 and 2.410 m/s (mean 2.448, above the target 2.28), the true position 0.38, 0.18, 0.97, 0.24 and
+0.75 m from the goal. No attempt was voided and no check failed. The other locations: the set of fifty-seven flights
+was flown whole on the flight code of 76575209 (r4789 to r4845, no contact), and after the two repairs made since
+(K102, K103, both in the camera estimator's node and the hybrid profile's wiring) every group that executes them was
+flown again on the release's flight code (forty flights with the Urban ten, r4869 to r4908, no contact): the nine
+meetings of the stereo set +0.12 to +2.16 m; the open sky's five 9.717 to 10.329 m/s (mean 10.177); three flights with
+the satellite signal lost, nine goals of nine inside two sigma plus 2 m (the first goals 4.03, 1.69 and 4.42 m off
+against 5.07 to 5.09), 6.636 to 7.133 m/s; the open sky on the stereo set alone 1.567 m/s; the cave world on the
+stereo set two goals of five, the finals world one of five. On 76575209 stand the lidar set's nine meetings (+0.34 to
++2.36 m), its cave (four goals of five) and its finals world (four of five). The series is in
+`log/tools/release_v090/series.txt`, the set's table beside it (`full_set_series.md`). The package version is 0.9.0.
+No recording and no post go with this release.
+
+Known limits, each a row of `docs/technical_debt.md`: with the satellite signal lost the open sky's full set flies 2.2
+to 3.5 m/s until the trust returns, and the first goal after the loss stands 1.7 to 4.4 m off inside a bound of 5.1 m,
+the least margin 0.67 m (the unaided estimate leads the truth through the brake at the loss; why is not found); the
+cave world on the stereo set reaches its goal in two flights of five within the 900 s and the finals world in one, the
+finals world on the lidar in four; the lidar set has no loop closure, and one cave flight of five acknowledged its
+goal 2.01 m off (the radius 2.0); the stack does not read the surfaces between its airframe (0.39 m) and its body's
+model (0.9 m); a vehicle that holds a route does not look for a shorter way through a detour; the stereo set's pass
+over a walking body's head is thin (+0.12 and +0.17 m of stopping margin at the least); two cells of a body's trace
+stood past the moving layer's life in one meeting of nine, not read to their cause; over the open sky without the
+satellite signal no place is seen again and no loop is closed; the stack as PX4's own mode stays a flag (the stereo
+set acknowledged two goals of five 2.2 m off through it); the camera set alone flies the open sky at 1.567 m/s, the
+pair's braking contract; the lidar set's meetings, cave and finals world were flown on the code before K102 and K103,
+which they do not execute; CI runs neither the replay of the kept bags nor a flight.
+
+The goals of 2026-11-20 and 2026-11-29, on main from v0.8.0 to this tag:
+
+- **A run's manifest is data and never the container's shell** (`scripts/render_flight_video.py`): the render of a
+  flight took the world's path from the run's `manifest.json` without the reader's schema check and put it, with the
+  run's directory, into the text of `bash -lc` in the simulation container (privileged, the host's network, the
+  repository mounted for writing), so a run directory brought from elsewhere whose manifest named `x.sdf ; command`
+  ran the command. In every release from v0.6.0 to v0.8.0; `tools/render_flight.sh`, which renders the flight it has
+  just flown, was not a way in. Every value now reaches the container as an argument of its own, the manifest is read
+  through `runtime_manifest.read_manifest`, and a world that is no path inside the repository is refused. Reported
+  privately by Ugur Celik (ucsurf), whose report named the place and the way; the repair is this repository's.
 - **The camera estimator reads the rotors' drag at the centre of mass** (specification K103): the accelerometer
   stands 0.048 m under the centre of mass and 0.018 m behind it (the lidar's mass), and while the attitude swings the
   angular acceleration across that lever read as an acceleration across the rotor axis, which the drag's fusion
