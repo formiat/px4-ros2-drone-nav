@@ -127,6 +127,69 @@ Read on 2026-11-22, by their READMEs, neither built here:
   most of a planner's tick. A candidate for the support layer of a ground
   platform (roadmap item 60).
 
+Read on 2026-12-06, from Open Robotics' weekly news of 2026-11-30, by their
+pages, none built or run here:
+
+- **CIO-LIO** (`Cionix90/cio_lio`; Apache-2.0, a fork of RKO-LIO (MIT) with
+  its map on Bonxai (MPL-2.0); C++ and a Python package; Humble, Jazzy,
+  Lyrical, Rolling; begun in 2026-06): a lidar-inertial odometry by
+  scan-to-map ICP over a voxel map in which every cell models its points as
+  a plane or as a gaussian, and answers the registration with a point-to-plane
+  or a Mahalanobis term. Each scan's pose covariance comes from the same
+  linear system, with the IMU's error over the deskew and a drift term per
+  metre, so a corridor's or a tunnel's axis is published as a large
+  variance. Its own benchmark (14 streams of Odyssey and Newer College, an
+  Ouster on a car and in the hand, one run each, a Core i9-14900K): a median
+  drift of 1.92 percent of the path, FAST_LIO's and GLIM's, at 13 ms of a
+  processor a scan on two threads against their 28 to 30 ms; a worse aligned
+  error (1.28 m against 0.55 and 0.86 m); it diverges on one stream cut to
+  16 rings. No loop closure, a start at rest, no vehicle that flies and no
+  tunnel among its tests; bit-identical between two offline runs on one
+  thread. For this project: the estimator of the lidar set is of the same
+  family (scan to map, point to plane, a voxel hash) and goes further on the
+  unobserved axis, which it does not only report but carries on the IMU and
+  the rotors' drag (K70). Two things it has are worth a measurement here,
+  both on a kept bag by replay before any flight: (1) a cell that is a
+  gaussian where the surface is no plane, for the cave's rock, where a plane
+  fitted to every cell may be what leaves the walls laid twice (K93); (2) a
+  published uncertainty that carries the drift per metre, which K95 gave the
+  stereo set's sigma and the lidar set's is to be read for. It does not
+  answer K93's need (no closure). A candidate reference for the lidar set
+  beside FAST-LIO in roadmap item 25's comparisons, and its licence, unlike
+  FAST_LIO's GPL, lets code be taken.
+- **OpenDroneLab** (`palcode/opendronelab`; AGPL-3.0-only; v0.1.0): one
+  container of PX4 v1.17, Jazzy and Gazebo Harmonic, this project's
+  versions, in which each flight of a square is scored against Gazebo's
+  truth (an aligned RMSE by `evo`) with gates in a file, and OpenVINS runs
+  beside EKF2 without being fused. Its figures: 0.257 m with a spread of
+  0.002 m over five flights with GNSS against a gate of 0.39 m. The scored
+  flight as a regression is roadmap item 46's flight in CI and this
+  project's series; nothing new in the method, and AGPL takes no code.
+- **Jacob's Ladder** (`CursedRock17/Jacob_Ladder`; a student project, Humble
+  with PX4, no licence named in its post): missions written as short Python
+  files behind one C++ external mode on px4-ros2-interface-lib, which owns
+  arming, takeoff and landing and checks every setpoint before PX4 gets it.
+  The shape of roadmap item 44's registration as an external mode, shown in
+  SITL; its author's open question (whether one mode is the place to guard
+  the setpoints) is the one item 44 answers with a supervisor in a process
+  of its own.
+- **rmw_unix_socket_cpp** (Apache-2.0; Jazzy, Lyrical, Rolling; 0.6.0) and
+  **ros2_shm_sensor_transport**: a middleware for one host on Unix sockets
+  with no DDS, and image and cloud payloads in shared memory with their
+  headers over DDS. Neither is for this stack: the delivery between its
+  nodes is 0.06 to 1.3 ms at the median and is not where the observation's
+  age comes from ([resource_budget.md](resource_budget.md)); PX4's bridge
+  speaks DDS, which a middleware with no DDS cannot hear; and the second's
+  own figure is 0.39 ms against 0.42 ms.
+- **NavRl** (`ahmedsleem109/NavRl`; no licence named): a learned layer over
+  Nav2 that decides for its own ground robot to go, to yield or to back off
+  in a shared corridor, with no server and with lost messages; by its
+  author 9 of 10 head-on meetings of four robots in a corridor of 1.1 m
+  against 0 of 10 for plain Nav2. The cooperative passage here is decided
+  by a referee with rules that can be read (roadmap item 55 asks first
+  whether the vehicle should yield at all); a learned policy in that place
+  is not proposed.
+
 ## What Sets This Project Apart
 
 1. A full stack on ROS 2 with PX4 over uXRCE-DDS: nearly every stack that flies
@@ -153,7 +216,7 @@ ROS 2 and PX4, proven in simulation.
 
 This project is MIT. Code may be taken, with its copyright notice kept, from
 BSD and MIT projects (MRS, NTNU, Aerostack2, AirStack, CERLAB,
-px4-ros2-interface-lib, voxblox, FASTER, MIGHTY, GSeg3D, visloc-rs). From GPL projects (FAST_LIO,
+px4-ros2-interface-lib, voxblox, FASTER, MIGHTY, GSeg3D, visloc-rs) and, the files taken staying under their own licence, from Apache-2.0 ones (CIO-LIO). From GPL projects (FAST_LIO,
 ROG-Map, EGO-Planner, FUEL), non-commercial ones (KR, Fast-Drone-250,
 Agilicious) and those without a licence (SUPER, RACER) only ideas are taken,
 in an implementation of our own. GBPlanner's "civilian use only" is not a
