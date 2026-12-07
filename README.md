@@ -813,6 +813,8 @@ Key pages:
 - `environments/environment_manifest.yaml`
 - `docs/trajectory_optimization.md`
 - `docs/drone_control.md`
+- `docs/flight_supervisor.md`
+- `docs/supervisor_interface.md`
 - `docs/terminal_capture.md`
 - `docs/replanning.md`
 - `docs/obstacle_mapping.md`

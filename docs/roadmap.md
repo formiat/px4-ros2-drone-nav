@@ -1966,6 +1966,25 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   planner's heartbeat) independent of what it watches, speaking MAVLink to the
   autopilot itself, so that it outlives the planner and the middleware. The
   language (Rust was proposed; item 56) is the owner's choice.
+  **The injections before it, measured on 2026-12-07** (`e169107f`, the
+  flight code of v0.9.0 with the fault relays in Rust; Urban on the lidar, one
+  flight a cell, a process killed or hung by the evaluation pilot at the 30th
+  second of motion, `PILOT_EVENTS` `fault:kill:NODE@65` and
+  `fault:stop:NODE@65`; read by `tools/injection_outcome.py`; the two cells
+  of 2026-11-24 are the ladder's own flights):
+
+  | Process | Killed | Hung |
+  |---|---|---|
+  | The planner | r4924: the launch goes down with it and the ladder with the launch; the autopilot's failsafe 1.2 s later, its landing where the vehicle stood (a ramp of 13 degrees), disarmed at +8.3 s | r4205: the stack's own rungs, the hold after 1.0 s and the landing from the sixth second, disarmed |
+  | The offboard | r4923: the autopilot's failsafe 1.1 s later; 5.2 m flown at up to 2.7 m/s before its landing stopped the vehicle; on the floor at +4.6 s | r4922: the same failsafe; on the floor at +4.0 s, disarmed at +7.3 s |
+  | The mission monitor | r4925: the launch goes down; the autopilot's landing, on the ramp at +6.3 s, disarmed | r4926: noticed by nobody; the vehicle flew to its goal and hung there armed until the run's window ended |
+  | The obstacle memory | **r4928: a crash.** The planner warned and flew on over the field it had; a rotor on the staging area's base at 3.0 m/s 3.3 s later | **r4927: a crash**, the same way, 4.6 s later |
+  | The estimator | r4929: the ladder's third rung, then the autopilot's own blind landing; on the floor at +6.5 s, disarmed | r4206: the same; left armed on the ground |
+  | The uXRCE-DDS agent | r4931: the autopilot's blind landing; on the floor at +7.2 s, disarmed | r4930: the same, on the ramp at +6.9 s |
+
+  The design that follows from it is [flight_supervisor.md](flight_supervisor.md);
+  the interface a station commands it through,
+  [supervisor_interface.md](supervisor_interface.md) (item 59, stage 0).
 - **A manager of estimators** switching by health (VIO, LIO, GNSS), on item
   39's hybrid.
 - **A safety filter** after the MPPI horizon that corrects a command by the
