@@ -13,7 +13,8 @@ release names the asset tags it was validated with.
   (`tools/progress_stall.py`).
 - **Security.** Private vulnerability reporting is on for the repository and is the way `SECURITY.md` names. The
   repaired injection of v0.6.0 to v0.8.0 has its advisory, GHSA-x445-m83f-96x7. `scripts/render_flight_video.py`
-  warns when the world's file is no longer the one the flight's manifest recorded, and renders.
+  warns when the world's file is no longer the one the flight's manifest recorded, and renders. `SECURITY.md` says that a
+  reporter is credited by the name they give, unless they ask not to be named.
 - **Roadmap.** The Rust rewrite planned in echelons with the condition that the new code is no less performant
   (item 56; the numerical core in no echelon for now); planes as a second layer from what was measured (item 64);
   the licences of the candidate detectors and how a model is kept (item 50).

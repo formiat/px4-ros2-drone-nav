@@ -22,6 +22,9 @@ Please report security concerns privately before public disclosure, through
 GitHub's private vulnerability reporting: the repository's Security tab,
 "Report a vulnerability". The report reaches the maintainer alone.
 
+A reporter is credited by the name or handle they give, in the fix's commit,
+in the changelog and in the advisory, unless they ask not to be named.
+
 Do not include secrets, private logs, or sensitive environment details in a
 public issue.
 
