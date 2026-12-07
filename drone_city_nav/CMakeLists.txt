@@ -98,6 +98,7 @@ rosidl_generate_interfaces(
   "msg/RawObstacleDelta3D.msg"
   "msg/RawObstacleSnapshot3D.msg"
   "msg/VehicleDestroyed.msg"
+  "msg/FlightSupervisorState.msg"
   "msg/MppiHorizonPoint.msg"
   "msg/MppiTrajectoryHorizon.msg"
   "msg/MppiControlFeedback.msg"
@@ -686,7 +687,6 @@ set(DRONE_CITY_NAV_EXECUTION_HEADERS
     include/drone_city_nav/execution_supervisor_3d.hpp
     include/drone_city_nav/mission_goal_capture.hpp
     include/drone_city_nav/carried_light_judgment.hpp
-    include/drone_city_nav/main_battery_estimate.hpp
     include/drone_city_nav/operator_command.hpp
     include/drone_city_nav/mission_waypoint_acknowledgement_admission.hpp
     include/drone_city_nav/mission_waypoint_capture_gate.hpp
@@ -722,6 +722,7 @@ set(DRONE_CITY_NAV_ROS_HEADERS
     include/drone_city_nav/cooperative_traffic_ros.hpp
     include/drone_city_nav/step_acknowledger.hpp
     include/drone_city_nav/execution_horizon_contract_ros.hpp
+    include/drone_city_nav/supervised_rung.hpp
     include/drone_city_nav/transport_latency_ros.hpp
     include/drone_city_nav/multi_vehicle_diagnostics_mux_node.hpp
     include/drone_city_nav/multi_vehicle_spectator_node.hpp
@@ -2528,6 +2529,11 @@ if(BUILD_TESTING)
   target_compile_features(operator_command_test_current PRIVATE cxx_std_20)
   target_link_libraries(operator_command_test_current drone_city_nav_core)
   enable_project_warnings(operator_command_test_current)
+
+  ament_add_gtest(supervised_rung_test_current tests/supervised_rung_test.cpp)
+  target_compile_features(supervised_rung_test_current PRIVATE cxx_std_20)
+  target_link_libraries(supervised_rung_test_current drone_city_nav_ros_adapters)
+  enable_project_warnings(supervised_rung_test_current)
 
   ament_add_gtest(dead_reckoning_landing_test_current
                   tests/dead_reckoning_landing_test.cpp)

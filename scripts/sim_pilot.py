@@ -25,6 +25,12 @@ simulation's, in lockstep):
   rc_loss@T   the pilot's radio falls silent (with --rc it is heard from the start)
   cmd:stop@T, cmd:land@T, cmd:home@T, cmd:goal:X,Y,Z@T  the operator's commands
               on the mission's command channel
+  station:on@T, station:off@T  a ground station begins its heartbeat on the
+              autopilot's station link, and falls silent
+  station:stop@T, station:land@T, station:home@T, station:goal:N,E,D@T  the
+              operator's commands through the flight supervisor's interface
+              (docs/supervisor_interface.md): MAVLink from the station, a goal
+              in metres north, east and down of the autopilot's local origin
   fault:stop:NODE@T, fault:resume:NODE@T, fault:kill:NODE@T  an injected failure
               of an onboard process, for the failsafe ladder (specification K90):
               the flight's own process whose executable is NODE is stopped where
@@ -117,6 +123,13 @@ def parse_events(text: str) -> list[Event]:
                 [float(value) for value in values]
             elif command not in OPERATOR_COMMANDS:
                 raise ValueError(f"unknown operator command '{command}'")
+        elif action.startswith("station:"):
+            command = action[8:]
+            if command.startswith("goal:"):
+                if len([float(value) for value in command[5:].split(",")]) != 3:
+                    raise ValueError(f"a station's goal needs NORTH,EAST,DOWN: '{item}'")
+            elif command not in ("on", "off", *OPERATOR_COMMANDS):
+                raise ValueError(f"unknown station action '{command}'")
         elif action.startswith("fault:"):
             parts = action.split(":")
             if len(parts) != 3 or parts[1] not in FAULT_SIGNALS or not parts[2]:
@@ -262,6 +275,10 @@ def main() -> int:
                 for index, namespace in enumerate(args.namespaces.split() or [""])]
     radio_on = args.rc
     pending = list(events)
+    station = None
+    if any(event.action.startswith("station:") for event in events):
+        from mavlink_station import Station
+        station = Station()
 
     def start_tick() -> None:
         # The pilot's start: offboard first (PX4 takes it once the stream of
@@ -304,8 +321,19 @@ def main() -> int:
     def event_tick() -> None:
         nonlocal radio_on
         now_s = clock_s()
+        if station is not None:
+            for what, detail in station.tick(now_s):
+                record("station", what, detail)
         while pending and now_s >= pending[0].at_s:
             event = pending.pop(0)
+            if event.action.startswith("station:"):
+                what = event.action[8:]
+                if what in ("on", "off"):
+                    station.on = what == "on"
+                else:
+                    station.say(what, now_s)
+                record("station", "says", what)
+                continue
             if event.action.startswith("cmd:"):
                 text = operator_text(event.action)
                 operator.publish(String(data=text))

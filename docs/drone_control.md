@@ -58,12 +58,16 @@ vehicle never went, and is held where the vehicle stands (r4181).
 ## The Failsafe Ladder
 
 What the offboard does when something is not right is one ladder
-(specification K90), each rung entered and left by what is measured:
+(specification K90), each rung entered and left by what is measured, by the
+offboard itself or by the flight supervisor, a process of its own that
+watches the planner, the offboard, the obstacle memory, the position source
+and the mission monitor and declares the rung their silence asks for
+(specification K104, [flight_supervisor.md](flight_supervisor.md)):
 
 | Rung | Entered when | What the vehicle does | Left when |
 |---|---|---|---|
-| 1. Hover | a planned horizon is held past its renewal promise, a horizon is revoked or has lapsed, the planner's heartbeat is older than 1.0 s, the position source says nothing or dead reckons in the dark | brakes at the stack's deceleration and holds where it stopped; level, in the velocity mode, where no position can be trusted | the next horizon is accepted, the heartbeat heard, the source seen |
-| 2. Landing where it stands | the planner's heartbeat has been lost for 5.0 s (also the mission's end and the operator's `land`) | holds the position where the landing began and descends at 0.5 m/s; level on the ground until the autopilot disarms | the planner is heard again before the ground (a lost planner's landing only) |
+| 1. Hover | a planned horizon is held past its renewal promise, a horizon is revoked or has lapsed, the planner's heartbeat is older than 1.0 s, the position source says nothing or dead reckons in the dark; the supervisor declares it (the planner, the obstacle memory or the mission monitor silent for 1.0 s), or the supervisor itself has not been heard for 1.0 s | brakes at the stack's deceleration and holds where it stopped; level, in the velocity mode, where no position can be trusted | the next horizon is accepted, the heartbeat heard, the source seen, the declared rung left |
+| 2. Landing where it stands | the supervisor declares it (the planner, the obstacle memory or the mission monitor silent for 5.0 s), or the supervisor itself has not been heard for 5.0 s (also the mission's end and the operator's `land`) | holds the position where the landing began and descends at 0.5 m/s; level on the ground until the autopilot disarms | the rung is left before the ground (the ladder's landing only) |
 | 3. Landing without an estimate | the position source has dead reckoned for 3.0 s: declared, or heard once and silent for 0.5 s | descends level at 0.5 m/s in the velocity mode, no position asked; the ring's reflex where a ring is carried | the source is sound again before the vehicle is down |
 | 4. Motors off | the vehicle is on the ground (the autopilot's disarm on its land detector), or the pilot kills | nothing more is sent | never |
 

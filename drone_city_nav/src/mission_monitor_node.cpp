@@ -62,8 +62,6 @@ MissionMonitorNode::MissionMonitorNode()
               "px4_local_position_topic", "/fmu/out/vehicle_local_position"),
           .status = declare_parameter<std::string>("px4_vehicle_status_topic",
                                                    "/fmu/out/vehicle_status"),
-          .battery = declare_parameter<std::string>("px4_battery_status_topic",
-                                                    "/fmu/out/battery_status_v1"),
       },
       px4_qos,
       AutopilotStateCallbacks{
@@ -84,11 +82,6 @@ MissionMonitorNode::MissionMonitorNode()
                   finishLanding(true);
                 }
                 armed_seen_ = armed_seen_ || status.armed;
-              },
-          .battery =
-              [this](const AutopilotBattery& battery) {
-                main_battery_.observe(now().seconds(), battery.remaining,
-                                      battery.time_remaining_s);
               },
       });
   vehicle_destroyed_sub_ = create_subscription<msg::VehicleDestroyed>(
@@ -227,6 +220,17 @@ MissionMonitorNode::MissionMonitorNode()
       });
   proof_timer_ = create_timer(std::chrono::seconds{10}, [this] { judgeReturnHome(); });
   summary_timer_ = create_timer(std::chrono::seconds{5}, [this] { logSummary(); });
+  // The way home's estimate (specification K11) for the flight supervisor's
+  // battery law (K32), and with it this node's heartbeat (K104).
+  way_home_estimate_pub_ = create_publisher<std_msgs::msg::Float64>(
+      declare_parameter<std::string>("way_home_estimate_topic",
+                                     "/drone_city_nav/way_home_estimate_s"),
+      rclcpp::QoS{1}.reliable());
+  way_home_estimate_timer_ = create_timer(std::chrono::milliseconds{250}, [this] {
+    std_msgs::msg::Float64 estimate;
+    estimate.data = homeEstimateS();
+    way_home_estimate_pub_->publish(estimate);
+  });
   // Roadmap item 36: the step acknowledgement follows the judgments (one executor).
   step_acknowledger_ = std::make_unique<StepAcknowledger>(*this, "mission_monitor",
                                                           nullptr, [] { return true; });

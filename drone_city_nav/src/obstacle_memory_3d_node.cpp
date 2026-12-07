@@ -387,7 +387,6 @@ ObstacleMemory3DNode::ObstacleMemory3DNode()
           .status = vehicle_status_topic,
           .ground_contact = {},
           .links = {},
-          .battery = {},
       },
       sensor_qos,
       AutopilotStateCallbacks{
@@ -405,7 +404,6 @@ ObstacleMemory3DNode::ObstacleMemory3DNode()
               },
           .ground_contact = {},
           .links = {},
-          .battery = {},
       },
       pose_subscription_options, cloud_subscription_options);
 

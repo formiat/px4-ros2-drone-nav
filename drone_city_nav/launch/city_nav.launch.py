@@ -697,35 +697,29 @@ def generate_launch_description():
                     output="screen",
                     parameters=obstacle_memory_parameters,
                 ),
+                # A planner or a monitor that crashes takes nothing else down
+                # (specification K104): the offboard and the flight supervisor
+                # outlive it and land the vehicle. The launch ends with the
+                # mission's result, which is the monitor ending by itself.
                 production_mppi,
-                RegisterEventHandler(
-                    OnProcessExit(
-                        target_action=production_mppi,
-                        on_exit=[
-                            LogInfo(
-                                msg=(
-                                    "Production MPPI exited; shutting down the "
-                                    "launch because planner liveness is required."
-                                )
-                            ),
-                            Shutdown(reason="production MPPI exited"),
-                        ],
-                    )
-                ),
                 mission_monitor,
                 survey_mission,
                 RegisterEventHandler(
                     OnProcessExit(
                         target_action=mission_monitor,
-                        on_exit=[
-                            LogInfo(
-                                msg=(
-                                    "Mission monitor exited; shutting down the "
-                                    "point-to-point launch."
-                                )
-                            ),
-                            Shutdown(reason="point-to-point mission result"),
-                        ],
+                        on_exit=lambda event, _context: (
+                            [
+                                LogInfo(
+                                    msg=(
+                                        "Mission monitor exited; shutting down the "
+                                        "point-to-point launch."
+                                    )
+                                ),
+                                Shutdown(reason="point-to-point mission result"),
+                            ]
+                            if event.returncode == 0
+                            else []
+                        ),
                     ),
                     condition=IfCondition(shutdown_on_mission_result),
                 ),
@@ -772,6 +766,27 @@ def generate_launch_description():
                     parameters=[{"use_sim_time": True}],
                 )
             )
+        # The flight supervisor (specification K104), a process of its own: it
+        # declares the failsafe ladder's rung, which the offboard executes, and
+        # speaks with a station over the autopilot's MAVLink link.
+        nodes.append(
+            Node(
+                package="flight_supervisor",
+                executable="flight_supervisor",
+                name="flight_supervisor",
+                output="screen",
+                parameters=[
+                    {
+                        "use_sim_time": True,
+                        **{
+                            name: value
+                            for name, value in navigation_overrides.items()
+                            if name.startswith("px4_")
+                        },
+                    }
+                ],
+            )
+        )
         nodes.append(
             Node(
                 package="drone_city_nav",

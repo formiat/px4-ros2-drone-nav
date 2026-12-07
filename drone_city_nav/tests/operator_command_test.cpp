@@ -1,22 +1,27 @@
-#include "drone_city_nav/main_battery_estimate.hpp"
 #include "drone_city_nav/operator_command.hpp"
 
 #include <gtest/gtest.h>
 
-#include <cmath>
+#include <string>
 
 namespace drone_city_nav {
 namespace {
 
+// A command that must be read: one that is not fails the test and gives a
+// goal, which no test here expects from a command without coordinates.
+[[nodiscard]] OperatorCommand read(const std::string& text) {
+  const std::optional<OperatorCommand> command = parseOperatorCommand(text);
+  EXPECT_TRUE(command.has_value()) << text;
+  return command.value_or(OperatorCommand{.kind = OperatorCommandKind::kGoal});
+}
+
 TEST(OperatorCommand, TheFourCommandsAreReadAndNothingElse) {
-  EXPECT_EQ(parseOperatorCommand("stop")->kind, OperatorCommandKind::kStop);
-  EXPECT_EQ(parseOperatorCommand("land")->kind, OperatorCommandKind::kLand);
-  EXPECT_EQ(parseOperatorCommand("home")->kind, OperatorCommandKind::kHome);
-  const std::optional<OperatorCommand> goal =
-      parseOperatorCommand("goal 63.0 23.9 12.6");
-  ASSERT_TRUE(goal.has_value());
-  EXPECT_EQ(goal->kind, OperatorCommandKind::kGoal);
-  EXPECT_DOUBLE_EQ(goal->goal.y, 23.9);
+  EXPECT_EQ(read("stop").kind, OperatorCommandKind::kStop);
+  EXPECT_EQ(read("land").kind, OperatorCommandKind::kLand);
+  EXPECT_EQ(read("home").kind, OperatorCommandKind::kHome);
+  const OperatorCommand goal = read("goal 63.0 23.9 12.6");
+  EXPECT_EQ(goal.kind, OperatorCommandKind::kGoal);
+  EXPECT_DOUBLE_EQ(goal.goal.y, 23.9);
   EXPECT_FALSE(parseOperatorCommand("goal 1 2").has_value());
   EXPECT_FALSE(parseOperatorCommand("goal 1 2 nan").has_value());
   EXPECT_FALSE(parseOperatorCommand("land now").has_value());
@@ -24,29 +29,16 @@ TEST(OperatorCommand, TheFourCommandsAreReadAndNothingElse) {
   EXPECT_FALSE(parseOperatorCommand("").has_value());
 }
 
-// Specification K32: the autopilot's own time left is taken when it has one;
-// without it the charge's fall over the window gives it, and a charge that
-// does not fall gives none (the simulation's full battery).
-TEST(MainBatteryEstimate, TimeLeftFromTheAutopilotOrFromTheFall) {
-  MainBatteryEstimate full;
-  for (int second = 0; second <= 60; ++second) {
-    full.observe(second, 1.0, std::nan(""));
-  }
-  EXPECT_TRUE(std::isinf(full.timeLeftS()));
-
-  MainBatteryEstimate draining;
-  for (int second = 0; second <= 30; ++second) {
-    draining.observe(second, 1.0 - 0.002 * second, std::nan(""));
-  }
-  // 0.94 left, falling 0.002 a second: 470 s.
-  EXPECT_NEAR(draining.timeLeftS(), 470.0, 1.0);
-  draining.observe(31.0, 0.938, 120.0);
-  EXPECT_DOUBLE_EQ(draining.timeLeftS(), 120.0);
-
-  MainBatteryEstimate young;
-  young.observe(0.0, 1.0, std::nan(""));
-  young.observe(5.0, 0.9, std::nan(""));
-  EXPECT_TRUE(std::isinf(young.timeLeftS()));
+// The supervisor's returns name who gave the goal up (specification K32,
+// K104); the operator's own names nobody else, and no other word is read.
+TEST(OperatorCommand, HomeNamesWhoTurnedTheVehicle) {
+  EXPECT_STREQ(read("home").home_trigger, "operator");
+  const OperatorCommand battery = read("home main_battery");
+  EXPECT_EQ(battery.kind, OperatorCommandKind::kHome);
+  EXPECT_STREQ(battery.home_trigger, "main_battery");
+  EXPECT_STREQ(read("home station_lost").home_trigger, "station_lost");
+  EXPECT_FALSE(parseOperatorCommand("home now").has_value());
+  EXPECT_FALSE(parseOperatorCommand("home main_battery now").has_value());
 }
 
 } // namespace

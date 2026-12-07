@@ -22,6 +22,10 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # not kept here (CARGO_HOME is the build's own choice, a directory that outlives the container).
 ENV RUSTUP_HOME=/opt/rust/rustup
 ENV PATH=/opt/rust/cargo/bin:${PATH}
+# The onboard stage, which the same layer is put over for the flight supervisor (tools/onboard_image.sh), has no
+# pip; the development stage has, and nothing is installed there.
+RUN command -v pip > /dev/null \
+    || { apt-get update && apt-get install -y --no-install-recommends python3-pip && rm -rf /var/lib/apt/lists/*; }
 
 RUN curl --proto '=https' --tlsv1.2 -fsSL -o /tmp/rustup-init \
         "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/$(uname -m)-unknown-linux-gnu/rustup-init" \

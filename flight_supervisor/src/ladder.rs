@@ -1,0 +1,184 @@
+//! The failsafe ladder's decision (specification K90, K104): the rung the silence of the watched processes asks
+//! for. The numbers are K90's own: none is new.
+
+/// A process heard once and silent for longer than this is rung 1, hover (the age at which the offboard reads the
+/// planner's heartbeat lost, K24).
+pub const HOVER_AFTER_S: f64 = 1.0;
+/// Silent for this long it is rung 2, the landing where the vehicle stands.
+pub const LAND_AFTER_S: f64 = 5.0;
+/// The position source keeps the numbers K90 gave it: half a second without a pose is dead reckoning,
+pub const ESTIMATOR_HOVER_AFTER_S: f64 = 0.5;
+/// and three seconds of dead reckoning rung 3, the landing without an estimate: three and a half of silence.
+pub const ESTIMATOR_LAND_AFTER_S: f64 = 3.5;
+
+/// The processes whose heartbeat the supervisor hears, in the order of `FlightSupervisorState`'s causes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Process {
+    Planner,
+    Offboard,
+    ObstacleMemory,
+    Estimator,
+    MissionMonitor,
+}
+
+impl Process {
+    pub const ALL: [Self; 5] = [
+        Self::Planner,
+        Self::Offboard,
+        Self::ObstacleMemory,
+        Self::Estimator,
+        Self::MissionMonitor,
+    ];
+
+    /// The cause as `FlightSupervisorState` and the station's `cause` carry it; nought is no cause.
+    pub const fn cause(self) -> u8 {
+        self as u8 + 1
+    }
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Planner => "planner",
+            Self::Offboard => "offboard",
+            Self::ObstacleMemory => "obstacle_memory",
+            Self::Estimator => "estimator",
+            Self::MissionMonitor => "mission_monitor",
+        }
+    }
+
+    /// The rung this process asks for when it has been silent for `silence_s`.
+    pub fn rung(self, silence_s: f64) -> u8 {
+        let (hover_after_s, land_after_s, landing) = match self {
+            Self::Estimator => (ESTIMATOR_HOVER_AFTER_S, ESTIMATOR_LAND_AFTER_S, 3),
+            _ => (HOVER_AFTER_S, LAND_AFTER_S, 2),
+        };
+        if silence_s >= land_after_s {
+            landing
+        } else if silence_s > hover_after_s {
+            1
+        } else {
+            0
+        }
+    }
+}
+
+/// What the supervisor declares: the rung and the process that asks for it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Declaration {
+    pub rung: u8,
+    pub cause: Option<Process>,
+}
+
+/// The highest rung any watched process asks for; among equals the one silent the longest. `silence_s` follows
+/// `Process::ALL`; a process never heard (`None`) is not watched. A rung is left the moment its process is heard
+/// again: nothing here remembers.
+pub fn declare(silence_s: &[Option<f64>; 5]) -> Declaration {
+    let mut declaration = Declaration::default();
+    let mut longest_s = 0.0;
+    for (process, silence_s) in Process::ALL.into_iter().zip(silence_s) {
+        let Some(silence_s) = *silence_s else {
+            continue;
+        };
+        let rung = process.rung(silence_s);
+        if rung > declaration.rung
+            || (rung > 0 && rung == declaration.rung && silence_s > longest_s)
+        {
+            declaration = Declaration {
+                rung,
+                cause: Some(process),
+            };
+            longest_s = silence_s;
+        }
+    }
+    declaration
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn heard(silence_s: [f64; 5]) -> [Option<f64>; 5] {
+        silence_s.map(Some)
+    }
+
+    #[test]
+    fn processes_that_speak_ask_for_nothing_and_those_never_heard_are_not_watched() {
+        assert_eq!(
+            declare(&heard([0.25, 0.25, 0.1, 0.03, 0.25])),
+            Declaration::default()
+        );
+        assert_eq!(declare(&[None; 5]), Declaration::default());
+        assert_eq!(
+            declare(&heard([1.0, 1.0, 1.0, 0.5, 1.0])),
+            Declaration::default()
+        );
+    }
+
+    #[test]
+    fn the_table_of_rungs_by_process_and_silence() {
+        for process in [
+            Process::Planner,
+            Process::Offboard,
+            Process::ObstacleMemory,
+            Process::MissionMonitor,
+        ] {
+            assert_eq!(process.rung(0.99), 0);
+            assert_eq!(process.rung(1.01), 1);
+            assert_eq!(process.rung(4.99), 1);
+            assert_eq!(process.rung(5.0), 2);
+            assert_eq!(process.rung(600.0), 2);
+        }
+        assert_eq!(Process::Estimator.rung(0.49), 0);
+        assert_eq!(Process::Estimator.rung(0.51), 1);
+        assert_eq!(Process::Estimator.rung(3.49), 1);
+        assert_eq!(Process::Estimator.rung(3.5), 3);
+    }
+
+    #[test]
+    fn the_declaration_names_the_process_that_asks_for_the_highest_rung() {
+        let mut silence_s = heard([0.1, 0.1, 0.1, 0.01, 0.1]);
+        silence_s[Process::ObstacleMemory as usize] = Some(1.2);
+        assert_eq!(
+            declare(&silence_s),
+            Declaration {
+                rung: 1,
+                cause: Some(Process::ObstacleMemory)
+            }
+        );
+        // The monitor has been silent the longer of the two at rung 1.
+        silence_s[Process::MissionMonitor as usize] = Some(3.0);
+        assert_eq!(declare(&silence_s).cause, Some(Process::MissionMonitor));
+        // The memory reaches the landing first.
+        silence_s[Process::ObstacleMemory as usize] = Some(5.2);
+        silence_s[Process::MissionMonitor as usize] = Some(4.0);
+        assert_eq!(
+            declare(&silence_s),
+            Declaration {
+                rung: 2,
+                cause: Some(Process::ObstacleMemory)
+            }
+        );
+        // The estimator's rung is the higher one.
+        silence_s[Process::Estimator as usize] = Some(3.6);
+        assert_eq!(
+            declare(&silence_s),
+            Declaration {
+                rung: 3,
+                cause: Some(Process::Estimator)
+            }
+        );
+    }
+
+    #[test]
+    fn a_rung_is_left_when_its_process_is_heard_again() {
+        let mut silence_s = heard([0.1, 0.1, 0.1, 0.01, 0.1]);
+        silence_s[Process::Planner as usize] = Some(7.0);
+        assert_eq!(declare(&silence_s).rung, 2);
+        silence_s[Process::Planner as usize] = Some(0.0);
+        assert_eq!(declare(&silence_s), Declaration::default());
+    }
+
+    #[test]
+    fn the_causes_follow_the_message() {
+        assert_eq!(Process::ALL.map(Process::cause), [1, 2, 3, 4, 5]);
+    }
+}

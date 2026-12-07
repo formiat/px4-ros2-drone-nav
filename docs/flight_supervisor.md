@@ -37,9 +37,9 @@ three sides:
   operator's channel.
 - **The autopilot's side** (MAVLink on the onboard link, not through the
   stack's nodes and not through the uXRCE-DDS agent): it reads the
-  autopilot's heartbeat (armed, the mode), its landed state, its battery and
-  its parameter `COM_DL_LOSS_T`. It sends the autopilot nothing but its own
-  heartbeat and that one parameter request.
+  autopilot's heartbeat (armed, the mode), its battery and its parameter
+  `COM_DL_LOSS_T`. It sends the autopilot nothing but its own heartbeat and
+  that one parameter request.
 - **The station's side** (the same MAVLink link, forwarded by the autopilot):
   the commands in, the state out, the station's heartbeat.
 
@@ -47,14 +47,18 @@ three sides:
 
 | Process | Its heartbeat, which exists already unless said | On the node clock every |
 |---|---|---|
-| The planner | `/drone_city_nav/planner_health` | 250 ms |
+| The planner | `/drone_city_nav/mppi/planner_alive` | 250 ms |
 | The offboard (the executor) | new: `/drone_city_nav/offboard_health`, the planner's pattern. The state it publishes already (`/drone_city_nav/vehicle_state`) follows the autopilot's local position and stops with the bridge, not with the node | 250 ms |
 | The obstacle memory | `/drone_city_nav/obstacle_memory_status`, with every scan it takes in: a memory that takes nothing in is silent too, and is the same hazard | its scans (10 Hz and more) |
 | The estimator | the position source's own odometry to the autopilot (`/fmu/in/vehicle_visual_odometry`): an estimator that hangs publishes none, and the lidar's publishes no pose it does not vouch for (K90) | its poses |
 | The mission monitor | new: `/drone_city_nav/way_home_estimate_s`, the monitor's estimate of the way home (K11), which the supervisor's battery law needs | 250 ms |
 
 A process is watched from the first time it is heard. Its silence is measured
-on the node clock, the simulation's in every flight (K24). In fifteen flights
+on the node clock, the simulation's in every flight (K24); a heartbeat that
+comes before that clock's first message is not counted. What the supervisor
+could not hear is not silence: after a stall of its own longer than 250 ms
+(its declaration period) every process is as lately heard as it was before
+the stall, and its silence is measured on from there. In fifteen flights
 without an injection (r4877 to r4886, r4917 to r4921) the planner's field was
 never older than 1.0 s, so the memory's own pauses do not reach the law.
 
@@ -64,13 +68,15 @@ never older than 1.0 s, so the memory's own pauses do not reach the law.
 silent for 1.0 s is rung 1 (hover); silent for 5.0 s it is rung 2 (the landing
 where the vehicle stands): the numbers K90 gave the lost planner, now also the
 memory's, the monitor's and the offboard's. The estimator keeps the numbers
-K90 gave it: silent for 0.5 s rung 1, for 3.0 s rung 3 (the landing without an
-estimate). The declared rung is the highest any process asks, its cause that
+K90 gave it: silent for 0.5 s rung 1, which is the first moment of dead
+reckoning, and three seconds of that, 3.5 s of silence, rung 3 (the landing
+without an estimate). The declared rung is the highest any process asks, its cause that
 process; it is left when the process is heard again, at any moment before the
 ground (no latch, I3). The supervisor evaluates the law every 50 ms and
 declares the result on `/drone_city_nav/flight_supervisor_state` (the rung,
 its cause, the stamp) every 250 ms and at once on a change. That topic is also
-the supervisor's own heartbeat.
+the supervisor's own heartbeat. A change is one line of its log, with how long
+the process had been silent: `FLIGHT_SUPERVISOR rung=N cause=NAME silent_s=S`.
 
 The executor executes a declared rung whose cause is the planner, the memory
 or the monitor. One whose cause is the estimator it does not: rung 3 is its
@@ -136,16 +142,24 @@ launch go, because they made a crash of one process the end of all:
 - the mission monitor's exit shuts the launch down only when the monitor
   ended by itself (the mission's result); a monitor that crashed does not.
 
+The fleet's launch starts a supervisor for each vehicle on that vehicle's
+onboard link (UDP 14540 and up, the autopilot's system id). Its supervisors
+declare on one topic, as its planners share one heartbeat: a vehicle's own
+silence there is the fleet's work (roadmap items 15 and 48).
+
 ## The Battery And The Station
 
 - **The main battery** (K32, unchanged in what it decides): when the time the
   battery has left falls under 1.1 times the way home's estimate, the
-  supervisor passes `home main_battery` to the stack, once, and once again
-  after each new goal of the operator's. The time left is
-  the autopilot's own estimate where it has one, else the charge left over
-  the rate it fell over the last 30 s, none while it does not fall; the
-  reading is the autopilot's `BATTERY_STATUS` over MAVLink. The way home's
-  estimate is the monitor's (its heartbeat).
+  supervisor passes `home main_battery` to the stack, and says it again
+  every second until the mission's own event says the vehicle is on its way
+  home (a mission holds a return it has no position for); a new goal of the
+  operator's begins the weighing again. The time left is the autopilot's own
+  estimate where it has one, else the charge left over the rate it fell over
+  the last 30 s, none while it does not fall; the reading is the autopilot's
+  `BATTERY_STATUS` over MAVLink, which carries the charge in whole percents,
+  so the rate is taken between the moments the reading changed. The way
+  home's estimate is the monitor's (its heartbeat).
 - **The station lost**: [supervisor_interface.md](supervisor_interface.md),
   "The Station Lost". The command is `home station_lost`.
 
@@ -171,4 +185,10 @@ event carries as before.
 | Crate | Version | Licence, read in | For |
 |---|---|---|---|
 | `rclrs` | 0.8 (the derived image's, as the fault relays) | Apache-2.0 | the ROS 2 side |
-| `mavlink` | 0.21.0, features `std`, `transport-udp`, `dialect-common` | MIT or Apache-2.0 (`Cargo.toml`, `LICENSE-MIT`, `LICENSE-APACHE` of mavlink/rust-mavlink) | the autopilot's and the station's side |
+| `ros-env` | 0.3 (as the fault relays) | Apache-2.0 | the message crates of the workspace and of the image |
+| `libc` | 0.2 (0.2.191, already in the tree of `rclrs`) | MIT or Apache-2.0 (`Cargo.toml`) | the handler of SIGINT and SIGTERM: `rclrs` has none, and a launch started from a shell's background job hands its processes SIGINT ignored (the replay of r2918 ended the supervisor by SIGTERM five seconds late) |
+| `mavlink` | 0.21.0, features `std`, `dialect-common`, `mav2-message-extensions` (the battery's time left, the text's chunks and the acknowledgement's target are extension fields); the socket is the standard library's | MIT or Apache-2.0 (`Cargo.toml`, `LICENSE-MIT`, `LICENSE-APACHE` of mavlink/rust-mavlink) | the autopilot's and the station's side |
+
+Every crate `mavlink` brings with it is under MIT, Apache-2.0, ISC or the
+Unlicense, or a choice among them (`cargo tree --format "{p} {l}"`); the
+versions are `flight_supervisor/Cargo.lock`.

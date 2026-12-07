@@ -175,7 +175,6 @@ public:
             .status = {},
             .ground_contact = {},
             .links = {},
-            .battery = {},
         },
         px4_qos,
         AutopilotStateCallbacks{
@@ -191,7 +190,6 @@ public:
             .status = {},
             .ground_contact = {},
             .links = {},
-            .battery = {},
         });
     cloud_sub_ = create_subscription<sensor_msgs::msg::PointCloud2>(
         declare_parameter<std::string>("lidar_3d_topic", "/lidar_3d/points"),

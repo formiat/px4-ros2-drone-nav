@@ -163,10 +163,6 @@ void MissionMonitorNode::onNavigationProgress(const msg::NavigationProgress& pro
       light_charge_s_ < kReturnChargeMargin * homeEstimateS()) {
     static_cast<void>(substituteGoalWithStart("battery", now_ns));
   }
-  // The vehicle's own battery by the same rule (specification K32).
-  if (main_battery_.timeLeftS() < kReturnChargeMargin * homeEstimateS()) {
-    static_cast<void>(substituteGoalWithStart("main_battery", now_ns));
-  }
 }
 
 [[nodiscard]] std::uint64_t MissionMonitorNode::nextObjectiveEpoch() noexcept {

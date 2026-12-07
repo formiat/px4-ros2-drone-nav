@@ -513,7 +513,7 @@ fi
 
 cd "${repo_root}"
 colcon --log-base "${colcon_log_base}" build \
-  --packages-select px4_ros2_cpp drone_city_nav drone_fault_relays --symlink-install \
+  --packages-select px4_ros2_cpp drone_city_nav drone_fault_relays flight_supervisor --symlink-install \
   --build-base "${colcon_build_base}" \
   --install-base "${colcon_install_base}" \
   --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \

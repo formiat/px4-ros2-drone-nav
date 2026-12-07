@@ -10,7 +10,7 @@ import sys
 import numpy as np
 
 DEFAULT_PATTERNS = ("VISUAL_INERTIAL_ODOMETRY", "DEAD_RECKONING_LANDING", "GOAL_UNREACHABLE", "VEHICLE_",
-                    "MISSION_RESULT", "PLANNER_HEALTH", "EXECUTION_REVOCATION")
+                    "MISSION_RESULT", "FAILSAFE_LADDER", "FLIGHT_SUPERVISOR", "EXECUTION_REVOCATION")
 
 
 def events(run: str, patterns=DEFAULT_PATTERNS, t0: float = 0.0, t1: float = float("inf")):

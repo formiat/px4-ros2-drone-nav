@@ -131,8 +131,6 @@ MppiOffboardNode::MppiOffboardNode()
   }
   planner_health_timeout_s_ =
       declare_parameter<double>("planner_health_timeout_s", 1.0);
-  planner_health_land_after_s_ =
-      declare_parameter<double>("planner_health_land_after_s", 5.0);
   planner_health_sub_ = create_subscription<std_msgs::msg::Bool>(
       declare_parameter<std::string>("planner_health_topic",
                                      "/drone_city_nav/mppi/planner_alive"),
@@ -141,6 +139,28 @@ MppiOffboardNode::MppiOffboardNode()
         planner_healthy_ = health->data;
         planner_health_received_at_ = now();
       });
+  flight_supervisor_timeout_s_ =
+      declare_parameter<double>("flight_supervisor_timeout_s", 1.0);
+  flight_supervisor_land_after_s_ =
+      declare_parameter<double>("flight_supervisor_land_after_s", 5.0);
+  flight_supervisor_sub_ = create_subscription<msg::FlightSupervisorState>(
+      declare_parameter<std::string>("flight_supervisor_state_topic",
+                                     "/drone_city_nav/flight_supervisor_state"),
+      rclcpp::QoS{1}.reliable(),
+      [this](const msg::FlightSupervisorState::SharedPtr state) {
+        flight_supervisor_state_ = *state;
+        flight_supervisor_heard_at_ = now();
+      });
+  // This node's own heartbeat, for the supervisor (specification K104).
+  offboard_health_pub_ = create_publisher<std_msgs::msg::Bool>(
+      declare_parameter<std::string>("offboard_health_topic",
+                                     "/drone_city_nav/offboard_health"),
+      rclcpp::QoS{1}.reliable().transient_local());
+  offboard_health_timer_ = create_timer(std::chrono::milliseconds{250}, [this]() {
+    std_msgs::msg::Bool heartbeat;
+    heartbeat.data = true;
+    offboard_health_pub_->publish(heartbeat);
+  });
   applied_control_feedback_frame_id_ =
       declare_parameter<std::string>("applied_control_feedback_frame_id", "map");
   applied_control_feedback_pub_ = create_publisher<msg::MppiControlFeedback>(
@@ -408,27 +428,44 @@ void MppiOffboardNode::controlTick() {
       (now() - *planner_health_received_at_).seconds() <= planner_health_timeout_s_;
   const bool planner_authorized =
       !require_planner_health_ || (planner_healthy_ && planner_heartbeat_fresh);
-  if (takeoff_ready && !planner_authorized) {
-    if (!planner_health_loss_started_at_.has_value()) {
-      planner_health_loss_started_at_ = now();
-      RCLCPP_ERROR(get_logger(), "PLANNER_HEALTH lost=true action=position_hold");
+  // The rung the flight supervisor asks for, by its declaration or by its own
+  // silence (specification K104).
+  const double supervisor_silence_s = (now() - flight_supervisor_heard_at_).seconds();
+  const std::uint8_t supervised_rung =
+      supervisedRung(supervisor_silence_s, flight_supervisor_state_,
+                     flight_supervisor_timeout_s_, flight_supervisor_land_after_s_);
+  if (takeoff_ready && (!planner_authorized || supervised_rung > 0U)) {
+    const char* const reason =
+        supervised_rung > 0U
+            ? supervisedRungReason(supervisor_silence_s, flight_supervisor_state_,
+                                   flight_supervisor_timeout_s_)
+            : "planner_lost";
+    if (!ladder_hold_) {
+      ladder_hold_ = true;
+      RCLCPP_ERROR(get_logger(), "FAILSAFE_LADDER rung=1 reason=%s", reason);
     }
     // The offboard stream goes on through the hold: without its mode the
     // autopilot leaves offboard within its own loss timeout and acts before
     // the landing below (roadmap item 27, block 1).
     publishControlMode(OffboardSetpointMode::kPositionHold);
-    const double loss_s = (now() - *planner_health_loss_started_at_).seconds();
-    if (!emergency_landing_ && loss_s >= planner_health_land_after_s_) {
+    if (!emergency_landing_ && supervised_rung >= 2U) {
       // The ladder's second rung (specification K90): the landing where the
       // vehicle stands, the mission's own (K30), not the autopilot's mode:
       // the stack commands no mode (K29), the autopilot's landing left the
       // vehicle on the ground armed (r4194), and this one is given up if the
-      // planner is heard again before the ground.
+      // rung is left before the ground.
       emergency_landing_ = true;
       mission_landing_local_ = Point2{local_x_, local_y_};
       mission_landing_yaw_rad_ = px4_map_transform_.mapYawToPx4Heading(heading_rad_);
-      RCLCPP_ERROR(get_logger(), "PLANNER_HEALTH lost=true action=land");
-      publishMissionEvent("EMERGENCY_LANDING started=true reason=planner_lost");
+      RCLCPP_ERROR(get_logger(), "FAILSAFE_LADDER rung=2 reason=%s", reason);
+      publishMissionEvent(std::string{"EMERGENCY_LANDING started=true reason="} +
+                          reason);
+    } else if (emergency_landing_ && supervised_rung < 2U &&
+               !mission_landing_grounded_) {
+      emergency_landing_ = false;
+      mission_landing_descent_flowing_ = false;
+      RCLCPP_WARN(get_logger(), "FAILSAFE_LADDER rung=1 reason=%s", reason);
+      publishMissionEvent("EMERGENCY_LANDING started=false reason=rung_left");
     }
     if (emergency_landing_) {
       publishMissionLandingSetpoint();
@@ -438,7 +475,10 @@ void MppiOffboardNode::controlTick() {
     publishUnavailableControlFeedback();
     return;
   }
-  planner_health_loss_started_at_.reset();
+  if (ladder_hold_) {
+    ladder_hold_ = false;
+    RCLCPP_WARN(get_logger(), "FAILSAFE_LADDER rung=0");
+  }
   if (emergency_landing_) {
     if (mission_landing_grounded_) {
       // On the ground the landing is finished to the autopilot's disarm.
@@ -449,8 +489,7 @@ void MppiOffboardNode::controlTick() {
     }
     emergency_landing_ = false;
     mission_landing_descent_flowing_ = false;
-    RCLCPP_WARN(get_logger(), "PLANNER_HEALTH lost=false action=resume");
-    publishMissionEvent("EMERGENCY_LANDING started=false reason=planner_heard");
+    publishMissionEvent("EMERGENCY_LANDING started=false reason=heard_again");
   }
   const bool navigating =
       takeoff_ready && (!require_mission_start_signal_ || mission_started_);

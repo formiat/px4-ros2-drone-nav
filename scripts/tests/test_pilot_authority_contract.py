@@ -45,16 +45,22 @@ class PilotAuthorityContractTest(unittest.TestCase):
         events = PILOT.parse_events("land@90;hold@70;cmd:goal:1,2,3@50;cmd:stop@40;rc_loss@60")
         self.assertEqual([event.at_s for event in events], [40.0, 50.0, 60.0, 70.0, 90.0])
         self.assertEqual(PILOT.operator_text("cmd:goal:1,2,3"), "goal 1 2 3")
-        for wrong in ("arm@10", "cmd:fly@10", "cmd:goal:1,2@10", "hold"):
+        # The station's side of the supervisor's interface: its heartbeat and the operator's commands.
+        station = PILOT.parse_events("station:on@5;station:goal:1,2,-3@50;station:home@60;station:off@70")
+        self.assertEqual([event.action for event in station],
+                         ["station:on", "station:goal:1,2,-3", "station:home", "station:off"])
+        for wrong in ("arm@10", "cmd:fly@10", "cmd:goal:1,2@10", "hold", "station:arm@10",
+                      "station:goal:1,2@10"):
             with self.assertRaises(ValueError):
                 PILOT.parse_events(wrong)
 
     def test_the_failsafe_ladder_commands_no_mode_and_lands_by_itself(self) -> None:
-        # Specification K90 and K29: a planner lost for five seconds is answered
-        # by the mission's own landing, given up if the planner is heard again
-        # before the ground; a position source that says nothing is dead
-        # reckoning. The only command the offboard sends the autopilot is the
-        # disarm of a vehicle already destroyed.
+        # Specification K90, K104 and K29: the second rung, declared by the flight
+        # supervisor or read from its silence, is answered by the mission's own
+        # landing, given up if the rung is left before the ground; a position
+        # source that says nothing is dead reckoning. The only command the
+        # offboard sends the autopilot is the disarm of a vehicle already
+        # destroyed.
         source = REPOSITORY / "drone_city_nav" / "src"
         offboard = "".join(
             path.read_text(encoding="utf-8")
@@ -64,7 +70,7 @@ class PilotAuthorityContractTest(unittest.TestCase):
         self.assertNotIn("VEHICLE_CMD_DO_SET_MODE", offboard)
         self.assertEqual(offboard.count("publishCommand("), 2)
         self.assertIn(
-            "    if (!emergency_landing_ && loss_s >= planner_health_land_after_s_) {\n",
+            "    if (!emergency_landing_ && supervised_rung >= 2U) {\n",
             offboard,
         )
         self.assertIn(

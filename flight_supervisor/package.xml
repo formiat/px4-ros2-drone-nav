@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>flight_supervisor</name>
+  <version>0.0.0</version>
+  <description>The flight supervisor: the failsafe ladder's declaration, the station's interface over MAVLink and the returns on the main battery and on a lost station, in a process of its own beside the stack it watches.</description>
+  <maintainer email="formiat95@gmail.com">Alexander Aglerimov</maintainer>
+  <license>MIT</license>
+
+  <depend>builtin_interfaces</depend>
+  <depend>drone_city_nav</depend>
+  <depend>px4_msgs</depend>
+  <depend>std_msgs</depend>
+
+  <export>
+    <build_type>ament_cargo</build_type>
+  </export>
+</package>

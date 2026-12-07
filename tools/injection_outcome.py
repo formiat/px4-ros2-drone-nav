@@ -19,7 +19,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NAV_STATES = {0: "MANUAL", 1: "ALTCTL", 2: "POSCTL", 3: "AUTO_MISSION", 4: "AUTO_LOITER", 5: "AUTO_RTL",
               12: "DESCEND", 13: "TERMINATION", 14: "OFFBOARD", 17: "AUTO_TAKEOFF", 18: "AUTO_LAND"}
-STACK_EVENTS = re.compile(r"(PLANNER_HEALTH lost=\S+ action=\S+|EMERGENCY_LANDING started=\S+ reason=\S+|"
+# The ladder's lines before the supervisor (r4922 to r4931) were PLANNER_HEALTH's.
+STACK_EVENTS = re.compile(r"(PLANNER_HEALTH lost=\S+ action=\S+|FAILSAFE_LADDER rung=\d(?: reason=\S+)?|"
+                          r"FLIGHT_SUPERVISOR (?:rung=\d cause=\S+|command=\S+ cause=\S+)|"
+                          r"EMERGENCY_LANDING started=\S+ reason=\S+|"
                           r"DEAD_RECKONING_\w+ \S+|AUTOPILOT_CONTROL state=\S+(?: reason=\S+)?|POSITION_LOST \S+|"
                           r"VEHICLE_DESTROYED role=\S+ .*?obstacle_collision='[^']*'|MISSION_LANDED disarmed=\S+|"
                           r"OPERATOR_COMMAND accepted=\S+ command='[^']*'|process has died[^\n]*|"

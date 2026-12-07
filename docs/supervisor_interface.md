@@ -90,7 +90,9 @@ signing is the autopilot's setting and is not used in the simulator).
 
 **What is never accepted.** Anything else, answered
 `MAV_RESULT_UNSUPPORTED`: among it every arming and every mode
-(`MAV_CMD_COMPONENT_ARM_DISARM`, `MAV_CMD_DO_SET_MODE`, a takeoff). The
+(`MAV_CMD_COMPONENT_ARM_DISARM`, `MAV_CMD_DO_SET_MODE`, a takeoff). A command
+number the common set does not have is not a message the supervisor can read
+and gets no answer. The
 supervisor sends the autopilot no command at all; a station that wants the
 autopilot's own Land or Return addresses the autopilot, as a pilot does.
 
@@ -103,11 +105,12 @@ ended takes none.
 
 **A command lost.** The station hears no `COMMAND_ACK` and sends the command
 again with `confirmation` one higher, as MAVLink's command protocol has it.
-**A command repeated.** A copy with `confirmation` above nought of the command
-last accepted from the same sender is acknowledged again and not passed on a
-second time; a new command with `confirmation` nought is always passed on.
-`stop`, `land` and `home` mean the same said twice; a `goal` said again begins
-its one-waypoint mission again. **The answer lost.** The station repeats the
+**A command repeated.** A `COMMAND_LONG` with `confirmation` above nought that
+is a copy of the command last passed on from the same sender is acknowledged
+again and not passed on a second time; a new command with `confirmation`
+nought is always passed on. `stop`, `land` and `home` mean the same said
+twice. A `COMMAND_INT` has no `confirmation`: a `goal` sent again is passed
+on again and begins its one-waypoint mission again. **The answer lost.** The station repeats the
 command; see above.
 
 ## The State
@@ -126,7 +129,7 @@ knows.
 | The supervisor is alive, and how grave its state is | `HEARTBEAT`, the supervisor (1/191) | `type` `MAV_TYPE_ONBOARD_CONTROLLER`, `autopilot` `MAV_AUTOPILOT_INVALID`; `system_status`: `MAV_STATE_ACTIVE` no rung, `MAV_STATE_CRITICAL` rung 1, `MAV_STATE_EMERGENCY` rungs 2 and 3, `MAV_STATE_STANDBY` no rung and the vehicle disarmed | 1 Hz |
 | The ladder's rung | `NAMED_VALUE_INT` `rung`, the supervisor | 0 none, 1 hover, 2 the landing where it stands, 3 the landing without an estimate (specification K90; its fourth rung, motors off, is the autopilot's disarm and is read in its heartbeat) | 1 Hz and at once on a change |
 | The rung's cause | `NAMED_VALUE_INT` `cause`, the supervisor | 0 none; the process that is silent: 1 the planner, 2 the offboard, 3 the obstacle memory, 4 the estimator, 5 the mission monitor | with `rung` |
-| The rung in words, and the supervisor's own commands | `STATUSTEXT`, the supervisor | `FLIGHT_SUPERVISOR rung=N cause=NAME`; `FLIGHT_SUPERVISOR command=home cause=station_lost` (or `main_battery`) | on a change |
+| The rung in words, and the supervisor's own commands | `STATUSTEXT`, the supervisor | `FLIGHT_SUPERVISOR rung=N cause=NAME silent_s=S` (how long that process had been silent; `rung=0 cause=none` when the rung is left); `FLIGHT_SUPERVISOR command=home cause=station_lost` (or `main_battery`) | on a change |
 | The mission's events (specification K26) | `STATUSTEXT`, the supervisor | the event's line as the stack publishes it on `/drone_city_nav/mission_events`; over 50 characters it is sent in chunks (`id`, `chunk_seq`), as MAVLink 2 has it. `severity`: `MAV_SEVERITY_INFO`; `MAV_SEVERITY_CRITICAL` for a destruction and for a rung | as they happen |
 
 **A message lost.** The periodic ones are replaced by the next; nothing is
@@ -141,7 +144,8 @@ reads the station's presence by.
 A station whose heartbeat was heard once and has been silent for longer than
 the autopilot's `COM_DL_LOSS_T` (read from the autopilot over the onboard
 link; 10 s by PX4's default) is lost: the supervisor passes `home` to the
-stack, once, and says so (`STATUSTEXT`). A station never heard is nothing: a
+stack, says so (`STATUSTEXT`), and passes it again every second until the
+mission's own event says the vehicle is on its way home. A station never heard is nothing: a
 flight without one flies as before. A station heard again after a loss
 changes nothing by itself; its next command does. The autopilot's own
 reaction to the same loss is the autopilot's, by `NAV_DLL_ACT`

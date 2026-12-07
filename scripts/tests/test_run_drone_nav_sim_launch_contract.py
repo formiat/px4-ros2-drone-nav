@@ -332,9 +332,13 @@ class RunDroneNavSimLaunchContractTest(unittest.TestCase):
         self.assertIn("nodes.append(", self.launch_text)
         self.assertIn('executable="production_mppi_node"', self.launch_text)
 
-    def test_planner_exit_is_a_terminal_launch_failure(self) -> None:
-        self.assertIn("target_action=production_mppi", self.launch_text)
-        self.assertIn('Shutdown(reason="production MPPI exited")', self.launch_text)
+    def test_a_crashed_planner_or_monitor_does_not_take_the_launch_down(self) -> None:
+        # Specification K104: the offboard and the flight supervisor outlive a planner or a monitor that
+        # crashes and land the vehicle; the launch ends with the mission's result, the monitor's clean exit.
+        self.assertNotIn("target_action=production_mppi", self.launch_text)
+        self.assertNotIn('Shutdown(reason="production MPPI exited")', self.launch_text)
+        self.assertIn("if event.returncode == 0", self.launch_text)
+        self.assertIn('package="flight_supervisor"', self.launch_text)
 
     def test_simulation_performs_cuda_allocation_preflight_before_gazebo(self) -> None:
         preflight = RUNNER.with_name("cuda_preflight.py")

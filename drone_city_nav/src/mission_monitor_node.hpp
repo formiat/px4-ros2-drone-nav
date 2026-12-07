@@ -6,7 +6,6 @@
 #include "drone_city_nav/flight_envelope.hpp"
 #include "drone_city_nav/footprint_geometry_3d.hpp"
 #include "drone_city_nav/goal_reachability_proof_3d.hpp"
-#include "drone_city_nav/main_battery_estimate.hpp"
 #include "drone_city_nav/mission_waypoint_acknowledgement_admission.hpp"
 #include "drone_city_nav/mission_waypoint_sequence.hpp"
 #include "drone_city_nav/msg/mission_waypoint_acknowledgement.hpp"
@@ -214,10 +213,11 @@ private:
       waypoint_acknowledgement_sub_;
   rclcpp::Subscription<msg::NavigationHealth>::SharedPtr navigation_health_sub_;
   rclcpp::TimerBase::SharedPtr summary_timer_;
+  rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr way_home_estimate_pub_;
+  rclcpp::TimerBase::SharedPtr way_home_estimate_timer_;
   std::unique_ptr<StepAcknowledger> step_acknowledger_;
   rclcpp::TimerBase::SharedPtr shutdown_timer_;
   static constexpr double kLandingTimeoutS{90.0};
-  MainBatteryEstimate main_battery_;
   bool operator_hold_{false};
   bool operator_landing_{false};
   bool landing_after_result_{false};

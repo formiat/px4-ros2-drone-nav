@@ -555,6 +555,33 @@ def generate_multi_vehicle_launch_description():
                         prefix=control_prefix,
                         parameters=[offboard_params, {"use_sim_time": True}],
                     ),
+                    # The vehicle's flight supervisor (specification K104) on
+                    # its own autopilot's onboard link. The fleet's planners
+                    # share one heartbeat topic and its supervisors one state
+                    # topic: a vehicle's own silence is the fleet's item.
+                    Node(
+                        package="flight_supervisor",
+                        executable="flight_supervisor",
+                        namespace=f"vehicles/{role}",
+                        name="flight_supervisor",
+                        output="screen",
+                        prefix=control_prefix,
+                        parameters=[
+                            {
+                                "use_sim_time": True,
+                                "mavlink_system_id": config["target_system"],
+                                "mavlink_bind_address": (
+                                    f"0.0.0.0:{14539 + config['target_system']}"
+                                ),
+                                **{
+                                    name: value
+                                    for name, value in offboard_params.items()
+                                    if name.startswith("px4_local_origin_")
+                                    or name.startswith("px4_to_map_")
+                                },
+                            }
+                        ],
+                    ),
                     Node(
                         package="drone_city_nav",
                         executable="collision_crash_node",

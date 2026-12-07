@@ -172,14 +172,6 @@ TEST(Px4AutopilotAdapter, TheStatusTellsWhoFliesAndTheLinksAndBatteryCarryOver) 
   const AutopilotLinks links = px4FailsafeFlagsToAutopilotLinks(flags);
   EXPECT_TRUE(links.manual_control_lost);
   EXPECT_FALSE(links.ground_station_lost);
-
-  px4_msgs::msg::BatteryStatus battery;
-  battery.remaining = 0.5F;
-  battery.time_remaining_s = std::numeric_limits<float>::quiet_NaN();
-  const AutopilotBattery converted_battery =
-      px4BatteryStatusToAutopilotBattery(battery);
-  EXPECT_DOUBLE_EQ(converted_battery.remaining, 0.5);
-  EXPECT_TRUE(std::isnan(converted_battery.time_remaining_s));
 }
 
 TEST(Px4AutopilotAdapter, StatusClockAndGroundContactCarryOver) {

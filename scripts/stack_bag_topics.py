@@ -27,7 +27,6 @@ INPUTS_COMMON = (
     "/fmu/out/vehicle_local_position_v1",
     "/fmu/out/vehicle_status_v1",
     "/fmu/out/timesync_status",
-    "/fmu/out/battery_status_v1",
     "/fmu/out/vehicle_land_detected",
     "/fmu/out/failsafe_flags",
     "/barometer/air_pressure",

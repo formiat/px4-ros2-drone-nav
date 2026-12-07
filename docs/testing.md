@@ -86,7 +86,7 @@ pinned by its commit.
 | Job | Runner | What it checks |
 |---|---|---|
 | `x86-64` | `ubuntu-24.04` | the dev image (`docker/Dockerfile`, stage `dev`, with the layer cache of Actions); the format of every tracked C++ file (`scripts/check_cpp_quality.sh --all --format`); `make build` with the CUDA MPPI compiled; `make test` without `mppi_control_sequence_test_current` and `mppi_engine_parity_test`, which need a CUDA device (`CTEST_EXCLUDE`); `make test-scripts`; clang-tidy and cppcheck on the C++ files the push or the pull request changes (`QUALITY_BASE`) |
-| `arm64` | `ubuntu-24.04-arm` | the onboard image and the package in it without the simulator, its unit tests (`tools/onboard_image.sh --arm64`) |
+| `arm64` | `ubuntu-24.04-arm` | the onboard image, the Rust layer over it, the package without the simulator and the flight supervisor built in it, their unit tests (`tools/onboard_image.sh --arm64`) |
 
 Every check runs in the image as the runner's user, with a home it may
 write, git told the checkout is safe, CUDA's compiler on the path and ROS and

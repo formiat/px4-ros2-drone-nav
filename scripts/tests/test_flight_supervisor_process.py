@@ -1,0 +1,81 @@
+"""The flight supervisor is a process of its own (roadmap item 44, specification K104): the
+executable the build installs starts alone, with no node of the stack beside it, says its
+state on its MAVLink link, answers a station's commands and ends on a signal. The test
+stands where the autopilot's onboard link does and speaks the station's frames
+(scripts/mavlink_station.py), so the station's framing is read by the supervisor's own."""
+import os
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import time
+import unittest
+from pathlib import Path
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOSITORY / "scripts"))
+import mavlink_station as station  # noqa: E402
+
+BINARY = REPOSITORY / "install/flight_supervisor/lib/flight_supervisor/flight_supervisor"
+ARM_DISARM = 400
+ACCEPTED, UNSUPPORTED = 0, 3
+
+
+class FlightSupervisorProcessTest(unittest.TestCase):
+    def test_it_starts_alone_says_its_state_answers_and_ends_on_a_signal(self) -> None:
+        link = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        link.bind(("127.0.0.1", 0))
+        link.settimeout(0.2)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as free:
+            free.bind(("127.0.0.1", 0))
+            port = free.getsockname()[1]
+        # A ROS domain of its own: the test's supervisor declares nothing to a stack that may run beside it.
+        process = subprocess.Popen(
+            ["bash", "-c", f"source '{REPOSITORY}/install/setup.bash' && exec '{BINARY}' --ros-args "
+                           f"-p mavlink_bind_address:=127.0.0.1:{port}"],
+            env={**os.environ, "ROS_DOMAIN_ID": "97"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            # As a launch started from a shell's background job hands it over: SIGINT ignored.
+            preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_IGN))
+        try:
+            arming = station.frame(2, station.STATION, station.COMMAND_LONG,
+                                   struct.pack("<7fHBBB", 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, ARM_DISARM, 1,
+                                               station.SUPERVISOR_COMPONENT, 0))
+            said: dict[str, list[str]] = {}
+            deadline = time.monotonic() + 30.0
+            while time.monotonic() < deadline and not (
+                    {"supervisor", "rung", "cause"} <= said.keys() and len(said.get("ack", [])) >= 2):
+                # Said again until answered: the supervisor's socket may not be bound yet.
+                for message in (station.heartbeat(0), station.command(1, 1, "stop"), arming):
+                    link.sendto(message, ("127.0.0.1", port))
+                try:
+                    while True:
+                        for heard in station.frames(link.recv(4096)):
+                            what = station.heard(*heard)
+                            if what is not None and what[1] not in said.setdefault(what[0], []):
+                                said[what[0]].append(what[1])
+                except socket.timeout:
+                    pass
+            self.assertIsNone(process.poll(), "the supervisor ended by itself")
+            self.assertIn("supervisor", said, f"no heartbeat of the supervisor: {said}")
+            # Nothing of the stack runs: no process was ever heard, so no rung is declared.
+            self.assertEqual(said.get("rung"), ["0"])
+            self.assertEqual(said.get("cause"), ["0"])
+            self.assertIn(f"command={station.LONG_COMMANDS['stop']} result={ACCEPTED}", said["ack"])
+            # An arming is never accepted (specification K29).
+            self.assertIn(f"command={ARM_DISARM} result={UNSUPPORTED}", said["ack"])
+            process.send_signal(signal.SIGINT)
+            self.assertEqual(process.wait(timeout=10.0), 0, "the supervisor did not end cleanly on SIGINT")
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+            link.close()
+            output = process.stdout.read().decode(errors="replace")
+            process.stdout.close()
+        self.assertIn("FLIGHT_SUPERVISOR started", output)
+        self.assertIn("FLIGHT_SUPERVISOR station=heard", output)
+
+
+if __name__ == "__main__":
+    unittest.main()

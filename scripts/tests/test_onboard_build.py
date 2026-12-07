@@ -45,6 +45,16 @@ class OnboardBuildContractTest(unittest.TestCase):
         self.assertIn("build --packages-select px4_ros2_cpp \\\n", script)
         self.assertIn("build --packages-select drone_city_nav \\\n", script)
         self.assertIn("--arm64) arch=arm64; platform=linux/arm64; cuda=off", script)
+        # The flight supervisor (roadmap item 44) is carried on board whatever the simulation's option says: a
+        # package of its own, built and tested in the Rust layer over the onboard stage.
+        self.assertIn('--build-arg "BASE=${image}"', script)
+        self.assertIn("--file docker/Dockerfile.rust", script)
+        self.assertIn("build --packages-select flight_supervisor \\\n", script)
+        self.assertIn("cargo test --manifest-path /workspace/flight_supervisor/Cargo.toml", script)
+        self.assertNotIn("SIMULATION", (REPOSITORY / "flight_supervisor/Cargo.toml").read_text())
+        manifest = (REPOSITORY / "flight_supervisor/package.xml").read_text()
+        self.assertEqual(re.findall(r"<depend>([^<]+)</depend>", manifest),
+                         ["builtin_interfaces", "drone_city_nav", "px4_msgs", "std_msgs"])
 
 
 if __name__ == "__main__":

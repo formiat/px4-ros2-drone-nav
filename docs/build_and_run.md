@@ -49,7 +49,11 @@ and no Gazebo. `tools/onboard_image.sh` builds the stage as
 workspace with the option off (into `build-onboard-amd64/`) and runs the
 unit tests, the CUDA ones on the host's GPU; `--arm64` builds the arm64
 stage under emulation (`qemu-user-static`, `binfmt-support`) without CUDA
-and tests it there, slowly. The development image is the Dockerfile's `dev`
+and tests it there, slowly. The flight supervisor (`flight_supervisor`, a
+Rust package of its own) is part of what a flight computer carries: the
+script puts the Rust layer (`docker/Dockerfile.rust`) over the onboard image
+as `drone-gazebo-onboard-rust:<arch>` and builds and tests the package and
+the supervisor in it. The development image is the Dockerfile's `dev`
 stage (`scripts/build_dev_image.sh`). Measured on 2026-10-25: amd64: the image 2.35 GB with 0 Gazebo packages and CUDA 13.0; the package with the option off built in 6 min and its 154 unit tests passed (the seven CUDA ones on the host's GPU). arm64 under emulation: the stage 1.75 GB (77 min to build, px4_msgs's generation the long part), the package in 1 h 2 min on 16 threads, its warnings a subset of the amd64 build's, 140 of 142 unit tests passed (139 at first; the estimator test's ctest timeout raised from 60 to 600 s, its 4.7 s running past a minute at the emulation's speed); the two left, the D* Lite repair's share of a 20 ms budget and the initial search's certification within its budget, assume the development host's speed and are not x86 dependencies, of which none was found.
 
 ## Commands Inside The Dev Shell

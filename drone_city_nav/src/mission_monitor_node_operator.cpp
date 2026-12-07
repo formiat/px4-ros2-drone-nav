@@ -39,7 +39,8 @@ void MissionMonitorNode::onOperatorCommand(const std::string& text) {
       break;
     case OperatorCommandKind::kHome:
       operator_hold_ = false;
-      static_cast<void>(substituteGoalWithStart("operator", now().nanoseconds()));
+      static_cast<void>(
+          substituteGoalWithStart(command->home_trigger, now().nanoseconds()));
       break;
     case OperatorCommandKind::kLand:
       operator_landing_ = true;

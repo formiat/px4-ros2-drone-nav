@@ -1,0 +1,12 @@
+[package]
+name = "flight_supervisor"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+libc = "0.2"
+mavlink = { version = "0.21", default-features = false, features = ["std", "dialect-common", "mav2-message-extensions"] }
+rclrs = "0.8"
+ros-env = "0.3"

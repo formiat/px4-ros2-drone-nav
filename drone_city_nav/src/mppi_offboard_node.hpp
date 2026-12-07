@@ -10,6 +10,7 @@
 #include "drone_city_nav/flight_envelope.hpp"
 #include "drone_city_nav/horizon_renewal_promise.hpp"
 #include "drone_city_nav/local_hold_pin.hpp"
+#include "drone_city_nav/msg/flight_supervisor_state.hpp"
 #include "drone_city_nav/msg/mppi_control_feedback.hpp"
 #include "drone_city_nav/msg/mppi_trajectory_horizon.hpp"
 #include "drone_city_nav/msg/navigation_progress.hpp"
@@ -21,6 +22,7 @@
 #include "drone_city_nav/px4_map_frame_transform.hpp"
 #include "drone_city_nav/px4_offboard_setpoint_io.hpp"
 #include "drone_city_nav/step_acknowledger.hpp"
+#include "drone_city_nav/supervised_rung.hpp"
 #include "drone_city_nav/transport_latency_ros.hpp"
 #include "drone_city_nav/vehicle_destruction_disarm_lifecycle.hpp"
 #include "drone_city_nav/visualization_marker_helpers.hpp"
@@ -153,11 +155,16 @@ private:
   bool mission_started_{false};
   bool planner_healthy_{false};
   double planner_health_timeout_s_{1.0};
-  double planner_health_land_after_s_{5.0};
-  // The ladder's second rung flown for a planner lost (specification K90).
+  // The flight supervisor's declaration and its own silence (specification
+  // K104); never heard, it has been silent since the clock's start.
+  double flight_supervisor_timeout_s_{1.0};
+  double flight_supervisor_land_after_s_{5.0};
+  msg::FlightSupervisorState flight_supervisor_state_{};
+  rclcpp::Time flight_supervisor_heard_at_{0, 0, RCL_ROS_TIME};
+  // The ladder's first rung held, and its second flown (specification K90).
+  bool ladder_hold_{false};
   bool emergency_landing_{false};
   std::optional<rclcpp::Time> planner_health_received_at_;
-  std::optional<rclcpp::Time> planner_health_loss_started_at_;
   Px4MapFrameTransform px4_map_transform_{};
   VehicleCommandEndpoint endpoint_{};
   std::unique_ptr<VehicleDestructionDisarmLifecycle> destruction_disarm_lifecycle_;
@@ -221,6 +228,9 @@ private:
   rclcpp::Subscription<msg::VehicleDestroyed>::SharedPtr vehicle_destroyed_sub_;
   rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr mission_start_sub_;
   rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr planner_health_sub_;
+  rclcpp::Subscription<msg::FlightSupervisorState>::SharedPtr flight_supervisor_sub_;
+  rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr offboard_health_pub_;
+  rclcpp::TimerBase::SharedPtr offboard_health_timer_;
   rclcpp::Subscription<px4_msgs::msg::VehicleOdometry>::SharedPtr visual_odometry_sub_;
   rclcpp::Subscription<msg::NavigationProgress>::SharedPtr navigation_progress_sub_;
   rclcpp::Publisher<px4_msgs::msg::OffboardControlMode>::SharedPtr offboard_mode_pub_;

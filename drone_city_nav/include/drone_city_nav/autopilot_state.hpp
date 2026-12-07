@@ -110,14 +110,6 @@ struct AutopilotLinks {
   bool ground_station_lost{false};
 };
 
-// The vehicle's main battery (specification K32): the share of its charge
-// left, and the time left the autopilot estimates, NaN where it has none.
-struct AutopilotBattery {
-  std::uint64_t timestamp_us{0U};
-  double remaining{0.0};
-  double time_remaining_s{0.0};
-};
-
 // The autopilot's own landing detector: any contact with the ground.
 struct AutopilotGroundContact {
   bool detected{false};

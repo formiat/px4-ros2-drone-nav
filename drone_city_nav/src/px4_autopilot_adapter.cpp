@@ -249,13 +249,6 @@ px4FailsafeFlagsToAutopilotLinks(const px4_msgs::msg::FailsafeFlags& message) no
                         .ground_station_lost = message.gcs_connection_lost};
 }
 
-AutopilotBattery px4BatteryStatusToAutopilotBattery(
-    const px4_msgs::msg::BatteryStatus& message) noexcept {
-  return AutopilotBattery{.timestamp_us = message.timestamp,
-                          .remaining = message.remaining,
-                          .time_remaining_s = message.time_remaining_s};
-}
-
 AutopilotGroundContact px4LandDetectedToAutopilotGroundContact(
     const px4_msgs::msg::VehicleLandDetected& message) noexcept {
   return AutopilotGroundContact{.detected = message.landed || message.maybe_landed ||
@@ -329,15 +322,6 @@ AutopilotStateSource::AutopilotStateSource(
         [callback = std::move(callbacks.links)](
             const px4_msgs::msg::FailsafeFlags::SharedPtr message) {
           callback(px4FailsafeFlagsToAutopilotLinks(*message));
-        },
-        status_options));
-  }
-  if (!topics.battery.empty() && callbacks.battery) {
-    subscriptions_.push_back(node.create_subscription<px4_msgs::msg::BatteryStatus>(
-        topics.battery, qos,
-        [callback = std::move(callbacks.battery)](
-            const px4_msgs::msg::BatteryStatus::SharedPtr message) {
-          callback(px4BatteryStatusToAutopilotBattery(*message));
         },
         status_options));
   }

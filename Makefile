@@ -7,11 +7,11 @@ COLCON_LOG_BASE ?= log
 # tree, which outlives the container and which colcon does not search for packages; cargo is left two cores.
 export CARGO_HOME ?= $(abspath $(COLCON_BUILD_BASE))/cargo-home
 CARGO_JOBS := $(shell nproc --ignore=2)
-CARGO_TARGET := --manifest-path $(CURDIR)/drone_fault_relays/Cargo.toml --target-dir $(abspath $(COLCON_BUILD_BASE))/drone_fault_relays --release --jobs $(CARGO_JOBS)
+RUST_PACKAGES := drone_fault_relays flight_supervisor
 
 .PHONY: build
 build:
-	colcon --log-base $(COLCON_LOG_BASE) build --packages-select px4_ros2_cpp drone_city_nav drone_fault_relays --symlink-install --build-base $(COLCON_BUILD_BASE) --install-base $(COLCON_INSTALL_BASE) --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON --cargo-args --release --jobs $(CARGO_JOBS)
+	colcon --log-base $(COLCON_LOG_BASE) build --packages-select px4_ros2_cpp drone_city_nav $(RUST_PACKAGES) --symlink-install --build-base $(COLCON_BUILD_BASE) --install-base $(COLCON_INSTALL_BASE) --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON --cargo-args --release --jobs $(CARGO_JOBS)
 
 .PHONY: mppi-benchmark-build
 mppi-benchmark-build:
@@ -33,14 +33,19 @@ test-scripts:
 quality: quality-rust
 	./scripts/check_cpp_quality.sh
 
-# The Rust package's own checks: its format, clippy with every warning an error, its unit tests. cargo is run from
-# outside the checkout: colcon-ros-cargo leaves at its root a configuration that patches in every ROS message crate
-# of the image, and cargo warns of each one this package does not use.
+# The Rust packages' own checks: their format, clippy with every warning an error, their unit tests. cargo is run
+# from outside the checkout: colcon-ros-cargo leaves at its root a configuration that patches in every ROS message
+# crate of the image, and cargo warns of each one a package does not use. Each package is checked in the environment
+# colcon built it in (`make build` first): the flight supervisor links the workspace's own messages, the relays do
+# not, and one target directory built in two environments does not link.
 .PHONY: quality-rust
 quality-rust:
-	cargo fmt --manifest-path drone_fault_relays/Cargo.toml --check
-	cd / && cargo clippy $(CARGO_TARGET) --locked --all-targets -- --deny warnings
-	cd / && cargo test $(CARGO_TARGET) --locked
+	set -e; for package in $(RUST_PACKAGES); do ( \
+		source $(abspath $(COLCON_BUILD_BASE))/$$package/colcon_command_prefix_build.sh; \
+		target="--manifest-path $(CURDIR)/$$package/Cargo.toml --target-dir $(abspath $(COLCON_BUILD_BASE))/$$package --release --jobs $(CARGO_JOBS)"; \
+		cargo fmt --manifest-path $(CURDIR)/$$package/Cargo.toml --check; \
+		cd / && cargo clippy $$target --locked --all-targets -- --deny warnings && cargo test $$target --locked \
+	); done
 
 .PHONY: format-check
 format-check:
@@ -49,7 +54,7 @@ format-check:
 .PHONY: format
 format:
 	./scripts/format_cpp_changed.sh
-	cargo fmt --manifest-path drone_fault_relays/Cargo.toml
+	for package in $(RUST_PACKAGES); do cargo fmt --manifest-path $$package/Cargo.toml; done
 
 .PHONY: sim-environment-demo
 sim-environment-demo:

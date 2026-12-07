@@ -5,7 +5,6 @@
 #include "drone_city_nav/px4_map_frame_transform.hpp"
 #include "drone_city_nav/visual_inertial_odometry.hpp"
 
-#include <px4_msgs/msg/battery_status.hpp>
 #include <px4_msgs/msg/failsafe_flags.hpp>
 #include <px4_msgs/msg/sensor_combined.hpp>
 #include <px4_msgs/msg/sensor_gps.hpp>
@@ -59,8 +58,5 @@ px4VehicleStatusToAutopilotStatus(const px4_msgs::msg::VehicleStatus& message) n
 
 [[nodiscard]] AutopilotLinks
 px4FailsafeFlagsToAutopilotLinks(const px4_msgs::msg::FailsafeFlags& message) noexcept;
-
-[[nodiscard]] AutopilotBattery px4BatteryStatusToAutopilotBattery(
-    const px4_msgs::msg::BatteryStatus& message) noexcept;
 
 } // namespace drone_city_nav
