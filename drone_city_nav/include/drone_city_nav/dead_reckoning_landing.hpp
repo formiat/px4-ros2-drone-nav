@@ -199,4 +199,60 @@ private:
   Axis right_;
 };
 
+// When a landing's descent stands on the ground (specification K30 and
+// K105). K30: a descent that has flowed at 0.35 m/s and then stays slower
+// than 0.15 m/s for 0.2 s stands. K105: and its body has stopped turning. A
+// level touchdown on a slope puts one end of the skids down and turns the
+// body onto the slope at 30 to 60 deg/s while its centre descends at 0.09 to
+// 0.14 m/s, under K30's number, and the thrust taken to its floor in the
+// middle of that turn lets the body fall the rest of the way and go over the
+// skids' other ends: r4935 on the staging area's ramp, 13.4 deg, nose
+// downhill, the thrust at its floor 0.2 s after the touch with the body at
+// 6.9 deg and 44 deg/s, a rotor on the ramp 0.9 s after the touch. The
+// autopilot's own landings on the same ramp kept the thrust 0.6 and 1.15 s,
+// the skids lay flat 0.25 and 0.30 s after the touch, and the vehicle stood
+// (r4924, r4925). A tilt that has moved a degree counts as the descent does,
+// for half a second after the descent itself stopped: a vehicle that stands
+// on with the descent's thrust goes over as well (r3271, r3275 and r3283,
+// 2 s).
+class LandingStanding final {
+public:
+  // One control tick of the landing: the estimate's climb rate and the
+  // body's tilt from the vertical. True once the vehicle stands and from
+  // then on: the estimate's altitude creeps under a vehicle on the ground
+  // (K30).
+  [[nodiscard]] bool observe(const std::int64_t now_ns, const double velocity_up_mps,
+                             const double tilt_rad) noexcept {
+    constexpr double kDescentFlowingMps{0.35};
+    constexpr double kStoppedMps{0.15};
+    constexpr double kTurnedRad{0.0175};
+    constexpr std::int64_t kTurningCountsNs{500'000'000};
+    constexpr std::int64_t kStandingAfterNs{200'000'000};
+    descent_flowing_ = descent_flowing_ || velocity_up_mps < -kDescentFlowingMps;
+    const bool descending = !descent_flowing_ || velocity_up_mps < -kStoppedMps;
+    if (descending) {
+      descended_ns_ = now_ns;
+    }
+    const bool turning = std::abs(tilt_rad - tilt_rad_) > kTurnedRad &&
+                         now_ns - descended_ns_ <= kTurningCountsNs;
+    if (descending || turning) {
+      progress_ns_ = now_ns;
+      tilt_rad_ = tilt_rad;
+    }
+    standing_ = standing_ || now_ns - progress_ns_ > kStandingAfterNs;
+    return standing_;
+  }
+
+  [[nodiscard]] bool standing() const noexcept {
+    return standing_;
+  }
+
+private:
+  bool descent_flowing_{false};
+  std::int64_t descended_ns_{0};
+  std::int64_t progress_ns_{0};
+  double tilt_rad_{0.0};
+  bool standing_{false};
+};
+
 } // namespace drone_city_nav

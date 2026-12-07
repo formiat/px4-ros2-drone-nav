@@ -222,7 +222,8 @@ void MppiOffboardNode::publishDeadReckoningLandingSetpoint(const bool descending
 // on the ground, the hold answered with tilt, and the vehicle went over onto
 // a rotor before the autopilot disarmed it (r3261; r881 for the dead-reckoned
 // landing). A descent that has flowed at 0.35 m/s and then stays slower than
-// 0.15 m/s for 0.2 s stands on the ground, and from there to the disarm the
+// 0.15 m/s for 0.2 s, with a body that has stopped turning (K105,
+// LandingStanding), stands on the ground, and from there to the disarm the
 // setpoint is the level one, latched: the estimate's altitude creeps down
 // under a vehicle on the ground, and read as a descent again it handed the
 // vehicle back to the position hold, which tipped r3271 over 4 s after its
@@ -239,20 +240,10 @@ void MppiOffboardNode::publishDeadReckoningLandingSetpoint(const bool descending
 // (MPC_THR_MIN, r3287): neither disarmed.
 void MppiOffboardNode::publishMissionLandingSetpoint() {
   constexpr double kLandingSpeedMps{0.5};
-  constexpr double kDescentFlowingMps{0.35};
-  constexpr double kStoppedMps{0.15};
-  constexpr std::int64_t kGroundedAfterNs{200'000'000};
   constexpr double nan{std::numeric_limits<double>::quiet_NaN()};
   constexpr double kGravityMps2{9.80665};
-  const std::int64_t now_ns = now().nanoseconds();
-  mission_landing_descent_flowing_ =
-      mission_landing_descent_flowing_ || velocity_up_mps_ < -kDescentFlowingMps;
-  if (!mission_landing_descent_flowing_ || velocity_up_mps_ < -kStoppedMps) {
-    mission_landing_progress_ns_ = now_ns;
-  }
-  mission_landing_grounded_ = mission_landing_grounded_ ||
-                              now_ns - mission_landing_progress_ns_ > kGroundedAfterNs;
-  if (mission_landing_grounded_) {
+  if (mission_landing_standing_.observe(now().nanoseconds(), velocity_up_mps_,
+                                        body_tilt_rad_)) {
     setpoint_pub_->publish(
         buildMppiTrajectorySetpoint(nowMicros(), Point2{nan, nan}, -kLandingSpeedMps,
                                     Point2{0.0, 0.0}, -kGravityMps2, nan, 0.0));

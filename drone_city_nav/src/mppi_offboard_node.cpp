@@ -192,6 +192,8 @@ MppiOffboardNode::MppiOffboardNode()
       AutopilotStateTopics{
           .local_state = declare_parameter<std::string>(
               "px4_local_position_topic", "/fmu/out/vehicle_local_position_v1"),
+          .attitude = declare_parameter<std::string>("px4_vehicle_attitude_topic",
+                                                     "/fmu/out/vehicle_attitude"),
           .status = declare_parameter<std::string>("px4_vehicle_status_topic",
                                                    "/fmu/out/vehicle_status_v1"),
           .links = declare_parameter<std::string>("px4_failsafe_flags_topic",
@@ -201,6 +203,14 @@ MppiOffboardNode::MppiOffboardNode()
       AutopilotStateCallbacks{
           .local_state =
               [this](const AutopilotLocalState& state) { onLocalState(state); },
+          // The body's tilt from the vertical, for the landing (K105).
+          .attitude =
+              [this](const AutopilotAttitude& attitude) {
+                const auto& q = attitude.quaternion;
+                body_tilt_rad_ = std::acos(std::clamp(
+                    1.0 - 2.0 * static_cast<double>(q[1] * q[1] + q[2] * q[2]), -1.0,
+                    1.0));
+              },
           .status =
               [this](const AutopilotStatus& status) { onAutopilotStatus(status); },
           .links = [this](const AutopilotLinks& links) { onAutopilotLinks(links); },
@@ -461,9 +471,9 @@ void MppiOffboardNode::controlTick() {
       publishMissionEvent(std::string{"EMERGENCY_LANDING started=true reason="} +
                           reason);
     } else if (emergency_landing_ && supervised_rung < 2U &&
-               !mission_landing_grounded_) {
+               !mission_landing_standing_.standing()) {
       emergency_landing_ = false;
-      mission_landing_descent_flowing_ = false;
+      mission_landing_standing_ = LandingStanding{};
       RCLCPP_WARN(get_logger(), "FAILSAFE_LADDER rung=1 reason=%s", reason);
       publishMissionEvent("EMERGENCY_LANDING started=false reason=rung_left");
     }
@@ -480,7 +490,7 @@ void MppiOffboardNode::controlTick() {
     RCLCPP_WARN(get_logger(), "FAILSAFE_LADDER rung=0");
   }
   if (emergency_landing_) {
-    if (mission_landing_grounded_) {
+    if (mission_landing_standing_.standing()) {
       // On the ground the landing is finished to the autopilot's disarm.
       publishControlMode(OffboardSetpointMode::kPositionHold);
       publishMissionLandingSetpoint();
@@ -488,7 +498,7 @@ void MppiOffboardNode::controlTick() {
       return;
     }
     emergency_landing_ = false;
-    mission_landing_descent_flowing_ = false;
+    mission_landing_standing_ = LandingStanding{};
     publishMissionEvent("EMERGENCY_LANDING started=false reason=heard_again");
   }
   const bool navigating =

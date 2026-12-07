@@ -1123,6 +1123,7 @@ mppi_offboard_node:
     # caves' former 2 s, r3334 to r3337).
     takeoff_hover_s: 0.5
     px4_failsafe_flags_topic: /fmu/out/failsafe_flags
+    px4_vehicle_attitude_topic: /fmu/out/vehicle_attitude
     mission_event_topic: /drone_city_nav/mission_events
     operator_command_topic: /drone_city_nav/operator_command
     px4_local_origin_x_m: 54.0

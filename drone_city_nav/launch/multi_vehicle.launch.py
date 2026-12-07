@@ -458,6 +458,7 @@ def generate_multi_vehicle_launch_description():
                 "mppi_offboard_node",
                 {
                     "px4_local_position_topic": f"{px4}/out/vehicle_local_position_v1",
+                    "px4_vehicle_attitude_topic": f"{px4}/out/vehicle_attitude",
                     "px4_vehicle_status_topic": f"{px4}/out/vehicle_status_v1",
                     "offboard_control_mode_topic": f"{px4}/in/offboard_control_mode",
                     "trajectory_setpoint_topic": f"{px4}/in/trajectory_setpoint",

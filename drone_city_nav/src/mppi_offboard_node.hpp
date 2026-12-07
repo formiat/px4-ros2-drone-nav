@@ -140,11 +140,10 @@ private:
   bool mission_landing_{false};
   Point2 mission_landing_local_{};
   double mission_landing_yaw_rad_{0.0};
-  // The lowest altitude the mission landing's descent has reached and when:
-  // a descent that gains nothing for a second stands on the ground.
-  bool mission_landing_descent_flowing_{false};
-  std::int64_t mission_landing_progress_ns_{0};
-  bool mission_landing_grounded_{false};
+  // Whether the landing's descent stands on the ground (K30, K105), and the
+  // body's tilt from the vertical it is read with.
+  LandingStanding mission_landing_standing_;
+  double body_tilt_rad_{0.0};
   bool rviz_drone_follow_tf_enabled_{true};
   bool position_valid_{false};
   bool vehicle_status_seen_{false};

@@ -187,4 +187,81 @@ TEST(BlindDescentReflex, ThePushFollowsTheRangeItReads) {
   EXPECT_NEAR(fast.observe(opened, 3 * kSecondNs, 0.0).y, 0.3, 1.0e-9);
 }
 
+namespace {
+
+constexpr std::int64_t kTickNs{kSecondNs / 50};
+constexpr double kDegree{std::numbers::pi / 180.0};
+
+// The descent of a landing to its touch, a second at 0.5 m/s, level; the
+// stamp of the last descending tick comes back.
+std::int64_t descend(LandingStanding& landing) {
+  std::int64_t stamp_ns = 0;
+  for (; stamp_ns <= kSecondNs; stamp_ns += kTickNs) {
+    EXPECT_FALSE(landing.observe(stamp_ns, -0.5, 0.0));
+  }
+  return stamp_ns - kTickNs;
+}
+
+} // namespace
+
+// Specification K30: a level floor is read as it was, 0.2 s after the
+// descent stopped, and the standing is not given back.
+TEST(LandingStanding, ALevelFloorStandsAFifthOfASecondAfterTheDescentStopped) {
+  LandingStanding landing;
+  const std::int64_t touch_ns = descend(landing);
+  EXPECT_FALSE(landing.observe(touch_ns + kSecondNs / 5, -0.05, 0.2 * kDegree));
+  EXPECT_FALSE(landing.standing());
+  EXPECT_TRUE(
+      landing.observe(touch_ns + kSecondNs / 5 + kTickNs, -0.05, 0.4 * kDegree));
+  EXPECT_TRUE(landing.standing());
+  // The estimate's altitude creeps under a vehicle on the ground.
+  EXPECT_TRUE(landing.observe(touch_ns + kSecondNs, -0.4, 0.0));
+}
+
+// A descent that has not flowed yet is not a vehicle on the ground.
+TEST(LandingStanding, ADescentThatHasNotFlowedDoesNotStand) {
+  LandingStanding landing;
+  for (std::int64_t stamp_ns = 0; stamp_ns <= 3 * kSecondNs; stamp_ns += kTickNs) {
+    EXPECT_FALSE(landing.observe(stamp_ns, -0.1, 0.0));
+  }
+}
+
+// Specification K105, r4935: the body turns onto the ramp's 13.4 deg with its
+// centre descending under K30's number (and a degree past it, as r4924 did);
+// it stands 0.2 s after the turn ended, not 0.2 s after the touch.
+TEST(LandingStanding, ABodyTurningOntoASlopeIsNotStanding) {
+  LandingStanding landing;
+  const std::int64_t touch_ns = descend(landing);
+  std::int64_t stamp_ns = touch_ns;
+  for (const double pitch_deg : {1.6, 3.2, 5.0, 6.9, 9.0, 11.2, 13.0, 14.4}) {
+    stamp_ns += kSecondNs / 20;
+    EXPECT_FALSE(landing.observe(stamp_ns, -0.12, pitch_deg * kDegree));
+  }
+  const std::int64_t flat_ns = stamp_ns;
+  ASSERT_EQ(flat_ns - touch_ns, 2 * kSecondNs / 5);
+  EXPECT_FALSE(landing.observe(flat_ns + kSecondNs / 5, -0.02, 13.5 * kDegree));
+  EXPECT_TRUE(
+      landing.observe(flat_ns + kSecondNs / 5 + kTickNs, -0.02, 13.5 * kDegree));
+}
+
+// The wait is bounded: a body that goes on turning stands 0.2 s after the
+// half second the turning counts for (r3271: 2 s with the descent's thrust
+// turned the vehicle over).
+TEST(LandingStanding, ABodyThatGoesOnTurningStandsWithinSevenTenthsOfASecond) {
+  LandingStanding landing;
+  const std::int64_t touch_ns = descend(landing);
+  double tilt_rad = 0.0;
+  std::int64_t stood_ns = 0;
+  for (std::int64_t stamp_ns = touch_ns + kTickNs; stamp_ns <= touch_ns + 2 * kSecondNs;
+       stamp_ns += kTickNs) {
+    tilt_rad += 1.2 * kDegree;
+    if (landing.observe(stamp_ns, -0.05, tilt_rad)) {
+      stood_ns = stamp_ns;
+      break;
+    }
+  }
+  EXPECT_GT(stood_ns - touch_ns, kSecondNs / 2);
+  EXPECT_LE(stood_ns - touch_ns, 7 * kSecondNs / 10 + 2 * kTickNs);
+}
+
 } // namespace drone_city_nav

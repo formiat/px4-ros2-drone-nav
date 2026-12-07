@@ -83,7 +83,7 @@ class PilotAuthorityContractTest(unittest.TestCase):
         )
         self.assertIn(
             "    emergency_landing_ = false;\n"
-            "    mission_landing_descent_flowing_ = false;\n",
+            "    mission_landing_standing_ = LandingStanding{};\n",
             offboard,
         )
         self.assertIn(
