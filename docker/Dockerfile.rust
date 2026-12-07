@@ -1,0 +1,70 @@
+# The Rust layer over the development image (roadmap item 56): the toolchain, the colcon plugins that build a
+# Cargo package as a ROS package, the generator of Rust message code, and the Rust code of the message packages
+# the image already holds. Nothing under it is rebuilt or replaced: the layers of the base stay byte for byte,
+# and the files added here shadow no library of the base (the message packages are built aside and only their
+# generated Rust sources are kept; a Rust binary links the base's own type support libraries).
+ARG BASE=drone-gazebo-dev:latest
+FROM ${BASE}
+
+# The stable release at the time of writing, which ros2_rust's own CI builds with: rclrs 0.8 names 1.85 as its
+# minimum and the gz-transport crate 1.88, and the dependencies they resolve to today already ask for 1.89.
+ARG RUST_TOOLCHAIN=1.100.1
+ARG RUSTUP_VERSION=1.29.3
+ARG CARGO_AMENT_BUILD_VERSION=0.1.11
+ARG COLCON_CARGO_COMMIT=518a4f90d7de33d685cfba32a45fb4cb3aa08950
+ARG COLCON_ROS_CARGO_COMMIT=dc26ba5f4e7d016a5f8b78abdaa1c22de9d35442
+ARG ROSIDL_RUST_COMMIT=19d57818dab3b51e418c0893b70b3a1a8b64c495
+
+USER root
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# The toolchain is the image's and read-only to the user of a container; the registry of downloaded crates is
+# not kept here (CARGO_HOME is the build's own choice, a directory that outlives the container).
+ENV RUSTUP_HOME=/opt/rust/rustup
+ENV PATH=/opt/rust/cargo/bin:${PATH}
+
+RUN curl --proto '=https' --tlsv1.2 -fsSL -o /tmp/rustup-init \
+        "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/$(uname -m)-unknown-linux-gnu/rustup-init" \
+    && chmod +x /tmp/rustup-init \
+    && CARGO_HOME=/opt/rust/cargo /tmp/rustup-init -y --no-modify-path --profile minimal \
+        --default-toolchain "${RUST_TOOLCHAIN}" --component clippy --component rustfmt \
+    && rm /tmp/rustup-init \
+    && CARGO_HOME=/opt/rust/cargo cargo install --locked --version "${CARGO_AMENT_BUILD_VERSION}" cargo-ament-build \
+    && rm -rf /opt/rust/cargo/registry /opt/rust/cargo/git \
+    && pip install --break-system-packages \
+        "git+https://github.com/colcon/colcon-cargo.git@${COLCON_CARGO_COMMIT}" \
+        "git+https://github.com/colcon/colcon-ros-cargo.git@${COLCON_ROS_CARGO_COMMIT}"
+
+# rclrs 0.8 reads generated message code through the ros-env crate, which takes only code marked for it; the
+# generator that marks it (rosidl_generator_rs after 0.5.0) is newer than the one Jazzy packages (0.4.11 in the
+# base), so it is installed into its own prefix, /opt/ros_rust, where it is found first. The message packages a
+# Rust node of this stack reads are then built aside with it, each at the version the base holds, and of each
+# build only share/<package>/rust is kept, beside the generator: ros-env finds the generated code there, and no
+# second copy of a library is on any path.
+RUN mkdir -p /tmp/rust_ws/src && cd /tmp/rust_ws \
+    && git clone https://github.com/ros2-rust/rosidl_rust.git src/rosidl_rust \
+    && git -C src/rosidl_rust checkout --detach "${ROSIDL_RUST_COMMIT}" \
+    && source "/opt/ros/${ROS_DISTRO}/setup.bash" \
+    && colcon build --merge-install --install-base /opt/ros_rust --packages-select rosidl_generator_rs \
+        --cmake-args -DBUILD_TESTING=OFF \
+    && source /opt/ros_rust/local_setup.bash \
+    && installed() { dpkg-query -W -f='${Version}' "ros-${ROS_DISTRO}-$1" | sed 's/-.*//'; } \
+    && git clone --depth 1 --branch "$(installed rcl-interfaces)" \
+        https://github.com/ros2/rcl_interfaces.git src/rcl_interfaces \
+    && git clone --depth 1 --branch "$(installed unique-identifier-msgs)" \
+        https://github.com/ros2/unique_identifier_msgs.git src/unique_identifier_msgs \
+    && git clone --depth 1 --branch "$(installed std-msgs)" \
+        https://github.com/ros2/common_interfaces.git src/common_interfaces \
+    && cp -r /opt/px4_msgs_ws/src/px4_msgs src/px4_msgs \
+    && packages="builtin_interfaces service_msgs unique_identifier_msgs action_msgs rcl_interfaces rosgraph_msgs std_msgs geometry_msgs nav_msgs px4_msgs" \
+    && colcon build --merge-install --install-base /tmp/rust_ws/install \
+        --packages-select ${packages} \
+        --parallel-workers "$(( $(nproc) - 2 ))" --cmake-args -DBUILD_TESTING=OFF \
+    && for package in ${packages}; do \
+         mkdir -p "/opt/ros_rust/share/${package}" \
+         && cp -r "/tmp/rust_ws/install/share/${package}/rust" "/opt/ros_rust/share/${package}/rust"; \
+       done \
+    && rm -rf /tmp/rust_ws
+
+# A login shell has the generator and the generated code on its paths after the base's own setup.
+RUN printf 'source /opt/ros_rust/local_setup.bash\n' > /etc/profile.d/drone-gazebo.rust.bash

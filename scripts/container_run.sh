@@ -240,6 +240,8 @@ export LD_LIBRARY_PATH="/usr/local/cuda/lib64:${LD_LIBRARY_PATH:-}"
 
 source_setup_file "${ROS_SETUP_FILE:-/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash}"
 source_setup_file "${PX4_MSGS_SETUP_FILE:-/opt/px4_msgs_ws/install/setup.bash}"
+# The Rust layer of the image (docker/Dockerfile.rust): its message generator and the generated message code.
+source_setup_file /opt/ros_rust/local_setup.bash
 
 if [[ "$#" -eq 0 ]]; then
   exec bash -i
