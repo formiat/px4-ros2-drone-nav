@@ -18,6 +18,15 @@ release names the asset tags it was validated with.
 - **Roadmap.** The Rust rewrite planned in echelons with the condition that the new code is no less performant
   (item 56; the numerical core in no echelon for now); planes as a second layer from what was measured (item 64);
   the licences of the candidate detectors and how a model is kept (item 50).
+- **The simulator's fault relays are in Rust** (roadmap items 56 and 52; specification A16): the package
+  `drone_fault_relays` replaces `scripts/imu_stream_faults.py`, `gnss_fault_relay.py` and
+  `camera_stream_faults.py`, with the same arguments, files and, for a seed, the same schedules byte for byte;
+  measured no worse than the Python relays in every figure (`tools/relay_jitter.py`), and flown (the open sky
+  with the signal lost, Urban five and five: no contact, no failed check). The Rust toolchain is a layer over the
+  dev image (`scripts/build_dev_rust_image.sh`, `drone-gazebo-dev-rust:latest`), which is now the container's
+  default; the gate and CI check the Rust code (`make quality-rust`). Third-party crates: rclrs and ros-env
+  (ros2_rust, Apache-2.0), gz-msgs and gz-transport-sys (eduidl/gz-rs, Apache-2.0), libc and sha2 (MIT or
+  Apache-2.0). `tools/series_means.py` reads the mean of every kept series of a group.
 
 ## v0.9.0 (2026-12-06)
 

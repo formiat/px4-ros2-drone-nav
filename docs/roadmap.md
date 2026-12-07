@@ -2199,6 +2199,16 @@ the K rules on the held-out worlds, one off at a time, and those that change
 no outcome removed; the fault relays of the simulator in Python measured for
 the jitter they add to the streams (item 36) before any is rewritten.
 
+**The relays' jitter, measured on 2026-12-07** (`tools/relay_jitter.py`, on the
+recorded streams of r4867, two runs of each; `957c18b5` to `89ce1e0d`). The
+Python IMU relay added 0.22 ms at the median and 0.75 ms at the 99th
+percentile to a stream of 250 Hz, at 12 percent of a core; the satellite
+relay 0.33 ms at 1.4 percent; the frame relay 13 ms a frame of 3.7 MB, most
+of it the transport's own. None lost or reordered a message beyond its
+schedule. They were then rewritten in Rust by item 56's order (the IMU relay
+0.09 ms and 2 percent of a core; specification A16). The node's cut and the
+ablation of the K rules stand as they were.
+
 ## 53. The Open Sky Beyond 10 m/s
 
 **Type:** navigation; the continuation of item 39 stage 5 (R8's aim is 20).
@@ -2367,6 +2377,78 @@ holds the two processes alone; a layer in two languages inside one node was
 the audit's own warning. Still the agent's proposal and not decided: each
 rewrite names its gain before step 1 (for the relays the jitter; for a node
 that works, none is known yet but one language).
+
+**The spike and the first rewrite, done on 2026-12-07** (the commits
+`957c18b5` to `89ce1e0d`; specification A16). Not yet in a release (after
+v0.9.0). The toolchain is a layer over the dev image
+(`docker/Dockerfile.rust`, `drone-gazebo-dev-rust:latest`: Rust 1.100.1 by
+rustup with clippy and rustfmt, `cargo-ament-build`, `colcon-cargo`,
+`colcon-ros-cargo` and the generator `rosidl_rust`, each at a pinned
+version), so the dev image's layers stand and no flight's base moved: 0.68 GB
+over 9.12 GB, built in 5 min 40 s, most of it `px4_msgs` generated aside.
+The generator gave Rust code for 235 messages of `px4_msgs` of 235 and for
+the package's 25 of 25; none was refused. The dev image already carried a
+packaged Rust generator (0.4.11) whose code rclrs 0.8 does not read, so the
+layer's generator is put where CMake finds it first (a build directory
+configured before the layer keeps the old one's path: `--cmake-args
+-Urosidl_generator_rs_DIR` once). A probe node in rclrs 0.8 read the
+autopilot's status and the package's health message from the gate's bag and
+published at 10.000 Hz.
+
+The three relays are the package `drone_fault_relays` (three binaries with
+the Python relays' arguments and files; 19 tests; `Cargo.lock` under git,
+every crate under MIT, Apache-2.0 or a licence as permissive). CPython's
+random generator is ported, so a seed gives the schedule it gave: on one
+input the schedules and the records of the old and the new relays are the
+same byte for byte (ten files of ten). The frame relay stands on Gazebo
+Transport's C layer (`gz-transport-sys` of eduidl/gz-rs, Apache-2.0) and
+passes a frame as the bytes it came in, writing its header alone again.
+
+The owner's order by its numbers (`tools/relay_jitter.py`; one recorded
+input, the streams of r4867, two runs of each code; "no worse" is the worse
+of the old code's two runs plus the difference between them):
+
+| Relay, as flown | Python, two runs | Rust, two runs | The bound |
+|---|---|---|---|
+| IMU (250 Hz): the delay at p50 / p99, ms | 0.222, 0.225 / 0.739, 0.747 | 0.085, 0.087 / 0.51, 0.52 | 0.228 / 0.755 |
+| IMU: share of a core; memory | 12.1, 12.2 %; 155, 156 MB | 2.2 %; 101 MB | 12.3 %; 157 MB |
+| IMU at four times the rate (1000 Hz): p50 / p99, ms; core | 0.136, 0.145 / 0.40, 0.43; 37 % | 0.031 / 0.075; 3.6, 3.7 % | 0.154 / 0.46; 38.5 % |
+| Satellite fixes: the delay at p50, ms; core; memory | 0.33, 0.32; 1.4 %; 157 MB | 0.11; 0.3 %; 102 MB | 0.339; 1.4 %; 157 MB |
+| Frames (1280 by 960, 7.5 Hz a side): p50 / p95 / p99, ms | 13.0, 13.2 / 15.2, 15.3 / 15.7 | 11.9, 11.5 / 14.8, 14.7 / 15.2, 15.1 | 13.33 / 15.40 / 15.70 |
+| Frames: share of a core; memory | 9.1, 9.3 %; 55, 59 MB | 7.5 %; 43 MB | 9.5 %; 63 MB |
+
+Every one of the 63 cells of the three cases (as flown, the faults by
+schedule, four times the rate) is no worse, and nothing is lost or
+reordered beyond the schedule's. Step 4 was needed for the frame relay
+alone, three attempts: the wrapper's typed path decodes and encodes a frame
+(worse than Python in three cells of twenty-one); the C library's allocator
+gave a frame-sized buffer back to the system and mapped it again at every
+frame (44 percent of a core against 25 at four times the rate; its
+thresholds are raised with `mallopt`); the copies, removed by passing the
+bytes. In flight the IMU relay takes 0.025 of a core and 107 MB where the
+Python relay took 0.144 to 0.161 and 161 MB, the frame relay 0.060 and 33 MB
+for 0.073 to 0.190 and 56 to 60 MB (r4909 to r4921 against r4877 to r4886).
+
+Flown on `89ce1e0d` on 2026-12-07 (A14; the container's default image is
+the layer's from that commit): the open sky with the signal lost for 90 s
+(r4911: three goals of three inside two sigma plus 2 m, 3.68, 1.48 and 1.05
+m; the relay's record `lost` from 30.0 to 119.0 s, row for row the Python
+relay's of r4869) and Urban five and five, ten counted of ten, no contact
+and no failed check: the stereo set 1.344 m/s (r4912 to r4916; 1.335 before),
+the lidar 2.212 (r4917 to r4921; 2.448 before, inside the 2.170 to 2.450 of
+the twelve series before it, `tools/series_means.py`; the register's
+attempts to return to the target). GitHub's run of that commit is green in
+both jobs, 31 and 24 minutes against 28 to 34 and 15 to 23 in the two runs
+before the layer.
+
+What the toolchain costs is the register's row. What the rewrite showed
+that the plan did not name: a rewrite that keeps a seeded behaviour ports
+the old language's random generator, or the seed means something else; and
+the gain, named before step 1 only as "the jitter", is a seventh of the IMU
+relay's core and two thirds of its memory, which no flight can feel: the
+relays are the simulator's. **The spike's answer on the supervisor's
+language: Rust** (the generation works, the build gains 0.68 GB and under a
+minute of gate, and the first rewrite is no worse in any cell).
 
 ## 57. An Open Benchmark: The Worlds And The Acceptance For Any Stack
 
