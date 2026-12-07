@@ -2468,8 +2468,9 @@ What exists elsewhere (by their abstracts, read on 2026-11-22): AvoidBench
 here are those of DARPA's SubT Virtual Competition, whose own scoring ended
 with it in 2021. What none of them is: a whole stack on its own estimate,
 with no GNSS, on ROS 2 with PX4 SITL in Gazebo Harmonic, judged in truth.
-They are read in full before stage 1, so that the tasks and the score are
-comparable where they can be.
+Both were read in full on 2026-12-07 (stage 0 below;
+[related_work.md](related_work.md), "The Benchmarks Of Avoidance"): both
+give the stack under test the vehicle's true pose.
 
 What exists here today and judges only this stack, wired through its own
 launch:
@@ -2493,6 +2494,7 @@ The stages:
    world that cannot be redistributed is fetched by the user from its source
    by a script. The other benchmarks are read, and a first stack other than
    this one is looked for.
+   **Done on 2026-12-07** (below). Not yet in a release (after v0.9.0).
 1. **The interface.** The harness owns Gazebo, PX4 SITL, the sensors, the
    truth and the check. The stack under test receives the sensors' topics
    (ROS 2, each type named) and a goal, commands PX4 over uXRCE-DDS or
@@ -2514,15 +2516,94 @@ A stack other than this one is flown by the runner through at least one
 world, and its table stands beside the baseline. Until then the item is a
 reproducible acceptance of this stack, which is worth publishing by itself.
 
-The risk is that first stack. No candidate is known today: the stacks that
-fly without GNSS are nearly all ROS 1 ones, built for Gazebo Classic, and
-do not run on Jazzy and Gazebo Harmonic as they are; aerial-autonomy-stack
-is on Humble by its README and is a framework rather than a stack that
-plans through obstacles; Agipix documents Humble and Isaac Sim. The nearest
-is MRS's move to ROS 2 Jazzy, when it is made.
+The risk is that first stack. No candidate flies the worlds as it is
+(stage 0's table below, 2026-12-07). What changed since this item was
+written: aerial-autonomy-stack is on Jazzy and Gazebo Harmonic and builds
+five estimators, though it still plans through no obstacle; the MRS UAV
+System's core is on Jazzy, with its Gazebo sensors not yet ported; Agipix
+documents Humble and Isaac Sim as before. Three small stacks fly a planner
+in Gazebo Harmonic with PX4 over uXRCE-DDS on the autopilot's own position,
+so the first foreign flight is most likely a planner given a position, and
+the first foreign whole stack MRS's.
 
 To be decided by the owner: whether the benchmark lives in this repository
-or in one of its own.
+or in one of its own. What stage 0 adds to that question is the size alone:
+the six released bundles are 756 MB, the four models the preparation
+downloads from Fuel 462 MB more (Urban Platform 205, baylands 151, Tunnel
+Tile 1 104, Coast Water 2), and nothing has to be withheld.
+
+### Stage 0, Done On 2026-12-07
+
+**What may be redistributed.** Everything: Urban, the cave, the finals
+world and the open sky load 33, 44, 82 and 2 Fuel models, every one under
+CC-BY-4.0 or CC0-1.0, none at a version other than the recorded one and none
+recorded nowhere; the vehicle's airframe and the open sky's world file are
+PX4's, BSD-3-Clause; the rest is the repository's, MIT
+([environment_candidates.md](environment_candidates.md), "What Each World
+Loads, And Under Which Licence"; `tools/world_licences.py`). Four models are
+in no bundle and are downloaded from Fuel by the preparation; their
+licences were recorded nowhere and now are
+(`environments/licenses/visual_dependencies.json`). No script that fetches a
+withheld model is needed.
+
+**The other benchmarks**, read whole ([related_work.md](related_work.md)).
+Proposed for stages 2 and 3, not decided:
+
+1. A world's difficulty beside its name (stage 3): traversability as
+   AvoidBench computes it (the mean free path over a grid of points and
+   headings, in vehicle diameters) and FlightBench's view occlusion and
+   angle over length along the shortest free path, each computed once from
+   the truth grid a world already has. A tool and no flight; it lets a
+   result here be set beside theirs at a like difficulty.
+2. Path optimality and the average goal velocity (stage 3): the flown path
+   against the shortest free path of the truth grid, and that shortest path
+   over the flight's time, beside R3's mean; notes of the check, not gates.
+3. A second track with the true pose given (stage 2): "avoidance alone", in
+   which a foreign planner receives the true odometry as in both
+   benchmarks, beside the full task in which nothing but the sensors is
+   given. It is what lets a planner without an estimator fly these worlds
+   at all, and its results are comparable with the two benchmarks'; the
+   full task stays this project's own. The track is named in every result,
+   since the acceptance forbids the truth to this stack.
+4. The processing time reported by the stack under test (stage 1's
+   interface): one figure, as AvoidBench asks, which `tools/node_budget.py`
+   reads for this stack from its own logs.
+5. Not taken: the success rate as the score (R1 stays a condition), a
+   generated field of cylinders or trees (the worlds here are places; item
+   33's held-out worlds answer overfitting), and any code of FlightBench
+   (GPL-3.0) or of its planners.
+
+**A first stack other than this one**, by each repository's README and
+top-level tree, read on 2026-12-07; nothing was built or run. Weighed
+against the harness's side: ROS 2 Jazzy, Gazebo Harmonic, PX4 v1.17 SITL
+over uXRCE-DDS, the sensors as ROS 2 topics, a goal, no GNSS and no true
+pose. Searched with GitHub's repository search, the first twelve by stars
+of each of: `px4 ros2 autonomy`, `px4 ros2 planner`, `px4 ros2
+exploration`, `px4 ros2 obstacle avoidance`, `uav autonomy ros2`, `px4 ros2
+vio navigation`, `ego-planner ros2`, `topic:px4 topic:ros2
+topic:autonomous-navigation`, `px4 jazzy harmonic`, `agipix`.
+
+| Candidate | ROS 2 | Simulator | To the autopilot | Sensors it expects | Plans through obstacles | Its own position without GNSS | Licence | Last push | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| aerial-autonomy-stack (`JacopoPan/aerial-autonomy-stack`) | Jazzy (Ubuntu 24.04; its README's list of versions) | Gazebo Harmonic, its own worlds (one from SubT's `simple_cave_02`) | PX4 offboard over uXRCE-DDS and px4-ros2-interface-lib modes; ArduPilot by MAVROS; Betaflight by MSP | a camera (YOLO), a 3D lidar, an IMU | no: missions are behaviour trees of waypoints, orbits and offboard controllers; no map and no planner in its packages (`autopilot_interface`, `mission`, `offboard_control`, `yolo_py`, ...) | yes, as an option of the build: KISS-ICP, OpenVINS, FAST-LIO, SuperOdom, MIMOSA | MIT | 2026-12-05 | does not fly it: the right versions and estimators, nothing that avoids a wall. The roadmap's "on Humble" is out of date |
+| Agipix, AgiAUTO (`SasaKuruppuarachchi/agipix_autonomy`, branch `dds`; the CERLAB stack ported to ROS 2) | Humble by the platform's setup guide; the README names no distribution | Isaac Sim (the platform's guide); no Gazebo | PX4 v1.16.1 over uXRCE-DDS with px4-ros2-interface-lib 1.16 | depth, a point cloud, RGB, a lidar; PX4's state | yes: an occupancy and dynamic map, RRT/RRT\* and exploration (DEP), B-spline trajectories; navigation, inspection and exploration missions marked validated | a `localisaion` package in the tree, not described | none on the autonomy repository (the platform's is GPL-3.0, its simulation package BSD-3) | 2026-10-02 | an adapter and a port: Humble to Jazzy, Isaac Sim's topics to the harness's, PX4 1.16 messages to 1.17; no licence means it can be run but nothing of it redistributed |
+| MRS UAV System (`ctu-mrs/mrs_uav_system`, default branch `ros2`) | Jazzy, as apt packages (`ros-jazzy-mrs-uav-system-full`) and a Docker image for amd64 and arm64 | its own multirotor simulator, FlightForge, and Gazebo (the package's README: "under development due to ROS2 transition", only the default Pixhawk sensors and a rangefinder ported; the lidar and RealSense sessions commented out) | a PX4 plugin of its hardware API (`mrs_uav_px4_api`; its README is marked outdated and does not say MAVROS or uXRCE-DDS) | by the module: OpenVINS (camera, IMU) and Point-LIO (lidar, IMU) cores are ported | yes, as an optional module: Octomap mapping and planning (GPL-2.0 for that module; its README marked outdated) | yes: OpenVINS and Point-LIO cores; ALOAM, LIO-SAM and Hector "TODO (?, probably not)" | BSD-3-Clause (the core) | 2026-12-04 | the nearest whole stack: an adapter for the sensors' topics and the goal, and its PX4 plugin against PX4 1.17. The transition the roadmap waited for has been made for the core; its Gazebo side is the part not finished |
+| Aerostack2 (`aerostack2/aerostack2`) | Humble (binaries), Humble and Jazzy from source and Docker | Gazebo (its own assets), others by platform | a Pixhawk platform package (uXRCE-DDS) among its `as2_aerial_platforms` | whatever its state estimator plugin is given (`as2_state_estimator`) | a framework: behaviours and a map server; a planner is a behaviour one adds | plugins, none of its own named in the README | BSD-3-Clause | 2026-12-02 | a framework, not a stack that flies a cave: someone would have to assemble an estimator and a planner in it first |
+| AirStack (`castacks/AirStack`) | Jazzy (`robot/`) | Isaac Sim (Pegasus) and AirSim (legacy); no Gazebo | PX4 (its CI waits for "PX4 EKF armable"); the interface layer not described in the README | per stack; layered local and global planners and world models are part of the architecture | yes, by its layers (local planners: "trajectory generation and obstacle avoidance") | a perception layer ("state estimation") | BSD-3-Clause-Clear | 2026-12-07 | an adapter for the simulator: its sensors come from Isaac Sim; needs an RTX 3070 at least by its README. A second simulator beside Gazebo is not this item's harness |
+| px4-ros2-ego-planner-navigation (`N1up666/...`) | Humble with CycloneDDS | Gazebo Harmonic, PX4's X500, its own worlds | uXRCE-DDS and `px4_msgs`, offboard setpoints through its own bridge | two depth cameras (forward and upward); PX4's odometry | yes: EGO-Planner (the ROS 2 branch of EGO-Planner-Swarm, GPL-3.0) on a local occupancy map with a memory of obstacles; one flight of 77 m at 1.6 m/s at most in its results | no: it flies on PX4's own odometry | Apache-2.0 (its own bridge and scripts; the planner is fetched) | 2026-08-15 | flies with an adapter in the "GNSS" level only: a depth image from the stereo pair (or a depth camera on the model), Humble to Jazzy, and a goal. The cheapest first flight of a foreign planner in these worlds |
+| Ego-Planner-System (`Kinang2/...`) | Jazzy (Ubuntu 24.04) | Gazebo Harmonic, PX4's `x500_depth` | MAVROS for modes and arming, uXRCE-DDS for the topics | a depth camera | yes: EGO-Swarm's planner | no | none | 2026-05-24 | as the row above on the right distribution, with two links to the autopilot (MAVROS beside uXRCE-DDS) and no licence |
+| GarudaNEX (`princepatel51204-dot/GarudaNEX`) | Jazzy | Gazebo Harmonic, PX4 SITL, its own facility of 60 by 40 m | uXRCE-DDS; Nav2's `cmd_vel` turned into offboard | a 16-ring 3D lidar | in the plane: slam_toolbox on a slice of the cloud, Nav2 (NavFn and MPPI), an octree beside it; an exploration by information gain, 58 of 78 goals reached in its one run | its odometry is PX4's, bridged; "GPS-denied" is the facility's description | MIT | 2026-08-07 | the right versions and a lidar; flies one level at a fixed height, so Urban's two storeys and a cave's slopes are outside it. An adapter (the lidar's topic, a goal to `NavigateToPose`) would fly it on a flat part of a world |
+| Nav3D (`saviodp7/nav3d`) | Jazzy (Ubuntu 24.04) | Gazebo Harmonic, an X500 with a depth camera | PX4 SITL v1.16.2 over uXRCE-DDS, `TrajectorySetpoint` | a depth point cloud; PX4's odometry | yes, in 3D: an OctoMap planning scene and a MoveIt global planner, a behaviour tree that replans when the path ahead is invalid | no | Apache-2.0 | 2026-11-18 | flies with an adapter in the "GNSS" level: a point cloud from the pair or the lidar, a goal as its action, PX4 1.16 to 1.17 messages. A master's thesis's stack: its speed and its behaviour in a long world are unknown |
+| swarm-autonomy (`Manas-arumalla/swarm-autonomy`) | Jazzy | Gazebo Harmonic, PX4 SITL, a city world | uXRCE-DDS; a bridge from the VIO to EKF2 with GNSS off | a stereo camera and an IMU, a downward camera | yes: an occupancy grid and distance field with an A\* and an elastic-band optimiser after EGO-Planner's formulation | yes: OpenVINS (vendored), 0.26 m mean error by its README | MIT | 2026-07-02 | the only one found with its own estimate, a planner and these versions at once; its README separates what is validated in PX4 SITL from what runs only in its headless simulator, and the task is a pursuit, not a goal. An adapter (the pair's topics, a goal) and a reading of its "implementation status" before anything else |
+| ros2-drone-sar-autonomy (`HARSHAVARDHAN-SEKAR/...`) | Humble | Gazebo Harmonic, PX4's `x500_depth` | MAVROS (position setpoints) | a depth camera, RGB | in the plane: a frontier explorer on OctoMap's projected map | no | MIT | 2026-10-19 | MAVROS and Humble, an exploration in a plane: an adapter and a port for less than the rows above give |
+| uosm_uav_stack (`limshoonkit/uosm_uav_stack`) | Humble (Jetpack 6.2) | PX4 SITL with Gazebo, its own virtual maps | PX4 offboard | a ZED Mini stereo camera and a 2D lidar | yes: EGO-Planner with preset or clicked waypoints | on hardware, the camera's; in the simulation not said | GPL-3.0 | 2026-03-18 | a stack built round its own vehicle's sensors (a 2D lidar): not without a port |
+| uav-mission-stack (`Lumin-edu/XeroLab-UAV`) | Humble | none in the repository ("Simulation packages are not included") | PX4 1.14 over uXRCE-DDS (branch `main`) or MAVROS | a Livox MID-360 | yes: EGO-Planner | yes: Point-LIO or FAST-LIO into EKF2 | none | 2026-10-20 | hardware bring-up for one lidar; no simulation side to adapt |
+
+**In one line: no candidate flies it as it is.** Three fly with an adapter
+and nothing rewritten, where the autopilot has its own position and the
+stack is a planner (px4-ros2-ego-planner-navigation, Nav3D, GarudaNEX in a
+plane); two would bring their own estimate (the MRS UAV System and
+swarm-autonomy), each with an adapter and an unfinished side of its own.
 
 ## 58. A Technical Report
 

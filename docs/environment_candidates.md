@@ -151,6 +151,239 @@ The AWS repositories are archived legacy assets. Their source geometry is useful
 for comparison, but their plugins, resource URIs, and rendering materials must
 not be treated as native Gazebo Harmonic content.
 
+## What Each World Loads, And Under Which Licence
+
+Read on 2026-12-07 (roadmap item 57, stage 0): before the worlds are handed to another stack, every model,
+mesh and texture a flown world loads is read against the licence recorded for it. What a world loads is taken
+from the materializer's own reports of the derived world, not from the world's file; the tables below are
+`tools/world_licences.py`'s output.
+
+| World | Loads | Licences | How it reaches a user | Verdict |
+|---|---|---|---|---|
+| Urban Circuit Practice 01 | 33 Fuel models | 24 CC-BY-4.0 and 8 CC0-1.0 in the bundle's inventory; 2 CC-BY-4.0 downloaded | the released bundle (`environment-assets-urban-v1`), with `LICENSES.json` and `ATTRIBUTION.md`; the textures of Urban Platform (173 files) and Tunnel Tile 1 (2 files) from Fuel by the preparation | redistributable whole, with attribution |
+| Cave Circuit Practice 01 | 44 Fuel models | 40 CC-BY-4.0, 5 CC0-1.0 (the world's own row among them) | the released bundle (`environment-assets-v1`) | redistributable whole, with attribution |
+| Finals Prize Round World 07 | 82 Fuel models | 60 CC-BY-4.0, 23 CC0-1.0 (the world's own row among them) | the released bundle (`environment-assets-v1`) | redistributable whole, with attribution |
+| The open sky (`open_sky_baylands`) | 2 Fuel models (baylands, 151 MB; Coast Water, 2 MB) and the autopilot's world file | CC-BY-4.0 both; the world file BSD-3-Clause | the world file in the repository (`environments/fixtures/open_sky_baylands/`), the two models from Fuel by the preparation | redistributable whole, with attribution |
+
+No world loads a model at a version other than the recorded one, and none loads a model recorded nowhere. A
+bundle's inventory lists what the bundle carries (`scripts/fuel_license_inventory.py` reads the materializer's
+model files); the four models the preparation downloads instead (the manifest's `visual_dependencies`) are in
+no bundle, and their licences, read from Fuel's metadata, are recorded in
+`environments/licenses/visual_dependencies.json` (a test holds the manifest's list to it). So nothing a world
+needs has to be left out of a distribution, and no script that fetches a withheld model is needed.
+
+What the worlds are flown with, beside their own models:
+
+| What | Where it comes from | Licence, read in | Redistributable |
+|---|---|---|---|
+| The vehicle's airframe, `x500` and `x500_base` (the propellers' and motors' meshes, `CF.png`) | PX4's simulation models (PX4/PX4-gazebo-models at `b6127f4`, under `external/PX4-Autopilot/Tools/simulation/gz/models/`); author Benjamin Perseghetti | BSD-3-Clause, "Copyright (c) 2022, Rudis Laboratories" (each model's own `LICENSE`) | yes, with the notice |
+| The open sky's world file, from PX4's `baylands.sdf` | the same repository, `worlds/` | BSD-3-Clause, "Copyright (c) 2022, PX4 Autopilot for Drones" (its `LICENSE`) | yes, with the notice |
+| The autopilot | PX4-Autopilot v1.17.0, cloned by `scripts/setup_px4_autopilot.sh` | BSD-3-Clause, "Copyright (c) 2012 - 2023, PX4 Development Team" (its `LICENSE`) | yes, with the notice; not carried by the repository |
+| The sensors and the vehicle's assembly: `lidar_3d_v1`, `stereo_tof_v1`, `x500_lidar_3d` (no mesh of their own) | `drone_city_nav/models/` | MIT, "Copyright (c) 2026 Alexander Aglerimov" (`LICENSE`) | yes |
+| The walking bodies (generated cylinders, no mesh) and the carried light (the model's own spot light) | `scripts/moving_bodies.py`, `scripts/carried_light.py` | MIT (the repository's) | yes |
+| The dark hall (`world.sdf` and `texture.png` generated from a seeded noise) and the compact passage | `environments/fixtures/` | MIT (the repository's; the fixtures' READMEs) | yes |
+| The truth grids, the distance fields, the topologies and the scenarios | the grids, fields and topologies built from the worlds' collision geometry by the repository's tools and carried by the map bundles; the scenarios in `drone_city_nav/config/` | the map bundles carry the world's attribution (a derived work of CC-BY-4.0 and CC0-1.0 models, `ATTRIBUTION.md` marks it modified); the scenarios MIT | yes, with attribution |
+
+### `urban_circuit_practice_01`
+
+The world: https://fuel.gazebosim.org/1.0/OpenRobotics/worlds/Urban%20Circuit%20Practice%2001, version 1, CC-BY-4.0 (Open Robotics, DARPA Subterranean Challenge environment assets). Recorded in the bundle's inventory: 32; the manifest's visual dependencies: 2; loaded today: 33; paths outside Fuel: 0.
+
+| Resource | Owner | Version loaded | Version recorded | Licence | Files loaded (SDF, meshes, textures) | Reaches a user | Redistributable |
+|---|---|---|---|---|---|---|---|
+| Artifact Proximity Detector | OpenRobotics | 6 | 6 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Base Station | OpenRobotics | 9 | 9 | CC0-1.0 | 1, 2, 2 | in the released bundle | yes |
+| Fiducial | OpenRobotics | 4 | 4 | CC0-1.0 | 1, 0, 0 | in the released bundle | yes |
+| Gas | OpenRobotics | 5 | 5 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| JanSport Backpack Red | OpenRobotics | 6 | 6 | CC0-1.0 | 1, 1, 1 | in the released bundle | yes |
+| Rescue Randy Sitting | OpenRobotics | 8 | 8 | CC0-1.0 | 1, 1, 1 | in the released bundle | yes |
+| Samsung J8 Black | OpenRobotics | 9 | 9 | CC0-1.0 | 1, 1, 1 | in the released bundle | yes |
+| Tunnel Tile 1 | OpenRobotics | 5 | 5 | CC-BY-4.0 | 0, 0, 2 | downloaded from Fuel by the preparation | yes, with attribution |
+| Tunnel Tile Blocker | OpenRobotics | 12 | 12 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Urban 2 Story | OpenRobotics | 14 | 14 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban 2 Story Large Side 1 | OpenRobotics | 10 | 10 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban 2 Story Large Side 1 Lights | OpenRobotics | 12 | 12 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban 2 Story Large Side 2 | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban 2 Story Lights | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban Bend Left | OpenRobotics | 8 | 8 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Urban Circuit Practice 01 | OpenRobotics | - | 1 | CC-BY-4.0 | none (named by the world's file alone) | in the released bundle | yes, with attribution |
+| Urban Elevation Up | OpenRobotics | 11 | 11 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Large Room Split | OpenRobotics | 11 | 11 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Large Room Split Lights | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban Platform | OpenRobotics | 3 | 3 | CC-BY-4.0 | 0, 0, 173 | downloaded from Fuel by the preparation | yes, with attribution |
+| Urban Service Room | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Service Room Centered | OpenRobotics | 6 | 6 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Service Room Lights | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban Service Room Straight | OpenRobotics | 6 | 6 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Service Room Straight Lights | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban Stairwell Platform Centered | OpenRobotics | 14 | 14 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Stairwell Platform Centered Lights | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban Starting Area | OpenRobotics | 13 | 13 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Straight | OpenRobotics | 8 | 8 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Urban Straight Door Right Extension | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Straight Door Right Extension Lights | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban Straight Door Right Flipped | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Straight Door Right Flipped Lights | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Vent | OpenRobotics | 10 | 10 | CC-BY-4.0 | 1, 1, 3 | in the released bundle | yes, with attribution |
+
+In one line: 33 resources loaded, 0 of them recorded nowhere, 0 at a version other than the recorded one.
+
+### `cave_circuit_practice_01`
+
+The world: https://fuel.gazebosim.org/1.0/OpenRobotics/worlds/Cave%20Circuit%20Practice%2001, version 2, CC-BY-4.0 (Open Robotics, DARPA Subterranean Challenge environment assets). Recorded in the bundle's inventory: 45; the manifest's visual dependencies: 0; loaded today: 44; paths outside Fuel: 0.
+
+| Resource | Owner | Version loaded | Version recorded | Licence | Files loaded (SDF, meshes, textures) | Reaches a user | Redistributable |
+|---|---|---|---|---|---|---|---|
+| Artifact Proximity Detector | OpenRobotics | 6 | 6 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Base Station | OpenRobotics | 9 | 9 | CC0-1.0 | 1, 2, 2 | in the released bundle | yes |
+| Cave 2 Way 01 Type A | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave 3 Way 01 Type A | OpenRobotics | 10 | 10 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave 3 Way 02 Type A | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave 3 Way Elevation 01 Type A | OpenRobotics | 13 | 13 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave 3 Way Elevation 02 Lights Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Cave 3 Way Elevation 02 Type A | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave 3 Way Elevation 03 Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave 4 Way 01 Type A | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Cap Type A | OpenRobotics | 6 | 6 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Cavern Type A | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Circuit Practice 01 | OpenRobotics | - | 2 | CC-BY-4.0 | none (named by the world's file alone) | in the released bundle | yes, with attribution |
+| Cave Corner 01 Type A | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Corner 02 Lights Type A | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Cave Corner 02 Type A | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Corner 03 Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Corner 04 Type A | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Elevation 01 Type A | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Elevation 02 Type A | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Elevation Corner Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Elevation Straight Lights Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Cave Elevation Straight Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Split Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Starting Area Type B | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Straight Shift Type A | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Straight Type A | OpenRobotics | 10 | 10 | CC-BY-4.0 | 1, 1, 15 | in the released bundle | yes, with attribution |
+| Cave Transition Type A to and from Type B | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Transition Type A to and from Type B Lights | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Cave U Turn 01 Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave U Turn Elevation Type A | OpenRobotics | 11 | 11 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Vertical Shaft Cantilevered Type A | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Vertical Shaft Dead End Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Vertical Shaft Straight Bottom Lights Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Cave Vertical Shaft Straight Bottom Type A | OpenRobotics | 10 | 10 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Vertical Shaft Straight Top Type A | OpenRobotics | 10 | 10 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Vertical Shaft Type A | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Climbing Helmet With Light | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 4 | in the released bundle | yes, with attribution |
+| Climbing Rope | OpenRobotics | 6 | 6 | CC-BY-4.0 | 1, 1, 3 | in the released bundle | yes, with attribution |
+| Fiducial | OpenRobotics | 4 | 4 | CC0-1.0 | 1, 0, 0 | in the released bundle | yes |
+| JanSport Backpack Red | OpenRobotics | 6 | 6 | CC0-1.0 | 1, 1, 1 | in the released bundle | yes |
+| Large Rock Fall | OpenRobotics | 4 | 4 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Medium Rock Fall | OpenRobotics | 5 | 5 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Rescue Randy Sitting | OpenRobotics | 8 | 8 | CC0-1.0 | 1, 1, 1 | in the released bundle | yes |
+| Samsung J8 Black | OpenRobotics | 9 | 9 | CC0-1.0 | 1, 1, 1 | in the released bundle | yes |
+
+In one line: 44 resources loaded, 0 of them recorded nowhere, 0 at a version other than the recorded one.
+
+### `finals_prize_round_world_07`
+
+The world: https://fuel.gazebosim.org/1.0/OpenRobotics/worlds/Finals%20Prize%20Round%20World%2007, version 1, CC-BY-4.0 (Open Robotics, DARPA Subterranean Challenge environment assets). Recorded in the bundle's inventory: 83; the manifest's visual dependencies: 0; loaded today: 82; paths outside Fuel: 0.
+
+| Resource | Owner | Version loaded | Version recorded | Licence | Files loaded (SDF, meshes, textures) | Reaches a user | Redistributable |
+|---|---|---|---|---|---|---|---|
+| Artifact Proximity Detector | OpenRobotics | 6 | 6 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Black and Decker Cordless Drill | OpenRobotics | 6 | 6 | CC0-1.0 | 1, 1, 1 | in the released bundle | yes |
+| Cave 3 Way 01 Type A | OpenRobotics | 10 | 10 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave 3 Way Elevation 01 Type A | OpenRobotics | 13 | 13 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave 4 Way 01 Type A | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Cap Type A | OpenRobotics | 6 | 6 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Cap Type B | OpenRobotics | 6 | 6 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Corner 01 Type A | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Corner 02 Type A | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Corner 03 Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Corner 03 Type A Lights | OpenRobotics | 4 | 4 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Cave Elevation Lights Type B | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Cave Elevation Type B | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Straight Shift Type A | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Straight Type A | OpenRobotics | 10 | 10 | CC-BY-4.0 | 1, 1, 12 | in the released bundle | yes, with attribution |
+| Cave Transition Type A to and from Type B | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave Transition Type A to and from Type B Lights | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Cave Tunnel Transition | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 24 | in the released bundle | yes, with attribution |
+| Cave U Turn 01 Type A | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Cave U Turn Elevation Type A | OpenRobotics | 11 | 11 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Climbing Helmet With Light | OpenRobotics | 9 | 9 | CC-BY-4.0 | 1, 1, 4 | in the released bundle | yes, with attribution |
+| Climbing Rope | OpenRobotics | 6 | 6 | CC-BY-4.0 | 1, 1, 3 | in the released bundle | yes, with attribution |
+| Constrained Tunnel Tile Short | OpenRobotics | 9 | 9 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Dust Emitter Dense | OpenRobotics | 5 | 5 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Fiducial | OpenRobotics | 4 | 4 | CC0-1.0 | 1, 0, 0 | in the released bundle | yes |
+| Finals Prize Round World 07 | OpenRobotics | - | 1 | CC-BY-4.0 | none (named by the world's file alone) | in the released bundle | yes, with attribution |
+| Finals Staging Area | OpenRobotics | 15 | 15 | CC-BY-4.0 | 1, 1, 20 | in the released bundle | yes, with attribution |
+| Fire Extinguisher | OpenRobotics | 5 | 5 | CC0-1.0 | 1, 1, 1 | in the released bundle | yes |
+| Fog Emitter2 | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Gas | OpenRobotics | 5 | 5 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| JanSport Backpack Red | OpenRobotics | 6 | 6 | CC0-1.0 | 1, 1, 1 | in the released bundle | yes |
+| Large Rock Fall | OpenRobotics | 4 | 4 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Medium Rock Fall | OpenRobotics | 5 | 5 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Rail Tunnel Corner | OpenRobotics | 5 | 5 | CC0-1.0 | 1, 1, 3 | in the released bundle | yes |
+| Rail Tunnel Elevation | OpenRobotics | 7 | 7 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Rail Tunnel End | OpenRobotics | 5 | 5 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Rail Tunnel Straight | OpenRobotics | 5 | 5 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Rescue Randy Sitting | OpenRobotics | 8 | 8 | CC0-1.0 | 1, 1, 1 | in the released bundle | yes |
+| Rough Tunnel Tile 4-way Intersection | OpenRobotics | 11 | 11 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Rough Tunnel Tile Vertical Shaft | OpenRobotics | 15 | 15 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Samsung J8 Black | OpenRobotics | 9 | 9 | CC0-1.0 | 1, 1, 1 | in the released bundle | yes |
+| SubT Challenge Cube | OpenRobotics | 5 | 5 | CC-BY-4.0 | 1, 1, 1 | in the released bundle | yes, with attribution |
+| Tunnel Tile 1 | OpenRobotics | 5 | 5 | CC-BY-4.0 | 1, 1, 32 | in the released bundle | yes, with attribution |
+| Tunnel Tile 2 | OpenRobotics | 16 | 16 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Tunnel Tile 2 Lights | OpenRobotics | 2 | 2 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Tunnel Tile 2 Rails | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Tunnel Tile 4 | OpenRobotics | 12 | 12 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Tunnel Tile 5 | OpenRobotics | 14 | 14 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Tunnel Tile 5 Lights | OpenRobotics | 2 | 2 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Tunnel Tile 5 Rails | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Tunnel Tile 6 | OpenRobotics | 16 | 16 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Tunnel Tile 6 Lights | OpenRobotics | 2 | 2 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Tunnel Tile 6 Rails | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Tunnel Tile 7 | OpenRobotics | 16 | 16 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Tunnel Tile Blocker | OpenRobotics | 12 | 12 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Universal Shift 2.5x2.5 | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Universal Shift 5x5 | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Universal Straight 10 | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Universal Straight 2.5 | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Universal Straight 5 | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 1, 9 | in the released bundle | yes, with attribution |
+| Urban 2 Story | OpenRobotics | 14 | 14 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban 2 Story Lights | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban 3-Way Right Intersection | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban 4way Intersection | OpenRobotics | 9 | 9 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Urban Bend Left | OpenRobotics | 8 | 8 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Urban Bend Right | OpenRobotics | 8 | 8 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Urban Cave Transition | OpenRobotics | 4 | 4 | CC-BY-4.0 | 1, 1, 26 | in the released bundle | yes, with attribution |
+| Urban Cave Transition 2 | OpenRobotics | 13 | 13 | CC-BY-4.0 | 1, 1, 4 | in the released bundle | yes, with attribution |
+| Urban Cave Transition Lights | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban Elevation Up | OpenRobotics | 11 | 11 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Elevation Up Lights | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban Platform | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 1, 163 | in the released bundle | yes, with attribution |
+| Urban Platform Open | OpenRobotics | 11 | 11 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Service Room Centered | OpenRobotics | 6 | 6 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Stairwell Platform Centered | OpenRobotics | 14 | 14 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Stairwell Platform Centered Lights | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban Straight | OpenRobotics | 8 | 8 | CC0-1.0 | 1, 1, 0 | in the released bundle | yes |
+| Urban Straight Door Left | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Straight Door Right Extension | OpenRobotics | 7 | 7 | CC-BY-4.0 | 1, 1, 0 | in the released bundle | yes, with attribution |
+| Urban Straight Door Right Extension Lights | OpenRobotics | 8 | 8 | CC-BY-4.0 | 1, 0, 0 | in the released bundle | yes, with attribution |
+| Urban Tunnel Transition | OpenRobotics | 5 | 5 | CC-BY-4.0 | 1, 1, 4 | in the released bundle | yes, with attribution |
+| Urban Tunnel Transition 2 | OpenRobotics | 17 | 17 | CC-BY-4.0 | 1, 1, 22 | in the released bundle | yes, with attribution |
+| Vent | OpenRobotics | 10 | 10 | CC-BY-4.0 | 1, 1, 3 | in the released bundle | yes, with attribution |
+
+In one line: 82 resources loaded, 0 of them recorded nowhere, 0 at a version other than the recorded one.
+
+### `open_sky_baylands`
+
+The world: repository:environments/fixtures/open_sky_baylands/world.sdf, version 1, CC-BY-4.0 (Open Robotics (the baylands and Coast Water models of Fuel); the world file the PX4 project's, BSD-3-Clause). Recorded in the bundle's inventory: 0; the manifest's visual dependencies: 2; loaded today: 2; paths outside Fuel: 0.
+
+| Resource | Owner | Version loaded | Version recorded | Licence | Files loaded (SDF, meshes, textures) | Reaches a user | Redistributable |
+|---|---|---|---|---|---|---|---|
+| baylands | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 3, 25 | downloaded from Fuel by the preparation | yes, with attribution |
+| Coast Water | OpenRobotics | 3 | 3 | CC-BY-4.0 | 1, 0, 0 | downloaded from Fuel by the preparation | yes, with attribution |
+
+In one line: 2 resources loaded, 0 of them recorded nowhere, 0 at a version other than the recorded one.
+
 ## Versioned Distribution Contract
 
 Large environment binaries are not stored in normal Git history. The manifest

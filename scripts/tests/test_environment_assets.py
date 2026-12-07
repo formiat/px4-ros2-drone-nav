@@ -101,6 +101,29 @@ class EnvironmentManifestTest(unittest.TestCase):
                 )
             )
 
+    def test_every_visual_dependency_has_its_licence_recorded(self) -> None:
+        # Roadmap item 57, stage 0: what the preparation downloads from Fuel is in
+        # no bundle and in no bundle's inventory; its licence is recorded apart.
+        manifest = load_manifest(MANIFEST_PATH)
+        recorded = json.loads(
+            (REPOSITORY / "environments/licenses/visual_dependencies.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        licences = {
+            (resource["owner"], resource["name"], resource["version"]): resource["license"]["spdx"]
+            for resource in recorded["resources"]
+        }
+        dependencies = {
+            (dependency["owner"], dependency["model"], dependency["version"])
+            for environment in manifest["environments"]
+            for dependency in environment["source"].get("visual_dependencies", [])
+        }
+
+        self.assertEqual(4, len(dependencies))
+        self.assertEqual(dependencies, set(licences))
+        self.assertEqual({"CC-BY-4.0"}, set(licences.values()))
+
     def test_committed_repository_fixture_matches_manifest(self) -> None:
         manifest = load_manifest(MANIFEST_PATH)
 

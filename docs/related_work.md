@@ -190,6 +190,56 @@ pages, none built or run here:
   whether the vehicle should yield at all); a learned policy in that place
   is not proposed.
 
+## The Benchmarks Of Avoidance: AvoidBench And FlightBench
+
+Read whole on 2026-12-07 (roadmap item 57, stage 0), not by their abstracts: AvoidBench (TU Delft; arXiv
+2301.07430v1 of 2023-01-18 and the README of `tudelft/AvoidBench`, MIT, last push 2025-03-25; its releases
+carry the scenes as a built Unity binary with no licence named) and FlightBench (Tsinghua; arXiv 2406.05687v3
+of 2025-05-19, the README of `thu-uav/FlightBench`, GPL-3.0, last push 2025-04-08, and its documentation
+page; the scenes and the render binary are downloads with no licence named). Both score a planner that
+avoids obstacles and give it the vehicle's true pose; neither flies a whole stack on its own estimate.
+
+| | AvoidBench | FlightBench | This project (roadmap item 57) |
+|---|---|---|---|
+| Simulator | Flightmare: RotorS dynamics in Gazebo Classic, Unity3D rendering over ZeroMQ; ROS 1 Noetic, Ubuntu 20.04, a GPU with CUDA for the SGM depth | Flightmare with Gazebo 11 dynamics, Unity rendering; ROS 1 Noetic, Ubuntu 20.04, CUDA 11.1 at least; all data over ROS to keep the transport's delay (about 45 ms) | Gazebo Harmonic with PX4 v1.17 SITL in the loop, ROS 2 Jazzy, one container |
+| Worlds | Two generated scenes: a forest of 160 by 160 m (trees, bushes, terrain) and a warehouse of textured cylinders; the obstacles placed by Poisson disc sampling, a new map a seed | Five fixed scenes: Forest, Maze, Multi-Waypoint, and two with textures and light (Forest-real, Office-real); ten tests in the paper, eight in the documentation; dynamic obstacles by a Unity script | Four worlds that are places (Urban, a cave, the finals world of DARPA SubT; a coast under the open sky), darkness, smoke, walking bodies |
+| The task | Start to goal, both drawn by a seed on opposite edges of the map; 30 maps by 10 or 30 trials; a trial ends at the goal, at a collision (Unity's mesh collider) or at a time limit | Start to goal along a test's fixed points (Multi-Waypoint: several goals in order at different heights); ten runs a test; the expected top speed set to 3 m/s for the methods that take one | A goal in a place of hundreds of metres (Urban 400 m of path), a survey, a return home; five flights a set |
+| What the stack is given | Stereo images, the SGM depth of them, the simulator's own depth (not advised), camera info, IMU, the goal, **the true odometry** (`/hummingbird/ground_truth/odometry`) | A depth image (true or SGM; 4 m range, 90 by 75 degrees, 30 Hz), RGB, IMU at 100 Hz, **the true odometry**; the privileged baselines the whole map | The sensors alone: the stereo pair and time of flight, or the 3D lidar; an IMU with the vehicle's imperfections; no GNSS, no true pose |
+| What the stack returns | One of four commands to the RPG controller: a pose, a velocity, a reference state, body rates with thrust; and the time each of its iterations took (`/hummingbird/iter_time`) | Body rates with thrust or attitude to a PD controller, or a velocity or a full state to an MPC | Setpoints to PX4's offboard interface over uXRCE-DDS; PX4 flies the vehicle |
+| Metrics of a flight | Success rate; path optimality (excess over an A\* path through the truth); energy (the integral of jerk); average goal velocity (the shortest path over the trial's time); mission progress (a projection on the start-goal line); processing time; a contrast factor between two algorithms or between the simulator and reality | Success rate (the goal within 1.5 m with no crash); average speed; computation time (mapping, planning, control); average acceleration, jerk and curvature; progress for the failed runs | No contact (R1); every goal within 2.0 m of the truth at its acknowledgement (R2); the mean speed on the simulation clock (R3, R8); the survey's coverage of the truth (R9) |
+| Metrics of a world | Traversability (the mean free path over a grid of points and headings, in vehicle diameters) and the relative gap size | Traversability obstruction (corridor spheres along a guide path), view occlusion (the obstacles in the field of view along it), angle over length (the path's turns) | None: a world is named, not scored |
+| Validated on a vehicle | Yes: three maps, twenty trials each, a 6 inch frame with a Jetson Xavier NX, an OAK-D and PX4; the success rate lower than the simulator's at the same traversability | Yes: full pipeline flights and hardware in the loop on a 250 mm frame with an Orin NX and PX4 over MAVLink; the trends keep their order | No |
+| Baselines | EGO-Planner, MBPlanner (its gain changed to fly to a goal), Agile-Autonomy (retrained) | Fast-Planner, EGO-Planner, TGK-Planner; Agile, LPA, NPE (learned); SBMT and LMT with the whole map | Its own stack alone |
+| Licence | Code MIT; the scenes ship as a built Unity binary with no licence named | Code GPL-3.0, as are five of the six third-party planners it lists; the scenes and the render binary are downloads with no licence named | Code MIT; the worlds' models CC-BY-4.0 and CC0-1.0 (step (a)) |
+
+Beside this project's requirements (R1 to R3, R7 to R9 of the [specification](specification.md)):
+
+- **R1 (no contact).** Both count a collision as the trial's failure and report a rate (FlightBench's best
+  ego-vision baseline reaches 0.5 to 0.6 in its hardest tests; AvoidBench's fall with traversability). Here one
+  contact fails the acceptance and is repaired. Comparable as it stands: a contact is a contact in all three. What
+  differs is the number of trials (ten to thirty a map against five a set) and that theirs is a rate to be
+  maximised, not a condition.
+- **R2 (the goal in truth).** FlightBench's goal radius is 1.5 m, this project's 2.0 m, AvoidBench's is not
+  given in the paper. In both the stack is told where it is: the goal is reached by a vehicle that knows its true
+  pose. Here the stack's own estimate says it has arrived and the truth judges it. Not comparable without
+  loss: their task measures avoidance and planning alone.
+- **R3 and R8 (the mean speed).** FlightBench's average speed is the integral of the true speed over the
+  flight's time; AvoidBench's average goal velocity is the shortest free path over the trial's time, which makes
+  speeds comparable between maps of different length. This project's mean is the flown path over the time on the
+  simulation clock. AvoidBench's form (the shortest path through the truth over the time) is the one that does
+  not reward a longer way round, and the truth grids here can give that shortest path.
+- **R7 (smoke) and R9 (the survey's coverage).** Neither has a counterpart: no smoke, no darkness, no
+  exploration task (MBPlanner, an exploration planner, was turned into a goal seeker for AvoidBench).
+- **What neither measures and this project does:** the estimator's error against the truth, the flight without
+  GNSS on the stack's own estimate, a loss of a sensor or of the estimator, the return home.
+- **What both measure and this project does not:** the difficulty of a world as a number (traversability; view
+  occlusion; the turns of a path), the path's optimality against the shortest free path, the smoothness of the
+  flight (acceleration, jerk, curvature), the computation time as a reported figure of the benchmark, and a
+  flight on a vehicle.
+
+What of this could be taken into the benchmark's tasks and score is proposed in roadmap item 57. No code is
+taken from either: FlightBench and five of its six planners are GPL-3.0 ("The Licence Rule" below).
+
 ## What Sets This Project Apart
 
 1. A full stack on ROS 2 with PX4 over uXRCE-DDS: nearly every stack that flies

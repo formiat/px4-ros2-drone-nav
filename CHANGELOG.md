@@ -27,6 +27,12 @@ release names the asset tags it was validated with.
   default; the gate and CI check the Rust code (`make quality-rust`). Third-party crates: rclrs and ros-env
   (ros2_rust, Apache-2.0), gz-msgs and gz-transport-sys (eduidl/gz-rs, Apache-2.0), libc and sha2 (MIT or
   Apache-2.0). `tools/series_means.py` reads the mean of every kept series of a group.
+- **What of the worlds may be redistributed, and who else could fly them** (roadmap item 57, stage 0): every
+  model the four flown worlds load is under CC-BY-4.0 or CC0-1.0, at its recorded version
+  (`tools/world_licences.py`, `docs/environment_candidates.md`); the licences of the four models the preparation
+  downloads from Fuel are recorded (`environments/licenses/visual_dependencies.json`). AvoidBench and FlightBench
+  read whole (`docs/related_work.md`); thirteen other stacks weighed by their READMEs, none flying the worlds as
+  it is.
 
 ## v0.9.0 (2026-12-06)
 

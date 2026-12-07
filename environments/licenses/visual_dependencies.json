@@ -1,0 +1,10 @@
+{
+  "read_from_fuel_on": "2026-12-07",
+  "resources": [
+    {"kind": "model", "license": {"name": "Creative Commons Attribution 4.0 International", "spdx": "CC-BY-4.0", "url": "https://creativecommons.org/licenses/by/4.0/"}, "name": "baylands", "owner": "OpenRobotics", "url": "https://fuel.gazebosim.org/1.0/OpenRobotics/models/baylands", "version": 3},
+    {"kind": "model", "license": {"name": "Creative Commons Attribution 4.0 International", "spdx": "CC-BY-4.0", "url": "https://creativecommons.org/licenses/by/4.0/"}, "name": "Coast Water", "owner": "OpenRobotics", "url": "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Coast%20Water", "version": 3},
+    {"kind": "model", "license": {"name": "Creative Commons Attribution 4.0 International", "spdx": "CC-BY-4.0", "url": "https://creativecommons.org/licenses/by/4.0/"}, "name": "Tunnel Tile 1", "owner": "OpenRobotics", "url": "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Tunnel%20Tile%201", "version": 5},
+    {"kind": "model", "license": {"name": "Creative Commons Attribution 4.0 International", "spdx": "CC-BY-4.0", "url": "https://creativecommons.org/licenses/by/4.0/"}, "name": "Urban Platform", "owner": "OpenRobotics", "url": "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Urban%20Platform", "version": 3}
+  ],
+  "schema": "drone_city_nav_fuel_visual_dependency_licenses_v1"
+}
