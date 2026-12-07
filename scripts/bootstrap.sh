@@ -30,7 +30,7 @@ for argument in "$@"; do
   esac
 done
 
-image_name="${DRONE_GAZEBO_DEV_IMAGE:-drone-gazebo-dev:latest}"
+image_name="${DRONE_GAZEBO_DEV_IMAGE:-drone-gazebo-dev-rust:latest}"
 px4_dir="${PX4_AUTOPILOT_DIR:-${repo_root}/external/PX4-Autopilot}"
 px4_binary="${px4_dir}/build/px4_sitl_default/bin/px4"
 workspace_setup="${repo_root}/install/setup.bash"
@@ -64,8 +64,9 @@ step "Dev image ${image_name}"
 if docker image inspect "${image_name}" >/dev/null 2>&1; then
   echo "present"
 else
-  echo "building (this downloads ROS 2, Gazebo and px4_msgs; expect a while)"
-  "${repo_root}/scripts/build_dev_image.sh"
+  echo "building (this downloads ROS 2, Gazebo and px4_msgs, then the Rust toolchain; expect a while)"
+  docker image inspect drone-gazebo-dev:latest >/dev/null 2>&1 || "${repo_root}/scripts/build_dev_image.sh"
+  "${repo_root}/scripts/build_dev_rust_image.sh"
 fi
 
 step "PX4 Autopilot at ${px4_dir}"

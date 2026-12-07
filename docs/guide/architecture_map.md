@@ -38,7 +38,7 @@ real vehicle; everything above it is the stack.
 | `simulation_truth_adapter_node`: the simulator's truth, for the checks alone | [simulation_truth_adapter_node.cpp](../../drone_city_nav/src/simulation_truth_adapter_node.cpp) | I5 |
 | `simulation_smoke_sensor_node`: smoke as a model the sensors read | [simulation_smoke_sensor_node.cpp](../../drone_city_nav/src/simulation_smoke_sensor_node.cpp), [simulation_smoke_model.cpp](../../drone_city_nav/src/simulation_smoke_model.cpp) | A13 |
 | `simulation_heading_source_node`: a heading for the profiles that take one | [simulation_heading_source_node.cpp](../../drone_city_nav/src/simulation_heading_source_node.cpp) | V2 |
-| The real vehicle's imperfections: the IMU stream's jitter, the cameras' faults, the light | [imu_stream_faults.py](../../scripts/imu_stream_faults.py), [camera_stream_faults.py](../../scripts/camera_stream_faults.py) | K52, F21, K28 |
+| The real vehicle's imperfections: the IMU stream's jitter, the cameras' faults, the light | [imu_stream_faults.rs](../../drone_fault_relays/src/bin/imu_stream_faults.rs), [camera_stream_faults.rs](../../drone_fault_relays/src/bin/camera_stream_faults.rs) | K52, F21, K28 |
 | `budget_relay_node`: each node's output delayed by its measured budget | [budget_relay_node.cpp](../../drone_city_nav/src/budget_relay_node.cpp), [budget_relay.py](../../drone_city_nav/launch/budget_relay.py) | K53 |
 | The autopilot's parameters, the simulation's and the vehicle's | [px4](../../drone_city_nav/config/px4), [setup_px4_autopilot.sh](../../scripts/setup_px4_autopilot.sh) | K34, V5 |
 

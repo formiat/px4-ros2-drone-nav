@@ -357,7 +357,7 @@ host (specification K24).
 | ESDF build rate (5 Hz) and its retry moments | `world/world_pipeline_3d.cpp`, `world/observed_world_builder_3d.cpp` | node, handed over by the controller (was monotonic) |
 | Ages of poses, scans, frames, horizons against their stamps (78 reads) | every node | node (already) |
 | Scan age the lidar-inertial estimator lets go (K23), the camera estimator's frame ages | the estimators | node (already) |
-| The carried light's schedule, the camera stream's faults | `scripts/carried_light.py`, `scripts/camera_stream_faults.py` | Gazebo's clock and the frames' own stamps (already) |
+| The carried light's schedule, the camera stream's faults | `scripts/carried_light.py`, `drone_fault_relays/src/bin/camera_stream_faults.rs` | Gazebo's clock and the frames' own stamps (already) |
 | Planner budget (150 ms), horizon assembly (12 ms), every `*_ms` duration of the tick, the memory, the estimators | planner, assembler, nodes | monotonic: they measure the host |
 | Receipt moment of the autopilot's local state, for the admission of its stamps | `production_mppi_node_navigation_input.cpp` | monotonic on purpose: the autopilot's clock must not run ahead of the receipts by more than a quarter of a second, which a sample every 20 ms holds at any factor flown |
 | Receipt moment of the autopilot's status, for the admission of its stamps | `production_mppi_node_inputs.cpp` | node (was monotonic): at a factor of 2.0 a status every half second ran a quarter of a second ahead of its monotonic receipts, the whole of the admission's lead, and the planner refused its ticks for seconds (r4181, r4182) |

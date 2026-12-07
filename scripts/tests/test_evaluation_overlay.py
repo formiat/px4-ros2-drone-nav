@@ -159,9 +159,9 @@ class StateWordsTest(unittest.TestCase):
         self.assertEqual("GNSS FAULT JAM+BAD TIME", OVERLAY.gnss_text([], "jam+bad_time"))
         overlay = (REPOSITORY / "scripts" / "evaluation_overlay.py").read_text()
         self.assertIn('create_subscription(String, "/evaluation/gnss_fault", on_gnss_fault, 10)', overlay)
-        relay = (REPOSITORY / "scripts" / "gnss_fault_relay.py").read_text()
-        self.assertIn('fault_pub = node.create_publisher(String, "/evaluation/gnss_fault", 1)', relay)
-        self.assertIn("fault_pub.publish(String(data=player.active_names(t_s)))", relay)
+        relay = (REPOSITORY / "drone_fault_relays/src/bin/gnss_fault_relay.rs").read_text()
+        self.assertIn('fault_publisher: node.create_publisher("/evaluation/gnss_fault".keep_last(1))?,', relay)
+        self.assertIn("let active = self.player.active_names(t_s);", relay)
 
     def test_the_truth_is_drawn_in_the_map_frame(self) -> None:
         # The held-out worlds (roadmap item 33) have a map frame moved from the

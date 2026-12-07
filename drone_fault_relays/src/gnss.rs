@@ -360,6 +360,62 @@ mod tests {
         assert_eq!(lines, 280);
     }
 
+    // What each variant of the table does to a fix (the Python relay's own test, carried over).
+    #[test]
+    fn every_variant_does_what_the_table_says() {
+        let still = |t_s: f64| Fix {
+            timestamp_us: (t_s * 1.0e6) as u64,
+            latitude_deg: 37.4,
+            longitude_deg: -122.0,
+            vel_d_mps: 0.0,
+            ..fix(0)
+        };
+        let moved_m = |played: &Fix| {
+            let to_m = std::f64::consts::PI / 180.0 * EARTH_RADIUS_M;
+            ((played.latitude_deg - 37.4) * to_m)
+                .hypot((played.longitude_deg + 122.0) * to_m * 37.4_f64.to_radians().cos())
+        };
+        let faults = EVERY_VARIANT.replace("bad_velocity@100:5:0.5", "bad_velocity@100:5");
+        let mut player = FaultPlayer::new(parse_faults(&faults).unwrap(), 7);
+        assert!(!player.play(5.0, still(5.0)).dropped); // before every fault
+        assert!(player.play(12.0, still(12.0)).dropped); // lost
+        assert!(player.play(21.0, still(21.0)).dropped); // flap: off for two seconds first
+        assert!(!player.play(23.0, still(23.0)).dropped); // then on for two
+        let jammed = player.play(31.0, still(31.0));
+        assert_eq!(
+            (jammed.fix_type, jammed.jamming_state),
+            (FIX_TYPE_NONE, JAMMING_STATE_DETECTED)
+        );
+        assert!(jammed.eph_m >= 50.0);
+        let degraded = player.play(41.0, still(41.0));
+        assert_eq!((degraded.fix_type, degraded.eph_m), (3, 10.0));
+        assert!((moved_m(&player.play(51.0, still(51.0))) - 2.0).abs() < 0.05);
+        assert!((moved_m(&player.play(59.0, still(59.0))) - 18.0).abs() < 0.2);
+        assert!((moved_m(&player.play(71.0, still(71.0))) - 100.0).abs() < 0.5);
+        let north = |t: u32| Fix {
+            latitude_deg: 37.4 + f64::from(t) * 1e-5,
+            ..still(f64::from(t))
+        };
+        for t in 75..84 {
+            player.play(f64::from(t), north(t));
+        }
+        let replayed = player.play(84.0, north(84));
+        assert!((replayed.latitude_deg - (37.4 + 79.0 * 1e-5)).abs() < 1e-9); // five seconds late
+        assert_eq!(replayed.timestamp_us, 84_000_000); // with the clock of now
+        let slow = player.play(101.0, still(101.0));
+        assert_eq!((slow.vel_n_mps, slow.vel_e_mps), (0.0, 0.0));
+        let frozen = player.play(111.0, still(111.0));
+        assert_eq!(
+            player.play(113.0, still(113.0)).timestamp_us,
+            frozen.timestamp_us
+        );
+        assert!(player.play(122.0, still(122.0)).dropped); // the outage
+        let returned = player.play(130.0, still(130.0));
+        assert!(!returned.dropped);
+        assert!((moved_m(&returned) - 50.0).abs() < 0.5);
+        assert!((moved_m(&player.play(200.0, still(200.0))) - 50.0).abs() < 0.5);
+    }
+
     #[test]
     fn the_seed_fixes_the_directions() {
         let jump =

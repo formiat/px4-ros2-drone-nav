@@ -28,8 +28,6 @@ def load(name: str):
     return module
 
 
-IMU = load("imu_stream_faults")
-CAMERA = load("camera_stream_faults")
 LIDAR = load("lidar_sweep_jitter")
 
 BASE_MODEL_SDF = """<?xml version="1.0"?>
@@ -188,56 +186,6 @@ class ConfigureImperfectionsTest(unittest.TestCase):
 
 
 class RelaysTest(unittest.TestCase):
-    def test_the_imu_jitter_profile_is_seeded_and_at_the_recordings_rate(self) -> None:
-        self.assertEqual(IMU.schedule("holes"), [IMU.ImuHole(60.0, 2.0), IMU.ImuHole(120.0, 4.0)])
-        gaps = IMU.schedule("jitter", 5, 600.0)
-        self.assertEqual(gaps, IMU.schedule("jitter", 5, 600.0))
-        self.assertNotEqual(gaps, IMU.schedule("jitter", 6, 600.0))
-        # 2.4 gaps a minute over ten minutes, within the draw's spread.
-        self.assertGreater(len(gaps), 12)
-        self.assertLess(len(gaps), 36)
-        for gap in gaps:
-            self.assertGreaterEqual(gap.length_s, IMU.GAP_SHORTEST_S)
-            self.assertLessEqual(gap.length_s, IMU.GAP_LONGEST_S)
-        rng = random.Random("test")
-        previous = 1_000_000
-        deviations = []
-        for i in range(2000):
-            stamp = 1_000_000 + 5_000 * (i + 1)
-            jittered = IMU.jittered_stamp_us(stamp, previous, rng)
-            self.assertGreater(jittered, previous)
-            self.assertLessEqual(abs(jittered - stamp), IMU.JITTER_CLIP_S * 1e6 + 1)
-            deviations.append(jittered - stamp)
-            previous = jittered
-        spread = (sum(d * d for d in deviations) / len(deviations)) ** 0.5
-        self.assertGreater(spread, 1500.0)
-        self.assertLess(spread, 3500.0)
-        import math
-        stamps = [4000 * i for i in range(2500)]
-        ripple = [(0.5 * math.sin(2 * math.pi * 55 * i / 250.0), 0.0, 9.81) for i in range(2500)]
-        row = IMU.window_row(stamps, ripple, [(0.0, 0.0, 0.0)] * 2500)
-        self.assertIn("period_ms=4.000", row)
-        self.assertIn("gap_max_ms=4.0", row)
-        rms_x = float([c for c in row if c.startswith("accel_diff_rms_x=")][0].split("=")[1])
-        self.assertAlmostEqual(rms_x, 0.5 * 1.275 / math.sqrt(2.0), delta=0.01)
-        self.assertIn("accel_diff_rms_z=0.0000", row)
-
-    def test_the_frames_stamp_moves_by_the_offset_and_the_bytes_stay(self) -> None:
-        from gz.msgs10.image_pb2 import Image
-
-        frame = Image()
-        frame.header.stamp.sec = 12
-        frame.header.stamp.nsec = 999_000_000
-        frame.width = 4
-        frame.height = 2
-        frame.data = bytes(range(24))
-        moved = Image.FromString(CAMERA.with_stamp_offset(frame.SerializeToString(), 2_000_000))
-        self.assertEqual((moved.header.stamp.sec, moved.header.stamp.nsec), (13, 1_000_000))
-        self.assertEqual(moved.data, frame.data)
-        back = Image.FromString(CAMERA.with_stamp_offset(frame.SerializeToString(), -2_000_000))
-        self.assertEqual((back.header.stamp.sec, back.header.stamp.nsec), (12, 997_000_000))
-        self.assertEqual(CAMERA.schedule("none", 1, 600.0), [])
-
     def test_the_sweeps_delay_stays_within_the_recordings_spread(self) -> None:
         rng = random.Random("sweeps")
         delays = [LIDAR.delay_s(rng) for _ in range(5000)]

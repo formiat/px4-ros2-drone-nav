@@ -7,7 +7,8 @@ user_gid="$(id -g)"
 container_home="/tmp/drone-gazebo-home-${user_uid}"
 container_runtime="/tmp/drone-gazebo-runtime-${user_uid}"
 container_xauthority="/tmp/drone-gazebo-xauthority-${user_uid}"
-image_name="${DRONE_GAZEBO_DEV_IMAGE:-drone-gazebo-dev:latest}"
+# The dev image with its Rust layer (docker/Dockerfile.rust, scripts/build_dev_rust_image.sh).
+image_name="${DRONE_GAZEBO_DEV_IMAGE:-drone-gazebo-dev-rust:latest}"
 
 # A flight asked for by its make target takes the checkout's lock here, before
 # the container exists: inside it the target builds and prepares the world

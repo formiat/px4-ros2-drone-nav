@@ -262,7 +262,7 @@ afterwards (specification A9). A floor touched in flight is a crash (r1184). Eve
 other contact destroys the vehicle, a rotor on a wall at 0.1 m/s included.
 The light's failures, its battery and the camera stream's
 failures are evaluation components (`scripts/carried_light.py`,
-`scripts/camera_stream_faults.py`): each writes its schedule and what it
+`drone_fault_relays/src/bin/camera_stream_faults.rs`): each writes its schedule and what it
 did beside the manifest, a contract test holds that no production source
 reads them, and the vehicle is told its battery's charge and nothing else. The
 failures' schedules count from the moment the vehicle is airborne, a metre

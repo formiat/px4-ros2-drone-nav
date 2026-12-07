@@ -163,6 +163,57 @@ mod tests {
             !in_a_hole(&holes, 59.999) && !in_a_hole(&holes, 62.0) && !in_a_hole(&holes, 124.0)
         );
         assert!(schedule("none", 0, 7200.0).is_err());
+        assert!(schedule("unknown", 0, 7200.0).is_err());
+    }
+
+    // The jitter profile is seeded and at the rate and spread of the recordings it was read from (K52).
+    #[test]
+    fn the_jitter_profile_is_seeded_and_at_the_recordings_rate() {
+        let gaps = schedule("jitter", 5, 600.0).unwrap();
+        assert_eq!(gaps, schedule("jitter", 5, 600.0).unwrap());
+        assert_ne!(gaps, schedule("jitter", 6, 600.0).unwrap());
+        // 2.4 gaps a minute over ten minutes, within the draw's spread.
+        assert!(gaps.len() > 12 && gaps.len() < 36);
+        for gap in &gaps {
+            assert!((GAP_SHORTEST_S..=GAP_LONGEST_S).contains(&gap.length_s));
+        }
+        let mut rng = PythonRandom::from_text("test");
+        let mut previous_us = 1_000_000;
+        let mut squares = 0.0;
+        for index in 1..=2000 {
+            let stamp_us = 1_000_000 + 5_000 * index;
+            let jittered_us = jittered_stamp_us(stamp_us, previous_us, &mut rng);
+            assert!(jittered_us > previous_us);
+            let deviation_us = jittered_us as f64 - stamp_us as f64;
+            assert!(deviation_us.abs() <= JITTER_CLIP_S * 1.0e6 + 1.0);
+            squares += deviation_us * deviation_us;
+            previous_us = jittered_us;
+        }
+        let spread_us = (squares / 2000.0).sqrt();
+        assert!(spread_us > 1500.0 && spread_us < 3500.0);
+    }
+
+    // A window's evidence row reads the cadence and the ripple of what went out.
+    #[test]
+    fn a_window_row_reads_the_cadence_and_the_ripple() {
+        let stamps: Vec<u64> = (0..2500).map(|index| 4000 * index).collect();
+        let ripple: Vec<[f32; 3]> = (0..2500)
+            .map(|index| {
+                let phase = 2.0 * std::f64::consts::PI * 55.0 * f64::from(index) / 250.0;
+                [(0.5 * phase.sin()) as f32, 0.0, 9.81]
+            })
+            .collect();
+        let row = window_row(&stamps, &ripple, &[[0.0; 3]; 2500]);
+        assert!(row.contains(&"period_ms=4.000".to_string()));
+        assert!(row.contains(&"gap_max_ms=4.0".to_string()));
+        let rms_x: f64 = row
+            .iter()
+            .find_map(|cell| cell.strip_prefix("accel_diff_rms_x="))
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!((rms_x - 0.5 * 1.275 / 2.0_f64.sqrt()).abs() < 0.01);
+        assert!(row.contains(&"accel_diff_rms_z=0.0000".to_string()));
     }
 
     // The schedules the Python relay drew from the same seeds (scripts/imu_stream_faults.py before its removal).

@@ -513,10 +513,11 @@ fi
 
 cd "${repo_root}"
 colcon --log-base "${colcon_log_base}" build \
-  --packages-select px4_ros2_cpp drone_city_nav --symlink-install \
+  --packages-select px4_ros2_cpp drone_city_nav drone_fault_relays --symlink-install \
   --build-base "${colcon_build_base}" \
   --install-base "${colcon_install_base}" \
-  --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+  --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+  --cargo-args --release --jobs "$(nproc --ignore=2)"
 set +u
 source "${colcon_install_base}/setup.bash"
 set -u

@@ -175,7 +175,7 @@ start_runtime_evidence_capture() {
       if imperfection_family_on stamps; then
         frame_offset_ms=$(( ${IMPERFECTION_SEED:-0} % 2 == 0 ? 2 : -2 ))
       fi
-      python3 "${repo_root}/scripts/camera_stream_faults.py" \
+      "${colcon_install_base}/drone_fault_relays/lib/drone_fault_relays/camera_stream_faults" \
         --world "${world_name}" --model "${default_gazebo_follow_target}" \
         --profile "${STREAM_FAULTS:-none}" --seed "${STREAM_FAULT_SEED:-0}" \
         --stamp-offset-ms "${frame_offset_ms}" \
@@ -212,7 +212,7 @@ start_runtime_evidence_capture() {
     # component: the estimators read its samples from the relay (the holes of
     # K28, or the jitter and gaps of the imperfections profile, K52).
     if [[ -n "${IMU_FAULTS:-}" && "${IMU_FAULTS}" != none ]]; then
-      python3 "${repo_root}/scripts/imu_stream_faults.py" \
+      "${colcon_install_base}/drone_fault_relays/lib/drone_fault_relays/imu_stream_faults" \
         --profile "${IMU_FAULTS}" --seed "${IMU_FAULT_SEED:-0}" \
         --output "${runtime_artifact_dir}/imu_stream.csv" \
         > "${runtime_artifact_dir}/imu_stream.log" 2>&1 &
@@ -221,7 +221,7 @@ start_runtime_evidence_capture() {
     # names, a relay the estimator reads the fixes through on the hybrid
     # profile (GNSS_FAULTS, empty for the honest signal; the seed the run's).
     if [[ "${LOCALIZATION_PROFILE:-}" == hybrid ]]; then
-      python3 "${repo_root}/scripts/gnss_fault_relay.py" \
+      "${colcon_install_base}/drone_fault_relays/lib/drone_fault_relays/gnss_fault_relay" \
         --faults "${GNSS_FAULTS:-}" --seed "${GNSS_FAULT_SEED:-${IMPERFECTION_SEED:-0}}" \
         --output "${runtime_artifact_dir}/gnss_relay.csv" \
         > "${runtime_artifact_dir}/gnss_relay.log" 2>&1 &

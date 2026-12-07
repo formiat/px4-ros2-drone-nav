@@ -70,7 +70,15 @@ If the image is missing or needs to be refreshed:
 
 ```bash
 ./scripts/build_dev_image.sh
+./scripts/build_dev_rust_image.sh
 ```
+
+The second script puts the Rust layer (`docker/Dockerfile.rust`) over the first one's image, as
+`drone-gazebo-dev-rust:latest`, the image the workflow scripts run: the pinned Rust toolchain, the colcon
+extensions that build a cargo package, and the Rust message generator with the message code `rclrs` reads, under
+`/opt/ros_rust`. The layers below it are the first image's own, so rebuilding the layer changes nothing a flight
+runs on. The workspace's Rust package is `drone_fault_relays` (the simulator's fault relays); `make build` builds
+it with the C++ packages, and cargo keeps the crates it downloads under `build/cargo-home`.
 
 Common workflow scripts also use the container entrypoint and can build or use
 the configured image depending on the local setup.
@@ -81,6 +89,7 @@ automatically:
 ```text
 /opt/ros/${ROS_DISTRO}/setup.bash
 /opt/px4_msgs_ws/install/setup.bash
+/opt/ros_rust/local_setup.bash
 ```
 
 You should not need to source these files manually. Use `ROS_SETUP_FILE` or
@@ -97,7 +106,7 @@ point-to-point flight:
 ```
 
 It checks the host tools and the NVIDIA runtime, builds the dev image if it is
-missing, clones PX4 Autopilot v1.17.0 into `external/PX4-Autopilot` (the setup
+missing (with its Rust layer), clones PX4 Autopilot v1.17.0 into `external/PX4-Autopilot` (the setup
 script then gives the client's IMU topic a rate limit of 1000 Hz in its
 `dds_topics.yaml`, so the stack reads every sample; specification K53) and builds
 `px4_sitl` there inside the container, clones px4-ros2-interface-lib into
@@ -110,6 +119,7 @@ The same steps by hand:
 
 ```bash
 ./scripts/build_dev_image.sh
+./scripts/build_dev_rust_image.sh
 ./scripts/setup_px4_autopilot.sh
 ./scripts/dev_shell.sh make -C external/PX4-Autopilot px4_sitl
 ./scripts/setup_px4_ros2_interface_lib.sh

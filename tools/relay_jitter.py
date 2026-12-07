@@ -45,9 +45,9 @@ SETS = {
     "faults": {"imu": "holes", "camera": "moderate", "camera_offset_ms": 0, "gnss": "lost@30:90"},
 }
 COMMANDS = {
-    "imu": "python3 scripts/imu_stream_faults.py",
-    "gnss": "python3 scripts/gnss_fault_relay.py",
-    "camera": "python3 scripts/camera_stream_faults.py",
+    "imu": "install/drone_fault_relays/lib/drone_fault_relays/imu_stream_faults",
+    "gnss": "install/drone_fault_relays/lib/drone_fault_relays/gnss_fault_relay",
+    "camera": "install/drone_fault_relays/lib/drone_fault_relays/camera_stream_faults",
 }
 IMU_IN = "/fmu/out/sensor_combined"
 IMU_OUT = IMU_IN + "/relayed"

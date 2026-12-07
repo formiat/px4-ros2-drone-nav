@@ -1596,7 +1596,7 @@ one measurement of trust (`gnss_trust.hpp`: agreeing while inside every
 gate, trusted once the agreement has lasted 5 s, ended by one disagreeing
 fix or by half a second without a fix, back after the window again, nothing
 remembered), the fix fused as an absolute position while trusted; the
-simulation's fault relay (`scripts/gnss_fault_relay.py`, `GNSS_FAULTS`)
+simulation's fault relay (`drone_fault_relays/src/bin/gnss_fault_relay.rs`, `GNSS_FAULTS`)
 playing the ten variants of the table. The gates are twice the 99th
 percentile of three honest flights (r2626 to r2628): position residual
 normalised 0.70, velocity 1.26, the fix against itself 2.0 m/s, the

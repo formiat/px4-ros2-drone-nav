@@ -10,9 +10,6 @@
 # flight's, K62), after the whole gate on a change to the estimators, the obstacle memory or the planner's input path;
 # X=1 when a replay fails or no bag is kept. Some fifteen minutes for the two sets.
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-# The gate builds and checks the Rust package, so it runs in the image that carries the Rust layer
-# (docker/Dockerfile.rust, built by scripts/build_dev_rust_image.sh).
-export DRONE_GAZEBO_DEV_IMAGE="${DRONE_GAZEBO_DEV_IMAGE:-drone-gazebo-dev-rust:latest}"
 mkdir -p log/tools; rm -f log/tools/gate_flag.txt
 if [[ "${1:-}" == "--replay" ]]; then
   (setsid bash -c '

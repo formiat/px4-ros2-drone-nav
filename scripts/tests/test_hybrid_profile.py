@@ -34,7 +34,7 @@ class HybridProfileTest(unittest.TestCase):
         self.assertIn('overrides["gnss_topic"] = gnss_topic.strip()', profiles)
         runtime = (REPOSITORY / "scripts/runtime_evidence_runtime.sh").read_text(encoding="utf-8")
         self.assertIn('if [[ "${LOCALIZATION_PROFILE:-}" == hybrid ]]; then', runtime)
-        self.assertIn("scripts/gnss_fault_relay.py", runtime)
+        self.assertIn("drone_fault_relays/lib/drone_fault_relays/gnss_fault_relay", runtime)
         self.assertIn("GNSS_FAULTS GNSS_FAULT_SEED", runtime)
         whitelist = (REPOSITORY / "scripts/container_run.sh").read_text(encoding="utf-8")
         self.assertIn("\n  GNSS_FAULTS\n  GNSS_FAULT_SEED\n", whitelist)
