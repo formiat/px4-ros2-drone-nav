@@ -1,8 +1,8 @@
 # Roadmap item 46: the workstation's gate on GitHub's runners. The x86-64 job builds the dev image with its Rust
 # layer and runs what ./tools/gates.sh runs: the format check (of the whole tree), the build, the unit tests (but the
-# two that need a CUDA device), the script tests, the Rust package's checks, clang-tidy and cppcheck. The arm64 job
-# builds the onboard image and the package in it without the simulator, with its unit tests
-# (tools/onboard_image.sh). Not here, and why (docs/testing.md, "Continuous Integration"): the replay of the kept
+# two that need a CUDA device), the script tests, the Rust packages' checks, clang-tidy and cppcheck. The arm64 job
+# builds the onboard image, the package in it without the simulator and the flight supervisor, with their unit
+# tests (tools/onboard_image.sh). Not here, and why (docs/testing.md, "Continuous Integration"): the replay of the kept
 # bags (6.6 GB, not under git), and every flight (no GPU on the runners; the acceptance stays on the workstation).
 # The runners, read on 2026-11-25: 4 CPUs, 16 GB, 14 GB of disk, six hours a job, free for a public repository on
 # x64 and arm64.
@@ -92,7 +92,8 @@ jobs:
           git config --global --add safe.directory /workspace &&
           source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash &&
           source /opt/ros_rust/local_setup.bash && make test-scripts'
-      # The Rust package: its format, clippy with every warning an error, its unit tests.
+      # The Rust packages (the fault relays, the flight supervisor): the format, clippy with every warning an
+      # error, the unit tests.
       - name: Rust checks
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "$GITHUB_WORKSPACE:/workspace"
@@ -125,5 +126,5 @@ jobs:
       - name: The external sources the build needs
         run: ./scripts/setup_px4_ros2_interface_lib.sh
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: The onboard image, the package without the simulator, its unit tests
+      - name: The onboard image, the package without the simulator, the flight supervisor, their unit tests
         run: tools/onboard_image.sh --arm64

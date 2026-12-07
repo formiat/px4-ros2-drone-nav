@@ -38,6 +38,10 @@ if [[ "${image_only}" == true ]]; then exit 0; fi
 cpuset=(); [[ -n "${ONBOARD_CPUSET:-}" ]] && cpuset=(--cpuset-cpus "${ONBOARD_CPUSET}")
 gpus=(); [[ "${arch}" == amd64 ]] && gpus=(--gpus all)
 cuda_mppi=ON; [[ "${cuda}" == off ]] && cuda_mppi=OFF
+# The onboard image carries none of the dev image's message crates of the old generator, so cargo there drops
+# their unused patch entries from the supervisor's lock file; the checkout's lock is put back as it was.
+kept_lock="$(mktemp)"; cp flight_supervisor/Cargo.lock "${kept_lock}"
+trap 'cp "${kept_lock}" flight_supervisor/Cargo.lock; rm -f "${kept_lock}"' EXIT
 # A home the caller may write: without one (a user the image does not know, GitHub's runner) ROS cannot open its log
 # directory and every test that starts a node fails in its fixture.
 docker run --rm --platform "${platform}" "${gpus[@]}" "${cpuset[@]}" --user "$(id -u):$(id -g)" --env HOME=/tmp \
@@ -61,12 +65,14 @@ docker run --rm --platform "${platform}" "${gpus[@]}" "${cpuset[@]}" --user "$(i
       --build-base build-onboard-${arch} --install-base install-onboard-${arch} \
       --cargo-args --release --jobs \${cargo_jobs} --event-handlers console_direct- 2>&1 | tail -3
     echo \"== build end \$(date -u +%H:%M:%S)\"
-    ctest --test-dir build-onboard-${arch}/drone_city_nav --output-on-failure 2>&1
     # The supervisor's unit tests, in the environment colcon built it in and from outside the checkout (Makefile,
-    # quality-rust).
+    # quality-rust); before the package's, two of which assume the development host's speed and fail under
+    # emulation.
     (set +u; source build-onboard-${arch}/flight_supervisor/colcon_command_prefix_build.sh; set -u
      cd / && cargo test --manifest-path /workspace/flight_supervisor/Cargo.toml \
        --target-dir /workspace/build-onboard-${arch}/flight_supervisor --release --locked --jobs \${cargo_jobs} 2>&1)
+    echo \"== supervisor tests end \$(date -u +%H:%M:%S)\"
+    ctest --test-dir build-onboard-${arch}/drone_city_nav --output-on-failure 2>&1
     echo \"== tests end \$(date -u +%H:%M:%S)\"
   " 2>&1 | tee -a "${log}"
 echo "== onboard image ${image} end $(date -u +%H:%M:%S)" | tee -a "${log}"
