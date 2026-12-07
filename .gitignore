@@ -7,6 +7,8 @@ install-*/
 log-*/
 .colcon/
 *.colcon
+# colcon-ros-cargo writes cargo's configuration into the directory colcon runs in.
+/.cargo/
 
 # Local agent transport
 .agent-io/

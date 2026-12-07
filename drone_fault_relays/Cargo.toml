@@ -1,0 +1,14 @@
+[package]
+name = "drone_fault_relays"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+gz-msgs = { version = "0.11", features = ["harmonic"] }
+gz-transport-sys = { version = "0.11", features = ["harmonic"] }
+libc = "0.2"
+rclrs = "0.8"
+ros-env = "0.3"
+sha2 = "0.10"

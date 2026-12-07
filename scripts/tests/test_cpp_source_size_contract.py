@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The source size contract: a hand-written source stays reviewable.
 
-A production source (C++, CUDA, Python, shell, the launch files among them)
+A production source (C++, CUDA, Rust, Python, shell, the launch files among them)
 holds at most 1000 non-blank lines, a test source 1500. From 90 percent of
 its limit a file is in the band: the test names it, and the file may only
 shrink or be split from there, never grow, until it is back under the band
@@ -30,6 +30,7 @@ SOURCE_SUFFIXES = {
     ".hpp",
     ".hxx",
     ".py",
+    ".rs",
     ".sh",
 }
 IGNORED_PATH_PARTS = {"build", "install", "log"}

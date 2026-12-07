@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>drone_fault_relays</name>
+  <version>0.0.0</version>
+  <description>The simulator's fault relays: the autopilot's IMU stream, its satellite fixes and the stereo pair's frames failing beside a flight. Evaluation components; no part of the vehicle's stack.</description>
+  <maintainer email="formiat95@gmail.com">Alexander Aglerimov</maintainer>
+  <license>MIT</license>
+
+  <depend>px4_msgs</depend>
+  <depend>std_msgs</depend>
+
+  <export>
+    <build_type>ament_cargo</build_type>
+  </export>
+</package>

@@ -48,8 +48,10 @@ class CiWorkflowTest(unittest.TestCase):
         self.assertEqual("ubuntu-24.04-arm", jobs["arm64"]["runs-on"])
         called = [target for step in jobs["x86-64"]["steps"]
                   for target in re.findall(r"make ([\w-]+)", step.get("run", ""))]
-        self.assertEqual(["build", "test", "test-scripts"], called)
+        self.assertEqual(["build", "test", "test-scripts", "quality-rust"], called)
         runs = "".join(step.get("run", "") for step in jobs["x86-64"]["steps"])
+        # The Rust layer goes over the image this job has just built, not over one pulled from elsewhere.
+        self.assertIn("BASE=drone-gazebo-dev:ci BUILDX_BUILDER=default ./scripts/build_dev_rust_image.sh", runs)
         # The format of the whole tree, the quality checks scoped by the push's or the pull request's base.
         self.assertIn("./scripts/check_cpp_quality.sh --all --format --no-build --no-test", runs)
         self.assertIn('--env QUALITY_BASE="$BASE"', runs)

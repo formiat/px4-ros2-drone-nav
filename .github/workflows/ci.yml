@@ -1,11 +1,11 @@
-# Roadmap item 46: the workstation's gate on GitHub's runners. The x86-64 job builds the dev image and runs what
-# ./tools/gates.sh runs: the format check (of the whole tree), the build, the unit tests (but the two that need a CUDA
-# device), the script tests, clang-tidy and cppcheck. The arm64 job builds the onboard image and the package in it
-# without the simulator, with its unit tests (tools/onboard_image.sh). Not here, and why (docs/testing.md,
-# "Continuous Integration"): the replay of
-# the kept bags (6.6 GB, not under git), and every flight (no GPU on the runners; the acceptance stays on the
-# workstation). The runners, read on 2026-11-25: 4 CPUs, 16 GB, 14 GB of disk, six hours a job, free for a public
-# repository on x64 and arm64.
+# Roadmap item 46: the workstation's gate on GitHub's runners. The x86-64 job builds the dev image with its Rust
+# layer and runs what ./tools/gates.sh runs: the format check (of the whole tree), the build, the unit tests (but the
+# two that need a CUDA device), the script tests, the Rust package's checks, clang-tidy and cppcheck. The arm64 job
+# builds the onboard image and the package in it without the simulator, with its unit tests
+# (tools/onboard_image.sh). Not here, and why (docs/testing.md, "Continuous Integration"): the replay of the kept
+# bags (6.6 GB, not under git), and every flight (no GPU on the runners; the acceptance stays on the workstation).
+# The runners, read on 2026-11-25: 4 CPUs, 16 GB, 14 GB of disk, six hours a job, free for a public repository on
+# x64 and arm64.
 name: CI
 
 on:
@@ -48,6 +48,10 @@ jobs:
           load: true
           cache-from: type=gha,scope=dev
           cache-to: type=gha,scope=dev,mode=max
+      # The Rust layer (docker/Dockerfile.rust) over the image just built, by the daemon's own builder: the
+      # buildx builder above does not see an image loaded into the daemon.
+      - name: The Rust layer
+        run: BASE=drone-gazebo-dev:ci BUILDX_BUILDER=default ./scripts/build_dev_rust_image.sh
       # Every check in the dev image as the runner's user, with a home it may write (git told the checkout is
       # safe: under act the steps run as root and git refused the checkout it did not own), CUDA's compiler on the path
       # and the ROS and px4_msgs setup sourced, as scripts/container_run.sh does on the workstation (without its
@@ -56,34 +60,45 @@ jobs:
       - name: Format check
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "$GITHUB_WORKSPACE:/workspace"
-          --workdir /workspace drone-gazebo-dev:ci bash -c
+          --workdir /workspace drone-gazebo-dev-rust:latest bash -c
           'export PATH=/usr/local/cuda/bin:$PATH LD_LIBRARY_PATH=/usr/local/cuda/lib64 &&
           git config --global --add safe.directory /workspace &&
           source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash &&
+          source /opt/ros_rust/local_setup.bash &&
           ./scripts/check_cpp_quality.sh --all --format --no-build --no-test'
       - name: Build
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "$GITHUB_WORKSPACE:/workspace"
-          --workdir /workspace drone-gazebo-dev:ci bash -c
+          --workdir /workspace drone-gazebo-dev-rust:latest bash -c
           'export PATH=/usr/local/cuda/bin:$PATH LD_LIBRARY_PATH=/usr/local/cuda/lib64 &&
           git config --global --add safe.directory /workspace &&
-          source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash && make build'
+          source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash &&
+          source /opt/ros_rust/local_setup.bash && make build'
       # The CUDA MPPI's code is compiled, and its two tests that need a CUDA device are left out: no runner has one.
       - name: Unit tests
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "$GITHUB_WORKSPACE:/workspace"
-          --workdir /workspace drone-gazebo-dev:ci bash -c
+          --workdir /workspace drone-gazebo-dev-rust:latest bash -c
           'export PATH=/usr/local/cuda/bin:$PATH LD_LIBRARY_PATH=/usr/local/cuda/lib64 &&
           git config --global --add safe.directory /workspace &&
           source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash &&
+          source /opt/ros_rust/local_setup.bash &&
           make test CTEST_EXCLUDE="^mppi_control_sequence_test_current|^mppi_engine_parity_test"'
       - name: Script tests
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "$GITHUB_WORKSPACE:/workspace"
-          --workdir /workspace drone-gazebo-dev:ci bash -c
+          --workdir /workspace drone-gazebo-dev-rust:latest bash -c
           'export PATH=/usr/local/cuda/bin:$PATH LD_LIBRARY_PATH=/usr/local/cuda/lib64 &&
           git config --global --add safe.directory /workspace &&
-          source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash && make test-scripts'
+          source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash &&
+          source /opt/ros_rust/local_setup.bash && make test-scripts'
+      # The Rust package: its format, clippy with every warning an error, its unit tests.
+      - name: Rust checks
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "$GITHUB_WORKSPACE:/workspace"
+          --workdir /workspace drone-gazebo-dev-rust:latest bash -c
+          'source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash &&
+          source /opt/ros_rust/local_setup.bash && make quality-rust'
       # clang-tidy and cppcheck (the build and the tests ran above) on the C++ files the push or the pull request
       # changes, as the gate scopes them
       # on the workstation (the whole tree takes hours): the base is the pull request's, the push's previous
@@ -95,10 +110,11 @@ jobs:
           if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then BASE=HEAD~1; fi;
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --env QUALITY_BASE="$BASE"
           --volume "$GITHUB_WORKSPACE:/workspace"
-          --workdir /workspace drone-gazebo-dev:ci bash -c
+          --workdir /workspace drone-gazebo-dev-rust:latest bash -c
           'export PATH=/usr/local/cuda/bin:$PATH LD_LIBRARY_PATH=/usr/local/cuda/lib64 &&
           git config --global --add safe.directory /workspace &&
           source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash &&
+          source /opt/ros_rust/local_setup.bash &&
           ./scripts/check_cpp_quality.sh --tidy --cppcheck'
 
   arm64:

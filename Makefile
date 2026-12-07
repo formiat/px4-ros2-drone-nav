@@ -3,10 +3,15 @@ SHELL := /usr/bin/env bash
 COLCON_BUILD_BASE ?= build
 COLCON_INSTALL_BASE ?= install
 COLCON_LOG_BASE ?= log
+# The Rust package (the simulator's fault relays, roadmap item 56) keeps the crates cargo downloads with the build
+# tree, which outlives the container and which colcon does not search for packages; cargo is left two cores.
+export CARGO_HOME ?= $(abspath $(COLCON_BUILD_BASE))/cargo-home
+CARGO_JOBS := $(shell nproc --ignore=2)
+CARGO_TARGET := --manifest-path $(CURDIR)/drone_fault_relays/Cargo.toml --target-dir $(abspath $(COLCON_BUILD_BASE))/drone_fault_relays --release --jobs $(CARGO_JOBS)
 
 .PHONY: build
 build:
-	colcon --log-base $(COLCON_LOG_BASE) build --packages-select px4_ros2_cpp drone_city_nav --symlink-install --build-base $(COLCON_BUILD_BASE) --install-base $(COLCON_INSTALL_BASE) --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+	colcon --log-base $(COLCON_LOG_BASE) build --packages-select px4_ros2_cpp drone_city_nav drone_fault_relays --symlink-install --build-base $(COLCON_BUILD_BASE) --install-base $(COLCON_INSTALL_BASE) --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON --cargo-args --release --jobs $(CARGO_JOBS)
 
 .PHONY: mppi-benchmark-build
 mppi-benchmark-build:
@@ -25,8 +30,17 @@ test-scripts:
 	python3 -m unittest discover scripts/tests
 
 .PHONY: quality
-quality:
+quality: quality-rust
 	./scripts/check_cpp_quality.sh
+
+# The Rust package's own checks: its format, clippy with every warning an error, its unit tests. cargo is run from
+# outside the checkout: colcon-ros-cargo leaves at its root a configuration that patches in every ROS message crate
+# of the image, and cargo warns of each one this package does not use.
+.PHONY: quality-rust
+quality-rust:
+	cargo fmt --manifest-path drone_fault_relays/Cargo.toml --check
+	cd / && cargo clippy $(CARGO_TARGET) --locked --all-targets -- --deny warnings
+	cd / && cargo test $(CARGO_TARGET) --locked
 
 .PHONY: format-check
 format-check:
@@ -35,6 +49,7 @@ format-check:
 .PHONY: format
 format:
 	./scripts/format_cpp_changed.sh
+	cargo fmt --manifest-path drone_fault_relays/Cargo.toml
 
 .PHONY: sim-environment-demo
 sim-environment-demo:
