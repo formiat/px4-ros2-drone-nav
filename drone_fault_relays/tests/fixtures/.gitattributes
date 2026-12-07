@@ -1,0 +1,2 @@
+# The schedules are the Python relays' own files, byte for byte: their lines end in CR LF, and git leaves them so.
+*.schedule.csv -text
