@@ -25,10 +25,11 @@ simulation's, in lockstep):
   rc_loss@T   the pilot's radio falls silent (with --rc it is heard from the start)
   cmd:stop@T, cmd:land@T, cmd:home@T, cmd:goal:X,Y,Z@T  the operator's commands
               on the mission's command channel
-  fault:stop:NODE@T, fault:resume:NODE@T  an injected failure of an onboard
-              process, for the failsafe ladder (specification K90): the flight's
-              own process whose executable is NODE is stopped where it stands
-              (SIGSTOP) and let go on (SIGCONT), as a hung computer does it
+  fault:stop:NODE@T, fault:resume:NODE@T, fault:kill:NODE@T  an injected failure
+              of an onboard process, for the failsafe ladder (specification K90):
+              the flight's own process whose executable is NODE is stopped where
+              it stands (SIGSTOP) and let go on (SIGCONT), as a hung computer does
+              it, or killed (SIGKILL), as a crashed one
 
 Every action and every change of each vehicle's mode and arming lands in the
 output CSV with its stamp; the vehicle is told nothing else.
@@ -71,7 +72,7 @@ def external_nav_state(can_set_nav_states_mask: int) -> int | None:
     return None
 FORCE_DISARM_MAGIC = 21196.0
 OPERATOR_COMMANDS = ("stop", "land", "home")
-FAULT_SIGNALS = {"stop": signal.SIGSTOP, "resume": signal.SIGCONT}
+FAULT_SIGNALS = {"stop": signal.SIGSTOP, "resume": signal.SIGCONT, "kill": signal.SIGKILL}
 
 
 def signal_processes(executable: str, signal_number: int) -> list[int]:
@@ -119,7 +120,7 @@ def parse_events(text: str) -> list[Event]:
         elif action.startswith("fault:"):
             parts = action.split(":")
             if len(parts) != 3 or parts[1] not in FAULT_SIGNALS or not parts[2]:
-                raise ValueError(f"a fault needs fault:stop:NODE or fault:resume:NODE: '{item}'")
+                raise ValueError(f"a fault needs fault:stop:NODE, fault:resume:NODE or fault:kill:NODE: '{item}'")
         elif action not in ("hold", "posctl", "land", "kill", "rc_loss"):
             raise ValueError(f"unknown pilot action '{action}'")
         events.append(Event(at_s, action))

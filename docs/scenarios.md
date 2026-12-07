@@ -92,7 +92,8 @@ receives:
 
 | Switch | What it does |
 |---|---|
-| `PILOT_EVENTS="ACTION@SECONDS;..."` | the pilot's actions on the autopilot's clock: `hold`, `posctl`, `land`, `kill` (the motors killed in flight), `rc_loss` (the radio falls silent); and the operator's commands on `/drone_city_nav/operator_command` (K31): `cmd:stop`, `cmd:land`, `cmd:home`, `cmd:goal:X,Y,Z`. Example: `PILOT_EVENTS="cmd:stop@80;cmd:goal:0.749,21.247,9.6@100"` |
+| `PILOT_EVENTS="ACTION@SECONDS;..."` | the pilot's actions on the autopilot's clock: `hold`, `posctl`, `land`, `kill` (the motors killed in flight), `rc_loss` (the radio falls silent); and the operator's commands on `/drone_city_nav/operator_command` (K31): `cmd:stop`, `cmd:land`, `cmd:home`, `cmd:goal:X,Y,Z`; and an injected failure of an onboard process by its executable's name: `fault:stop:NODE` (hung), `fault:resume:NODE`, `fault:kill:NODE` (crashed). Example: `PILOT_EVENTS="cmd:stop@80;cmd:goal:0.749,21.247,9.6@100"` |
+| `LAUNCH_EXIT_WATCH_S=SECONDS` | after a launch that returned by itself (a killed planner takes the whole launch down) the simulator and the autopilot are kept that many seconds of simulation longer, so that the record shows what the autopilot does with a vehicle whose stack has gone. Unset: the run ends with the launch |
 | `PILOT_RC=1` | a radio heard from the start (the pilot's sticks centred), so that `posctl` is possible and `rc_loss` is a loss |
 | `MAIN_BATTERY_DRAIN_S=SECONDS` | PX4's simulated battery drains from full to 5 % over that time; the mission weighs it against the way home and returns (K32). Without it the battery stays full |
 | `IMU_FAULTS=holes` | holes in the autopilot's IMU stream as the camera estimator receives it, 2 s at 60 s and 4 s at 120 s; the estimator starts again on the autopilot's pose after each (K28) |

@@ -165,10 +165,10 @@ class PilotAuthorityContractTest(unittest.TestCase):
         import tempfile
         import time
 
-        events = PILOT.parse_events("fault:resume:probe@9;fault:stop:probe@5")
+        events = PILOT.parse_events("fault:kill:probe@12;fault:resume:probe@9;fault:stop:probe@5")
         self.assertEqual([event.action for event in events],
-                         ["fault:stop:probe", "fault:resume:probe"])
-        for wrong in ("fault:kill:probe@5", "fault:stop@5", "fault:stop:@5"):
+                         ["fault:stop:probe", "fault:resume:probe", "fault:kill:probe"])
+        for wrong in ("fault:end:probe@5", "fault:stop@5", "fault:stop:@5"):
             with self.assertRaises(ValueError):
                 PILOT.parse_events(wrong)
 
@@ -198,6 +198,10 @@ class PilotAuthorityContractTest(unittest.TestCase):
                 time.sleep(0.1)
                 self.assertNotEqual(state(named.pid), "T")
                 self.assertEqual(PILOT.signal_processes("k90_no_such_process", signal.SIGSTOP), [])
+                self.assertEqual(PILOT.signal_processes("k90_fault_probe", PILOT.FAULT_SIGNALS["kill"]),
+                                 [named.pid])
+                self.assertEqual(named.wait(timeout=5), -signal.SIGKILL)
+                self.assertIsNone(beside.poll())
             finally:
                 named.kill()
                 beside.kill()

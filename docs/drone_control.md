@@ -73,7 +73,8 @@ mode and the autopilot's own failsafe take the vehicle from any rung
 `PILOT_EVENTS`: `fault:stop:production_mppi_node@T` hangs the planner,
 `fault:stop:lidar_inertial_odometry_node@T` or
 `fault:stop:visual_inertial_odometry_node@T` the estimator,
-`fault:resume:NODE@T` lets it go on, `kill@T` is the pilot's.
+`fault:resume:NODE@T` lets it go on, `fault:kill:NODE@T` kills a process
+as a crash does, `kill@T` is the pilot's.
 
 ## The Stack As A Mode Of PX4's Own
 

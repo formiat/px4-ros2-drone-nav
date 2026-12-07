@@ -890,9 +890,11 @@ if [[ "${smoke_duration_s}" != "0" ]]; then
       fi
       exit 0
     fi
+    watch_after_launch_exit
     print_log_tail "ROS launch" "${ros_log_file}"
     exit "${exit_code}"
   }
+  watch_after_launch_exit
   if [[ -n "${headless}" ]]; then
     check_headless_run
   fi

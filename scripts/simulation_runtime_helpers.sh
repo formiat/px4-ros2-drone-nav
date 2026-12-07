@@ -206,6 +206,18 @@ process_alive() {
   [[ -n "${state}" && "${state}" != "Z" ]]
 }
 
+# An injection flight (roadmap item 44) watches what the autopilot does with a
+# vehicle whose stack has gone: after a launch that returned by itself the
+# simulator, the autopilot and the captures are kept LAUNCH_EXIT_WATCH_S
+# seconds of simulation longer.
+watch_after_launch_exit() {
+  local watch_s
+  watch_s="$(awk -v s="${LAUNCH_EXIT_WATCH_S:-0}" -v f="${REAL_TIME_FACTOR:-1.0}" 'BEGIN { printf "%d", s / f }')"
+  [[ "${watch_s}" != "0" ]] || return 0
+  echo "LAUNCH_EXIT_WATCH wall_s=${watch_s}"
+  sleep "${watch_s}"
+}
+
 # A flight whose autopilot left before it ended is void, not a crash of the
 # stack (specification A15): the vehicle fell under frozen actuator outputs.
 # Called when the launch has returned and before anything is stopped.
