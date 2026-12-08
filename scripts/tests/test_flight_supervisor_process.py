@@ -64,6 +64,15 @@ class FlightSupervisorProcessTest(unittest.TestCase):
             self.assertIn(f"command={station.LONG_COMMANDS['stop']} result={ACCEPTED}", said["ack"])
             # An arming is never accepted (specification K29).
             self.assertIn(f"command={ARM_DISARM} result={UNSUPPORTED}", said["ack"])
+            # The command reaches a subscriber of the operator's channel with the channel's own
+            # quality of service (K31), as the mission monitor's and the offboard's are: r4955's
+            # `home` of a lost station was published volatile and heard by nobody.
+            channel = subprocess.run(
+                ["bash", "-c", f"source '{REPOSITORY}/install/setup.bash' && exec timeout 20 ros2 topic echo "
+                               "--no-daemon --once --qos-reliability reliable --qos-durability transient_local "
+                               "--qos-depth 10 /drone_city_nav/operator_command std_msgs/msg/String"],
+                env={**os.environ, "ROS_DOMAIN_ID": "97"}, capture_output=True, text=True, check=False)
+            self.assertIn("data: stop", channel.stdout, channel.stderr)
             process.send_signal(signal.SIGINT)
             self.assertEqual(process.wait(timeout=10.0), 0, "the supervisor did not end cleanly on SIGINT")
         finally:

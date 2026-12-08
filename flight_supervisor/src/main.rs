@@ -382,8 +382,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .keep_last(1)
                 .reliable(),
         )?,
+        // The operator's channel is transient local at every subscriber (K31): a
+        // volatile publisher is refused by them and its commands reach nobody.
         operator: node.create_publisher::<Text>(
-            "/drone_city_nav/operator_command".keep_last(10).reliable(),
+            "/drone_city_nav/operator_command"
+                .keep_last(10)
+                .reliable()
+                .transient_local(),
         )?,
         node: node.clone(),
         socket,
