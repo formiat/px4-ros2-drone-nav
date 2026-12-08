@@ -83,10 +83,12 @@ public:
     heat_point_pub_ = create_publisher<geometry_msgs::msg::PointStamped>(
         declare_parameter<std::string>("heat_point_topic", "/stereo_depth/heat_point"),
         rclcpp::SensorDataQoS{});
+    // The channel's quality of service, as every publisher of it (K26): a
+    // volatile one is refused by the flight supervisor's subscription.
     mission_event_pub_ = create_publisher<std_msgs::msg::String>(
         declare_parameter<std::string>("mission_event_topic",
                                        "/drone_city_nav/mission_events"),
-        10);
+        rclcpp::QoS{50}.reliable().transient_local());
     // The lidar's reach the memory keeps (the registration's 35 m) is the cone's reach
     // too.
     scan_range_m_ = declare_parameter<double>("scan_maximum_range_m", 35.0);

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import math
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -242,6 +243,20 @@ class EvaluationNamespaceContractTest(unittest.TestCase):
         self.assertNotIn('"SMOKE_', offboard + sources["mission_monitor_node.cpp"])
         self.assertIn('"MISSION_LANDED disarmed="', sources["mission_monitor_node.cpp"])
         self.assertIn('"OPERATOR_COMMAND "', sources["mission_monitor_node.cpp"])
+
+    def test_every_publisher_of_the_events_channel_offers_the_channels_quality_of_service(self) -> None:
+        # Specification K26, K104: the flight supervisor reads the channel reliable and transient
+        # local to pass the events on to a station; a publisher that offers less is refused by
+        # that subscription and its events reach nobody there (the heat events' two publishers,
+        # found in the flights of 2026-12-07).
+        publisher = re.compile(
+            r"mission_event_pub_ = create_publisher<std_msgs::msg::String>\(\s*"
+            r"declare_parameter<std::string>\(\s*\"mission_event_topic\",\s*"
+            r"\"/drone_city_nav/mission_events\"\),\s*([^;]*)\);")
+        offered = [quality for path in sorted((REPOSITORY / "drone_city_nav/src").glob("*.cpp"))
+                   for quality in publisher.findall(path.read_text())]
+        self.assertEqual(len(offered), 6)
+        self.assertEqual(set(offered), {"rclcpp::QoS{50}.reliable().transient_local()"})
 
     def test_both_rviz_views_show_the_overlay_and_rviz_starts_it(self) -> None:
         for name, view in (("city_nav_debug.rviz", "follow"),
