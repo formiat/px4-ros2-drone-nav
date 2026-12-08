@@ -2,7 +2,7 @@
 // extract_bag.py output (DIR/scans.bin, DIR/imu.csv), merging IMU and scans by stamp (IMU delivered up to
 // the scan stamp), and writes DIR/replay.csv (or out=PATH): stamp_ns,x,y,z,healthy,information,degenerate,
 // bias_x,bias_y,bias_z (the accelerometer's bias the estimator holds, body frame),vx,vy,vz,roll,pitch,yaw (rad, the
-// estimate's attitude), plus PATH.ms with the registration time p50 p95 p99 max and the count
+// estimate's attitude),matched,residual (the scan's registration: the matched fraction, the residual's rms), plus PATH.ms with the registration time p50 p95 p99 max and the count
 // over 100 ms. Keys: lag gate keyframes kftrans iterations corr recovery cell info floor acc range points voxel tiltshare
 // (the registration's tilt prior share), truth=PATH (the flight's gz_pose.csv as the outside level), attitude=PATH (the
 // record's attitude.csv, the autopilot's own attitude as the level), baro=PATH and heightshare=S (the record's baro.csv as
@@ -170,7 +170,7 @@ int main(int argc, char** argv) {
       e = closure.apply(e);
     }
 #endif
-    std::fprintf(out, "%lld,%.4f,%.4f,%.4f,%d,%.4f,%zu,%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%.5f,%.5f,%.5f\n", stamp, e.position_ned_m.x(), e.position_ned_m.y(), e.position_ned_m.z(), e.healthy ? 1 : 0, e.information_per_point, e.degenerate_axes, e.accelerometer_bias_mps2.x(), e.accelerometer_bias_mps2.y(), e.accelerometer_bias_mps2.z(), e.velocity_ned_mps.x(), e.velocity_ned_mps.y(), e.velocity_ned_mps.z(), std::atan2(2.0 * (e.body_to_ned.w() * e.body_to_ned.x() + e.body_to_ned.y() * e.body_to_ned.z()), 1.0 - 2.0 * (e.body_to_ned.x() * e.body_to_ned.x() + e.body_to_ned.y() * e.body_to_ned.y())), std::asin(std::max(-1.0, std::min(1.0, 2.0 * (e.body_to_ned.w() * e.body_to_ned.y() - e.body_to_ned.z() * e.body_to_ned.x())))), std::atan2(2.0 * (e.body_to_ned.w() * e.body_to_ned.z() + e.body_to_ned.x() * e.body_to_ned.y()), 1.0 - 2.0 * (e.body_to_ned.y() * e.body_to_ned.y() + e.body_to_ned.z() * e.body_to_ned.z())));
+    std::fprintf(out, "%lld,%.4f,%.4f,%.4f,%d,%.4f,%zu,%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%.5f,%.5f,%.5f,%.4f,%.4f\n", stamp, e.position_ned_m.x(), e.position_ned_m.y(), e.position_ned_m.z(), e.healthy ? 1 : 0, e.information_per_point, e.degenerate_axes, e.accelerometer_bias_mps2.x(), e.accelerometer_bias_mps2.y(), e.accelerometer_bias_mps2.z(), e.velocity_ned_mps.x(), e.velocity_ned_mps.y(), e.velocity_ned_mps.z(), std::atan2(2.0 * (e.body_to_ned.w() * e.body_to_ned.x() + e.body_to_ned.y() * e.body_to_ned.z()), 1.0 - 2.0 * (e.body_to_ned.x() * e.body_to_ned.x() + e.body_to_ned.y() * e.body_to_ned.y())), std::asin(std::max(-1.0, std::min(1.0, 2.0 * (e.body_to_ned.w() * e.body_to_ned.y() - e.body_to_ned.z() * e.body_to_ned.x())))), std::atan2(2.0 * (e.body_to_ned.w() * e.body_to_ned.z() + e.body_to_ned.x() * e.body_to_ned.y()), 1.0 - 2.0 * (e.body_to_ned.y() * e.body_to_ned.y() + e.body_to_ned.z() * e.body_to_ned.z())), e.matched_fraction, e.residual_rms_m);
   }
   std::fclose(out); std::fclose(scans);
 #ifndef REPLAY_WITHOUT_CLOSURE
