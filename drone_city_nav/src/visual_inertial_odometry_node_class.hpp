@@ -473,6 +473,9 @@ private:
     // The pose in the map's frame, as the autopilot receives it.
     applyMapFrame(estimate, pair.stamp_ns);
     if (frame_log_) {
+      // The down axis in the body frame: the roll and the pitch of the estimate.
+      const Eigen::Vector3d down =
+          estimate.body_to_ned.conjugate() * Eigen::Vector3d::UnitZ();
       RCLCPP_INFO(
           get_logger(),
           "VIO_FRAME stamp_s=%.3f imu=%" PRIu64 " imu_used=%zu imu_digest=%016" PRIx64
@@ -480,7 +483,8 @@ private:
           "mag_age_ms=%.1f mag_innovation_deg=%.4f observations=%016" PRIx64
           " imu_lag_ms=%.3f tracked=%zu candidates=%zu untriangulated=%zu used=%zu "
           "gated=%zu clones=%zu residual=%.6f healthy=%d position=(%.4f,%.4f,%.4f) "
-          "yaw=%.5f",
+          "yaw=%.5f roll=%.5f pitch=%.5f velocity=(%.4f,%.4f,%.4f) "
+          "accelerometer_bias=(%.4f,%.4f,%.4f)",
           1.0e-9 * static_cast<double>(pair.stamp_ns),
           imu_samples_ - imu_at_last_frame_, imu.samples, imu.hash, heights_applied_,
           last_height_m_,
@@ -491,7 +495,11 @@ private:
           estimate.used_features, estimate.gated_features, estimate.clones,
           estimate.residual_rms_sigma, estimate.healthy ? 1 : 0,
           estimate.position_ned_m.x(), estimate.position_ned_m.y(),
-          estimate.position_ned_m.z(), mapYaw(estimate));
+          estimate.position_ned_m.z(), mapYaw(estimate), std::atan2(down.y(), down.z()),
+          -std::asin(std::clamp(down.x(), -1.0, 1.0)), estimate.velocity_ned_mps.x(),
+          estimate.velocity_ned_mps.y(), estimate.velocity_ned_mps.z(),
+          estimate.accelerometer_bias_mps2.x(), estimate.accelerometer_bias_mps2.y(),
+          estimate.accelerometer_bias_mps2.z());
     }
     imu_at_last_frame_ = imu_samples_;
     publishPose(estimate, pair.left->header.stamp);
