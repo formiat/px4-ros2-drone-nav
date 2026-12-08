@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -560,6 +561,24 @@ class RunDroneNavSimLaunchContractTest(unittest.TestCase):
             self.text.index('run_px4_instance "${instance}"'),
         )
         self.assertIn('param show EKF2_GPS_DELAY', self.text)
+
+    def test_px4_starts_on_the_hover_thrust_of_the_vehicle_flown(self) -> None:
+        # Specification K106: the airframe's default of 0.60 is neither
+        # vehicle's, and the controller's change to its estimate in the plan's
+        # first second left its integrator charged downwards (r4984).
+        hover_thrust = {}
+        for sensors, localization in (("stereo_tof", "visual_inertial"),
+                                      ("lidar", "lidar_inertial")):
+            hover_thrust[sensors] = subprocess.run(
+                ["bash", "-c",
+                 f'source "{RUNTIME_HELPERS}"; source "{PX4_PARAMETER_RUNTIME}"; '
+                 f"navigation_sensor_profile={sensors}; "
+                 f"localization_profile={localization}; "
+                 "enable_simulation_heading_source=false; "
+                 "export_px4_estimator_parameters; "
+                 'printf %s "${PX4_PARAM_MPC_THR_HOVER}"'],
+                check=True, capture_output=True, text=True).stdout
+        self.assertEqual(hover_thrust, {"stereo_tof": "0.72", "lidar": "0.78"})
 
     def test_single_vehicle_flights_fly_without_gnss_by_default(self) -> None:
         # Roadmap items 13 and 16 closed on the estimators; every single-vehicle

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The PX4 parameters one simulated vehicle flies with: the estimator sources
-# of the localization profile and the simulation-only heading source, exported
-# for the autopilot's startup, and the speed and acceleration profile, streamed
-# into its SITL console. Sourced by run_drone_nav_sim.sh, which owns every
-# variable read here.
+# of the localization profile, the simulation-only heading source and the
+# vehicle's hover thrust, exported for the autopilot's startup, and the speed
+# and acceleration profile, streamed into its SITL console. Sourced by
+# run_drone_nav_sim.sh, which owns every variable read here.
 
 # The estimator sources are set before the autopilot starts, not typed into
 # its console afterwards: rcS applies every PX4_PARAM_<name> before it starts
@@ -116,6 +116,20 @@ export_px4_estimator_parameters() {
     export PX4_PARAM_SIM_BAT_MIN_PCT=5
   else
     export PX4_PARAM_SIM_BAT_MIN_PCT=100
+  fi
+  # The hover thrust the position controller starts on is the vehicle's own
+  # (specification K106): 0.78 with the lidar on it and 0.72 without (the
+  # estimator's settled value in 442 flights, 0.773 to 0.799 and 0.713 to
+  # 0.726). The airframe's default is 0.60, and the controller left it for the
+  # estimate two seconds into the flight, in the first second of the plan,
+  # keeping the thrust of that moment by its integrator: a charge of 0.64 m/s2
+  # downwards at the median and up to 1.67 that the feedback then removed over
+  # seconds. r4984 sank 1.45 m from its takeoff onto the pad at 0.85 m/s with
+  # every planned horizon asking 0.5 to 0.9 m/s2 upwards.
+  if [[ "${navigation_sensor_profile}" == "stereo_tof" ]]; then
+    export PX4_PARAM_MPC_THR_HOVER=0.72
+  else
+    export PX4_PARAM_MPC_THR_HOVER=0.78
   fi
 }
 

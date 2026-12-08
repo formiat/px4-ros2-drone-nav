@@ -6,7 +6,7 @@ specification K34).
 
 | Set | Where | For |
 | --- | --- | --- |
-| Simulation | `scripts/px4_parameter_runtime.sh`: the estimator's sources and the battery exported as `PX4_PARAM_*` before PX4 starts, the speed profile typed into its console | every flight in Gazebo |
+| Simulation | `scripts/px4_parameter_runtime.sh`: the estimator's sources, the battery and the vehicle's hover thrust exported as `PX4_PARAM_*` before PX4 starts, the speed profile typed into its console | every flight in Gazebo |
 | Real vehicle | `drone_city_nav/config/px4/real_vehicle.params` (QGroundControl's format) | a vehicle with this stack on its companion computer |
 
 ## What differs and why
@@ -23,6 +23,7 @@ specification K34).
 | `BAT1_*`, `BAT_*_THR`, `COM_LOW_BAT_ACT` | PX4's defaults | the battery's cells and capacity, PX4's thresholds and its return/land action | with a capacity PX4 estimates the time left the mission weighs against the way home |
 | `EKF2_*` | the localization profile's (`LOCALIZATION_PROFILE`) | the same sources: external odometry, no GNSS, no magnetometer | the estimators of the stack are the vehicle's position source |
 | `COM_DISARM_LAND` | PX4's default, 2 s | 2 s | every mission ends with a landing and this disarm (K30) |
+| `MPC_THR_HOVER` | the vehicle's: 0.78 with the lidar on it, 0.72 without | the vehicle's own, measured in a hover (PX4's estimate, `hover_thrust_estimate`) | the position controller flies on it until its estimator's value turns valid, two seconds into the flight, and keeps the thrust of that moment by its integrator: a value that is not the vehicle's (the simulated airframe's default is 0.60) leaves the integrator charged through the first seconds of the plan (specification K106, r4984) |
 
 ## The pilot and the stack
 
