@@ -454,10 +454,9 @@ private:
   }
 
   // The loop closures beside the filter: a keyframe every half metre of a
-  // healthy estimate, a reading every metre on a thread of its own (three
-  // registrations against submaps of forty scans, a third of a second), one
-  // at a time, taken five scans after its keyframe whatever the thread's pace
-  // so that a flight and its replay take it at the same scan; an accepted
+  // healthy estimate, a reading every metre on a thread of its own, one at a
+  // time, taken kLidarLoopReadingScans after its keyframe whatever the
+  // thread's pace so that a flight and its replay take it at the same scan; an accepted
   // closure moves the frame the estimate is published in, at its rates.
   [[nodiscard]] LidarInertialEstimate
   closeLoops(const std::int64_t stamp_ns,
@@ -472,8 +471,7 @@ private:
       dead_reckoned_s_ += 1.0e-9 * static_cast<double>(stamp_ns - last_loop_stamp_ns_);
     }
     last_loop_stamp_ns_ = stamp_ns;
-    constexpr int kReadingScans{5};
-    if (loop_reading_.valid() && ++loop_reading_scans_ >= kReadingScans) {
+    if (loop_reading_.valid() && ++loop_reading_scans_ >= kLidarLoopReadingScans) {
       const LidarLoopClosureReport report = loop_reading_.get();
       if (report.candidates > 0U) {
         RCLCPP_INFO(get_logger(), "%s mode=%s",

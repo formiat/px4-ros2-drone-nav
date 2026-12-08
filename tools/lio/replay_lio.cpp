@@ -13,7 +13,7 @@
 // hole_from and hole_to (seconds from the first scan) drop the scans of that window, so that the scan after it
 // must register from a prior the IMU alone carried: the recovery's case. closure=act|measure (roadmap item 41, the
 // lidar set) runs the loop closure beside the estimator as the node does: a keyframe every half metre of a healthy
-// estimate, a reading every metre taken five scans after its keyframe, an accepted one moving the published frame at
+// estimate, a reading every metre taken kLidarLoopReadingScans after its keyframe, an accepted one moving the published frame at
 // its rates (act) or read alone (measure); the replay then writes the published estimate, and PATH.closures holds
 // a line a reading.
 #include "drone_city_nav/lidar_inertial_odometry.hpp"
@@ -153,7 +153,7 @@ int main(int argc, char** argv) {
     durations.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
 #ifndef REPLAY_WITHOUT_CLOSURE
     if (closures != nullptr) {
-      // The node's order: the reading five scans after its keyframe, then this scan's keyframe, then the frame.
+      // The node's order: the reading kLidarLoopReadingScans after its keyframe, then this scan's keyframe, then the frame.
       ++scan_count;
       if (e.degenerate_axes > 0U && last_closure_stamp > 0) dead_reckoned_s += static_cast<double>(stamp - last_closure_stamp) * 1e-9;
       last_closure_stamp = stamp;
@@ -165,7 +165,7 @@ int main(int argc, char** argv) {
       }
       if (e.healthy && closure.due(e.position_ned_m)) {
         const LidarLoopClosure::Added added = closure.add(stamp, thinLidarScan(points, config), e.position_ned_m, e.body_to_ned, dead_reckoned_s);
-        if (added.read && readings.empty()) readings.push_back({scan_count + 5U, closure.read(added.index, closure_mode == "act")});
+        if (added.read && readings.empty()) readings.push_back({scan_count + static_cast<std::size_t>(kLidarLoopReadingScans), closure.read(added.index, closure_mode == "act")});
       }
       e = closure.apply(e);
     }

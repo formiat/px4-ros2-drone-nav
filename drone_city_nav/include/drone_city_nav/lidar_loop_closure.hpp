@@ -100,6 +100,14 @@ struct LidarLoopClosureConfig {
   double offset_yaw_rate_radps{0.0175};
 };
 
+// A keyframe's reading is taken this many scans after its keyframe, in a
+// flight and in its replay alike, so that both take it at the same scan; the
+// scan's thread waits for it only when it is later than that. With the
+// carried hypotheses a reading registers up to eleven candidates, 1.13 to
+// 1.24 s in the finals world's tunnels (r5001), and at five scans the
+// estimator's pose stood 0.7 s while the thread waited.
+inline constexpr int kLidarLoopReadingScans{20};
+
 // From the filter's frame to the graph's: a turn about the vertical, then a
 // shift.
 struct LidarFrameOffset {

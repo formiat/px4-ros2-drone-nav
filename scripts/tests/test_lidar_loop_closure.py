@@ -16,6 +16,12 @@ class LidarLoopClosureContract(unittest.TestCase):
         block = block[:block.index("\n\n") if "\n\n" in block else len(block)]
         self.assertRegex(block, r'\n    loop_closure: "(act|measure|off)"\n')
 
+    def test_the_node_and_the_replay_take_a_reading_at_the_same_scan(self):
+        node = (REPOSITORY / "drone_city_nav/src/lidar_inertial_odometry_node.cpp").read_text()
+        replay = (REPOSITORY / "tools/lio/replay_lio.cpp").read_text()
+        self.assertIn("++loop_reading_scans_ >= kLidarLoopReadingScans", node)
+        self.assertIn("scan_count + static_cast<std::size_t>(kLidarLoopReadingScans)", replay)
+
     def test_the_replay_of_a_record_runs_the_closure(self):
         replay = (REPOSITORY / "tools/lio/replay_lio.cpp").read_text()
         self.assertIn('k == "closure"', replay)

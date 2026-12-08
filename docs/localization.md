@@ -862,7 +862,7 @@ Not implemented in this goal: the check ends with the verdict. Built on 2026-12-
 Built on 2026-12-08 (`lidar_loop_closure.hpp`, the estimator node's `loop_closure`: act, measure or off; act).
 The closure lives beside the filter and does not touch it: the node keeps a keyframe every half metre of a
 healthy estimate (the scan thinned as the estimator registers it) and reads one every metre on a thread of its
-own, taking the reading five scans after its keyframe whatever the thread's pace, so that a flight and its replay
+own, taking the reading twenty scans (2 s) after its keyframe whatever the thread's pace, so that a flight and its replay
 take it at the same scan. An accepted closure enters a pose graph over the keyframes with its heading
 (`pose_graph_4dof.hpp`, the stereo set's), and the estimate the node publishes, to the autopilot and to the
 mission check, follows the graph's frame by a bounded turn and shift (0.2 m/s and a degree a second). The obstacle
@@ -881,12 +881,12 @@ apart pass every gate but the residual, and that by 2 mm; the candidates' bound 
 
 | Record | World | Without the closure: p50 / p95 / end, m | With it | Closures (false) |
 |---|---|---|---|---|
-| r4253 | finals | 0.49 / 1.70 / 0.48 | 0.09 / 0.40 / 0.01 | 409 (0) |
-| r4254 | finals | 5.99 / 6.46 / 6.11 | 0.17 / 6.19 / 0.19 | 93 (0) |
-| r4258 | cave | 0.21 / 0.95 / 0.31 | 0.08 / 0.18 / 0.01 | 664 (0) |
-| r4267 | finals | 0.50 / 1.01 / 0.92 | 0.10 / 0.54 / 0.03 | 195 (0) |
-| r4268 | cave | 0.68 / 1.20 / 0.22 | 0.21 / 0.41 / 0.01 | 618 (0) |
-| r3916 | finals, point to point | 0.80 / 1.67 / 0.75 | 0.55 / 1.08 / 0.84 | 16 (0) |
+| r4253 | finals | 0.49 / 1.70 / 0.48 | 0.09 / 0.40 / 0.02 | 170 (0) |
+| r4254 | finals | 5.99 / 6.46 / 6.11 | 0.17 / 6.20 / 0.28 | 39 (0) |
+| r4258 | cave | 0.21 / 0.95 / 0.31 | 0.07 / 0.16 / 0.02 | 262 (0) |
+| r4267 | finals | 0.50 / 1.01 / 0.92 | 0.10 / 0.53 / 0.03 | 82 (0) |
+| r4268 | cave | 0.68 / 1.20 / 0.22 | 0.31 / 0.52 / 0.04 | 244 (0) |
+| r3916 | finals, point to point | 0.80 / 1.67 / 0.75 | 0.52 / 1.15 / 0.86 | 8 (0) |
 
 The estimator replayed over each record by `tools/lio/replay_lio.cpp` (`closure=act`; the records' IMU, attitude
 and barometer by `tools/lio/extract_stack_bag.py --inertial`), the error by `tools/lio/closure_replay_error.py`
@@ -904,7 +904,9 @@ the least), and the graph's odometry across the dead reckoning is held to its gr
 the information gate the hypotheses accepted a place 4.5 m off on the unit test's hall, three of them a metre apart
 sliding to one wrong minimum. With both, the slip is closed at the first return over ground seen before it, 296 s
 later, and the estimate is 0.1 to 0.2 m off from there; the quarter of the path between holds the 6 m, and the 95th
-percentile stays at 6.19 m. A closure corrects at a return and not before.
+percentile stays at 6.20 m. A closure corrects at a return and not before. A reading with the carried hypotheses
+registers up to eleven candidates, 1.1 to 1.2 s in the finals world's tunnels, and is taken twenty scans after its
+keyframe: taken after five, the scan's thread waited for it and the estimator's pose stood 0.7 s (r5001).
 
 ### On Real Recordings (EuRoC MAV)
 
