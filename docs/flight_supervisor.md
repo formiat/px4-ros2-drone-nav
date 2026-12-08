@@ -62,6 +62,15 @@ the stall, and its silence is measured on from there. In fifteen flights
 without an injection (r4877 to r4886, r4917 to r4921) the planner's field was
 never older than 1.0 s, so the memory's own pauses do not reach the law.
 
+The mission monitor ends with its mission (K30), and is not watched after the
+landing it reported with the vehicle disarmed (`MISSION_LANDED disarmed=true`
+on the events' channel) until the next mission's readiness. Its process takes
+longer than a second to go in one flight of eleven (65 of 735 kept flights, 6
+to 8 s in the slowest), and that silence was read as a lost process at the end
+of a healthy mission (r4973: rungs 1 and 2 declared over a landed and disarmed
+vehicle). A monitor that falls silent in the air, or over a landing that ended
+armed, is a lost process as before.
+
 ## The Ladder: Who Decides What
 
 **One law, K90's own, with no new number.** A watched process heard once and

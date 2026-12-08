@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use flight_supervisor::battery::{MainBattery, turns_home};
-use flight_supervisor::ladder::{Declaration, Process, declare};
+use flight_supervisor::ladder::{Declaration, Process, declare, monitor_watched_after};
 use flight_supervisor::link::{self, Answer, Frame, Heard, Sender};
 use flight_supervisor::returns::{REPEAT_AFTER_S, returning_after, station_lost};
 use mavlink::dialects::common::{MavCmd, MavSeverity};
@@ -67,6 +67,8 @@ struct Supervisor {
     station_loss_timeout_s: Option<f64>,
     /// The mission is on its way home, by its own events.
     returning: bool,
+    /// The mission monitor's silence counts: not after the landing it reported, by the same events.
+    monitor_watched: bool,
     /// The last `home` said to the stack: when, and why.
     home_said: Option<(i64, &'static str)>,
     /// The last command passed to the stack, with its sender.
@@ -107,10 +109,14 @@ impl Supervisor {
         });
     }
 
-    /// One of the mission's events (specification K26): it tells whether the vehicle is on its way home, and
-    /// goes on to the station.
+    /// One of the mission's events (specification K26): it tells whether the vehicle is on its way home and
+    /// whether the monitor's silence still counts, and goes on to the station.
     fn on_event(&mut self, event: &str) {
         self.returning = returning_after(event, self.returning);
+        self.monitor_watched = monitor_watched_after(event, self.monitor_watched);
+        if !self.monitor_watched {
+            self.heard_ns[Process::MissionMonitor as usize] = None;
+        }
         let grave = event.starts_with("EMERGENCY_LANDING started=true")
             || event.starts_with("VEHICLE_DESTROYED");
         self.say(
@@ -408,6 +414,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         station_heard_ns: None,
         station_loss_timeout_s: None,
         returning: false,
+        monitor_watched: true,
         home_said: None,
         passed: None,
     };
@@ -448,7 +455,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .reliable(),
         |supervisor: &mut Supervisor, estimate: Float64| {
             supervisor.way_home_s = Some(estimate.data);
-            supervisor.hear(Process::MissionMonitor);
+            if supervisor.monitor_watched {
+                supervisor.hear(Process::MissionMonitor);
+            }
         },
     )?;
     let _events = worker.create_subscription(

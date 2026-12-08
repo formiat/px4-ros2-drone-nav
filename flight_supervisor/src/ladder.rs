@@ -92,6 +92,20 @@ pub fn declare(silence_s: &[Option<f64>; 5]) -> Declaration {
     declaration
 }
 
+/// Whether the mission monitor is watched after `event`, one of the mission's own (specification K26). The
+/// monitor ends with its mission (K30) and its process may take seconds to go: its silence after the landing it
+/// reported with the vehicle disarmed is the mission's end and not a lost process (r4973: rungs 1 and 2
+/// declared for it over a disarmed vehicle). The next mission's readiness makes it watched again.
+pub fn monitor_watched_after(event: &str, watched: bool) -> bool {
+    if event.starts_with("MISSION_LANDED disarmed=true") {
+        false
+    } else if event.starts_with("MISSION_READINESS ready=true") {
+        true
+    } else {
+        watched
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -175,6 +189,27 @@ mod tests {
         assert_eq!(declare(&silence_s).rung, 2);
         silence_s[Process::Planner as usize] = Some(0.0);
         assert_eq!(declare(&silence_s), Declaration::default());
+    }
+
+    #[test]
+    fn the_monitor_is_not_watched_after_the_landing_it_reported() {
+        let mut watched = true;
+        for (event, expected) in [
+            ("MISSION_READINESS ready=true", true),
+            ("MISSION_RESULT success=true reason='none'", true),
+            ("MISSION_LANDING started=true", true),
+            // A landing that timed out armed is no end: the monitor's silence over it is a lost process.
+            ("MISSION_LANDED disarmed=false", true),
+            ("MISSION_LANDED disarmed=true", false),
+            (
+                "AUTOPILOT_CONTROL state=disarmed mission_landing=true",
+                false,
+            ),
+            ("MISSION_READINESS ready=true", true),
+        ] {
+            watched = monitor_watched_after(event, watched);
+            assert_eq!(watched, expected, "{event}");
+        }
     }
 
     #[test]

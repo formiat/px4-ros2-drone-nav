@@ -85,6 +85,67 @@ class FlightSupervisorProcessTest(unittest.TestCase):
         self.assertIn("FLIGHT_SUPERVISOR started", output)
         self.assertIn("FLIGHT_SUPERVISOR station=heard", output)
 
+    def test_the_monitors_silence_after_the_landing_it_reported_is_no_rung(self) -> None:
+        # r4973: the mission monitor ends with its mission and its process took 6 s to go; the
+        # supervisor declared rungs 1 and 2 for it over a landed and disarmed vehicle.
+        environment = {**os.environ, "ROS_DOMAIN_ID": "98"}
+        link = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        link.bind(("127.0.0.1", 0))
+        link.settimeout(0.2)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as free:
+            free.bind(("127.0.0.1", 0))
+            port = free.getsockname()[1]
+        process = subprocess.Popen(
+            ["bash", "-c", f"source '{REPOSITORY}/install/setup.bash' && exec '{BINARY}' --ros-args "
+                           f"-p mavlink_bind_address:=127.0.0.1:{port}"],
+            env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        def rungs(seconds: float) -> list[str]:
+            """Every rung the supervisor says on its link for `seconds`, in order."""
+            said = []
+            deadline = time.monotonic() + seconds
+            while time.monotonic() < deadline:
+                # The supervisor speaks to where its link was last heard from.
+                link.sendto(station.heartbeat(0), ("127.0.0.1", port))
+                try:
+                    while time.monotonic() < deadline:
+                        for heard in station.frames(link.recv(4096)):
+                            what = station.heard(*heard)
+                            if what is not None and what[0] == "rung":
+                                said.append(what[1])
+                except socket.timeout:
+                    pass
+            return said
+
+        def publish(arguments: str) -> None:
+            subprocess.run(
+                ["bash", "-c", f"source '{REPOSITORY}/install/setup.bash' && exec timeout 20 ros2 topic pub "
+                               f"{arguments}"],
+                env=environment, capture_output=True, check=True)
+
+        monitor = "--times 5 -r 10 /drone_city_nav/way_home_estimate_s std_msgs/msg/Float64 '{data: 1.0}'"
+        try:
+            deadline = time.monotonic() + 30.0
+            while time.monotonic() < deadline and not rungs(0.5):
+                pass
+            # The monitor heard and then silent is a rung, as any watched process's silence is.
+            publish(monitor)
+            self.assertIn("1", rungs(2.5))
+            # The landing it reported with the vehicle disarmed ends the watch: the rung is left,
+            # and what the ending monitor still says does not begin it again.
+            publish("--once --qos-reliability reliable --qos-durability transient_local --qos-depth 50 "
+                    "/drone_city_nav/mission_events std_msgs/msg/String "
+                    "'{data: \"MISSION_LANDED disarmed=true\"}'")
+            publish(monitor)
+            rungs(0.5)
+            after = rungs(2.5)
+            self.assertTrue(after, "the supervisor fell silent")
+            self.assertEqual(set(after), {"0"})
+        finally:
+            process.kill()
+            process.wait()
+            link.close()
+
 
 if __name__ == "__main__":
     unittest.main()
