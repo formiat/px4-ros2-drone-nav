@@ -221,6 +221,21 @@ constexpr double kHeightDatumMotionM{0.05};
 
 } // namespace
 
+// A scan too large for the period is thinned coarser, not sampled: a sampled
+// scan leaves holes in the submap where a normal cannot be fitted.
+std::vector<Eigen::Vector3d>
+thinLidarScan(const std::vector<Eigen::Vector3d>& points_body,
+              const LidarInertialOdometryConfig& config) {
+  LidarInertialOdometryConfig thinning = config;
+  std::vector<Eigen::Vector3d> thinned = thinScan(points_body, thinning);
+  while (config.maximum_scan_points > 0U &&
+         thinned.size() > config.maximum_scan_points) {
+    thinning.scan_voxel_m *= 1.25;
+    thinned = thinScan(points_body, thinning);
+  }
+  return thinned;
+}
+
 struct LidarInertialOdometry::Impl {
   explicit Impl(const LidarInertialOdometryConfig& config_in)
       : config(config_in),
@@ -522,15 +537,7 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
     impl.levelFromRest(stamp_ns);
     impl.stamp_ns = stamp_ns;
   }
-  // A scan too large for the period is thinned coarser, not sampled: a
-  // sampled scan leaves holes in the submap where a normal cannot be fitted.
-  LidarInertialOdometryConfig thinning = impl.config;
-  std::vector<Eigen::Vector3d> thinned = thinScan(points_body, thinning);
-  while (impl.config.maximum_scan_points > 0U &&
-         thinned.size() > impl.config.maximum_scan_points) {
-    thinning.scan_voxel_m *= 1.25;
-    thinned = thinScan(points_body, thinning);
-  }
+  const std::vector<Eigen::Vector3d> thinned = thinLidarScan(points_body, impl.config);
   estimate.scan_points = thinned.size();
   estimate.imu_lag_ns = stamp_ns - impl.last_imu_stamp_ns;
 

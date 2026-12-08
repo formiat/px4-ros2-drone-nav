@@ -855,7 +855,56 @@ true revisit, on the agreement of several old keyframes and on the innovation ag
 pose graph of stage 2 with the heading taken; (2) Kitware's LidarSlam as a dependency (TEASER++ and g2o; its
 closure not in its ROS 2 wrapper); (3) no closure and the survey kept under a kilometre. Recommended: (1), the
 graph and the gates being in the tree, with the tunnels' gate set from records like r3916 before any flight.
-Not implemented in this goal: the check ends with the verdict.
+Not implemented in this goal: the check ends with the verdict. Built on 2026-12-08 by way (1): below.
+
+#### The Lidar Set's Loop Closure (K107)
+
+Built on 2026-12-08 (`lidar_loop_closure.hpp`, the estimator node's `loop_closure`: act, measure or off; act).
+The closure lives beside the filter and does not touch it: the node keeps a keyframe every half metre of a
+healthy estimate (the scan thinned as the estimator registers it) and reads one every metre on a thread of its
+own, taking the reading five scans after its keyframe whatever the thread's pace, so that a flight and its replay
+take it at the same scan. An accepted closure enters a pose graph over the keyframes with its heading
+(`pose_graph_4dof.hpp`, the stereo set's), and the estimate the node publishes, to the autopilot and to the
+mission check, follows the graph's frame by a bounded turn and shift (0.2 m/s and a degree a second). The obstacle
+memory stays as laid (K92).
+
+The gates were set on seven records before any of the code (`tools/lio/closure_gates.cpp`, `closure_gates_read.py`;
+`log/tools/scm/part3/closure/gates.md`): the candidates are the old keyframes (30 s and 20 m of path back) within
+the drift's bound of the estimate, 2.0 m and 2 m a kilometre, the three nearest 2 m of path apart, each registered
+from the estimate against a submap built as the estimator builds its own; a registration passes with a matched
+fraction of 0.75 and 200 points and a residual of 0.06 m, its move from the estimate within 4.0 m and 3 degrees; a
+closure is two that agree, its pair claiming 1.5 m or less from its old keyframe. On the records no stress pair of
+places 10 m apart passed (14 000 of them, each registered at the other's estimated place against two old
+keyframes), no closure paired keyframes more than 2.0 m apart, every agreeing registration lay within 0.5 m of the
+truth's relation, and 147 of the 155 loops were closed. In the finals world's tunnels two stress pairs 42 and 44 m
+apart pass every gate but the residual, and that by 2 mm; the candidates' bound keeps them out by 37 m.
+
+| Record | World | Without the closure: p50 / p95 / end, m | With it | Closures (false) |
+|---|---|---|---|---|
+| r4253 | finals | 0.49 / 1.70 / 0.48 | 0.09 / 0.40 / 0.01 | 409 (0) |
+| r4254 | finals | 5.99 / 6.46 / 6.11 | 0.17 / 6.19 / 0.19 | 93 (0) |
+| r4258 | cave | 0.21 / 0.95 / 0.31 | 0.08 / 0.18 / 0.01 | 664 (0) |
+| r4267 | finals | 0.50 / 1.01 / 0.92 | 0.10 / 0.54 / 0.03 | 195 (0) |
+| r4268 | cave | 0.68 / 1.20 / 0.22 | 0.21 / 0.41 / 0.01 | 618 (0) |
+| r3916 | finals, point to point | 0.80 / 1.67 / 0.75 | 0.55 / 1.08 / 0.84 | 16 (0) |
+
+The estimator replayed over each record by `tools/lio/replay_lio.cpp` (`closure=act`; the records' IMU, attitude
+and barometer by `tools/lio/extract_stack_bag.py --inertial`), the error by `tools/lio/closure_replay_error.py`
+against the truth; the replays with the closure twice, equal to the last digit, and the ones without it equal byte
+for byte to the commit before the closure. r4259 is not in the table: its replay turns 73 degrees on the pad before
+any closure (its flight held 0.78 m). The estimator's own registration time is unchanged (r4267 alone: 31.5 and
+34.0 ms at the 95th percentile without, 33.4 and 32.0 with).
+
+r4254 slips 6 m along a tunnel's axis in 26 s of degenerate scans (840 to 866 s), healthy throughout, and no old
+keyframe lies within the bound after it. Two things were added for it: the bound grows by 0.25 m/s of the time the
+estimator carried a degenerate axis between the two keyframes, and over the grown bound up to eight more old
+keyframes are tried, each from its own place (the vehicle back where it was); every registration must observe
+every axis at the estimator's own degenerate floor (0.005 a point; the records' passing registrations read 0.018 at
+the least), and the graph's odometry across the dead reckoning is held to its growth, not to a centimetre. Without
+the information gate the hypotheses accepted a place 4.5 m off on the unit test's hall, three of them a metre apart
+sliding to one wrong minimum. With both, the slip is closed at the first return over ground seen before it, 296 s
+later, and the estimate is 0.1 to 0.2 m off from there; the quarter of the path between holds the 6 m, and the 95th
+percentile stays at 6.19 m. A closure corrects at a return and not before.
 
 ### On Real Recordings (EuRoC MAV)
 

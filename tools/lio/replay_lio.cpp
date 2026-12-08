@@ -11,8 +11,16 @@
 // long the IMU alone carries a degenerate axis) and misalign=DEG (the
 // IMU turned about the body's y axis, a mount error that seeds a tilted map);
 // hole_from and hole_to (seconds from the first scan) drop the scans of that window, so that the scan after it
-// must register from a prior the IMU alone carried: the recovery's case.
+// must register from a prior the IMU alone carried: the recovery's case. closure=act|measure (roadmap item 41, the
+// lidar set) runs the loop closure beside the estimator as the node does: a keyframe every half metre of a healthy
+// estimate, a reading every metre taken five scans after its keyframe, an accepted one moving the published frame at
+// its rates (act) or read alone (measure); the replay then writes the published estimate, and PATH.closures holds
+// a line a reading.
 #include "drone_city_nav/lidar_inertial_odometry.hpp"
+#ifndef REPLAY_WITHOUT_CLOSURE
+#include "drone_city_nav/lidar_loop_closure.hpp"
+#endif
+#include <deque>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -30,11 +38,12 @@ int main(int argc, char** argv) {
   LidarInertialOdometryConfig config;
   long long lag_ns = 0;
   double hole_from_s = -1.0, hole_to_s = -1.0;
-  std::string out_path, truth_path, attitude_path, baro_path;
+  std::string out_path, truth_path, attitude_path, baro_path, closure_mode = "off";
   double misalign_deg = 0.0;  // the IMU turned about the body's y axis by this much, a mount error, to seed a tilted map
   for (int i = 3; i < argc; ++i) {
     std::string kv = argv[i]; auto eq = kv.find('='); std::string k = kv.substr(0, eq); double v = std::atof(kv.c_str() + eq + 1);
     if (k == "out") { out_path = kv.substr(eq + 1); continue; }
+    if (k == "closure") { closure_mode = kv.substr(eq + 1); continue; }
     if (k == "lag") lag_ns = static_cast<long long>(v * 1e6);
     else if (k == "hole_from") hole_from_s = v;
     else if (k == "hole_to") hole_to_s = v;
@@ -105,6 +114,17 @@ int main(int argc, char** argv) {
   if (out_path.empty()) out_path = dir + "/replay.csv";
   std::FILE* out = std::fopen(out_path.c_str(), "w");
   LidarInertialOdometry odometry{config};
+#ifndef REPLAY_WITHOUT_CLOSURE
+  LidarLoopClosure closure{LidarLoopClosureConfig{}, config};
+  struct Pending { std::size_t take_at; LidarLoopClosureReport report; };
+  std::deque<Pending> readings;
+  std::size_t scan_count = 0;
+  long long last_closure_stamp = 0;
+  double dead_reckoned_s = 0.0;
+  std::FILE* closures = closure_mode == "off" ? nullptr : std::fopen((out_path + ".closures").c_str(), "w");
+#else
+  if (closure_mode != "off") { std::fprintf(stderr, "this build has no loop closure\n"); return 2; }
+#endif
   std::size_t next_imu = 0;
   long long stamp; unsigned n;
   std::vector<float> buffer;
@@ -129,11 +149,33 @@ int main(int argc, char** argv) {
     while (next_truth < truth.size() && truth[next_truth].t * 1e9 <= static_cast<double>(stamp)) ++next_truth;
     if (next_truth > 0 && !truth.empty()) odometry.observeAttitude(stamp, truth[next_truth - 1].q);
     const auto started = std::chrono::steady_clock::now();
-    const LidarInertialEstimate e = odometry.addScan(stamp, points);
+    LidarInertialEstimate e = odometry.addScan(stamp, points);
     durations.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+#ifndef REPLAY_WITHOUT_CLOSURE
+    if (closures != nullptr) {
+      // The node's order: the reading five scans after its keyframe, then this scan's keyframe, then the frame.
+      ++scan_count;
+      if (e.degenerate_axes > 0U && last_closure_stamp > 0) dead_reckoned_s += static_cast<double>(stamp - last_closure_stamp) * 1e-9;
+      last_closure_stamp = stamp;
+      while (!readings.empty() && readings.front().take_at <= scan_count) {
+        const LidarLoopClosureReport& report = readings.front().report;
+        if (report.candidates > 0U) std::fprintf(closures, "%s mode=%s\n", LidarLoopClosure::summary(report).c_str(), closure_mode.c_str());
+        if (report.accepted && closure_mode == "act") closure.retarget(report.target);
+        readings.pop_front();
+      }
+      if (e.healthy && closure.due(e.position_ned_m)) {
+        const LidarLoopClosure::Added added = closure.add(stamp, thinLidarScan(points, config), e.position_ned_m, e.body_to_ned, dead_reckoned_s);
+        if (added.read && readings.empty()) readings.push_back({scan_count + 5U, closure.read(added.index, closure_mode == "act")});
+      }
+      e = closure.apply(e);
+    }
+#endif
     std::fprintf(out, "%lld,%.4f,%.4f,%.4f,%d,%.4f,%zu,%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%.5f,%.5f,%.5f\n", stamp, e.position_ned_m.x(), e.position_ned_m.y(), e.position_ned_m.z(), e.healthy ? 1 : 0, e.information_per_point, e.degenerate_axes, e.accelerometer_bias_mps2.x(), e.accelerometer_bias_mps2.y(), e.accelerometer_bias_mps2.z(), e.velocity_ned_mps.x(), e.velocity_ned_mps.y(), e.velocity_ned_mps.z(), std::atan2(2.0 * (e.body_to_ned.w() * e.body_to_ned.x() + e.body_to_ned.y() * e.body_to_ned.z()), 1.0 - 2.0 * (e.body_to_ned.x() * e.body_to_ned.x() + e.body_to_ned.y() * e.body_to_ned.y())), std::asin(std::max(-1.0, std::min(1.0, 2.0 * (e.body_to_ned.w() * e.body_to_ned.y() - e.body_to_ned.z() * e.body_to_ned.x())))), std::atan2(2.0 * (e.body_to_ned.w() * e.body_to_ned.z() + e.body_to_ned.x() * e.body_to_ned.y()), 1.0 - 2.0 * (e.body_to_ned.y() * e.body_to_ned.y() + e.body_to_ned.z() * e.body_to_ned.z())));
   }
   std::fclose(out); std::fclose(scans);
+#ifndef REPLAY_WITHOUT_CLOSURE
+  if (closures != nullptr) std::fclose(closures);
+#endif
   std::sort(durations.begin(), durations.end());
   if (!durations.empty()) { std::FILE* t = std::fopen((out_path + ".ms").c_str(), "w"); std::fprintf(t, "%.1f %.1f %.1f %.1f over100=%zu of %zu\n", durations[durations.size() / 2], durations[durations.size() * 95 / 100], durations[durations.size() * 99 / 100], durations.back(), static_cast<std::size_t>(std::count_if(durations.begin(), durations.end(), [](double d){return d>100.0;})), durations.size()); std::fclose(t); }
   return 0;

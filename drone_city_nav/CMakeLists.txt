@@ -313,6 +313,7 @@ target_link_libraries(drone_city_nav_control_contracts PUBLIC drone_city_nav_mod
 add_drone_city_nav_layer(drone_city_nav_localization
                          src/gnss_trust.cpp
                          src/lidar_inertial_odometry.cpp
+                         src/lidar_loop_closure.cpp
                          src/point_plane_map_3d.cpp
                          src/pose_graph_4dof.cpp
                          src/visual_inertial_gnss.cpp
@@ -562,6 +563,7 @@ set(DRONE_CITY_NAV_MODEL_HEADERS
 set(DRONE_CITY_NAV_LOCALIZATION_HEADERS
     include/drone_city_nav/gnss_trust.hpp
     include/drone_city_nav/lidar_inertial_odometry.hpp
+    include/drone_city_nav/lidar_loop_closure.hpp
     include/drone_city_nav/point_plane_map_3d.hpp
     include/drone_city_nav/pose_graph_4dof.hpp
     include/drone_city_nav/visual_inertial_odometry.hpp
@@ -1870,6 +1872,11 @@ if(BUILD_TESTING)
   target_compile_features(stereo_map_registration_test PRIVATE cxx_std_20)
   target_include_directories(stereo_map_registration_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
   target_link_libraries(stereo_map_registration_test drone_city_nav_localization)
+
+  ament_add_gtest(lidar_loop_closure_test tests/lidar_loop_closure_test.cpp)
+  target_compile_features(lidar_loop_closure_test PRIVATE cxx_std_20)
+  target_link_libraries(lidar_loop_closure_test drone_city_nav_localization)
+  enable_project_warnings(lidar_loop_closure_test)
 
   ament_add_gtest(pose_graph_4dof_test tests/pose_graph_4dof_test.cpp)
   target_compile_features(pose_graph_4dof_test PRIVATE cxx_std_20)

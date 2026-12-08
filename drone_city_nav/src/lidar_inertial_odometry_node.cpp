@@ -8,6 +8,7 @@
 #include "drone_city_nav/autopilot_state_source.hpp"
 #include "drone_city_nav/lidar_acquisition_pose.hpp"
 #include "drone_city_nav/lidar_inertial_odometry.hpp"
+#include "drone_city_nav/lidar_loop_closure.hpp"
 #include "drone_city_nav/px4_autopilot_adapter.hpp"
 #include "drone_city_nav/px4_map_frame_transform.hpp"
 #include "drone_city_nav/px4_ros_time_mapper.hpp"
@@ -26,6 +27,7 @@
 #include <cmath>
 #include <cstdint>
 #include <deque>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
@@ -103,6 +105,16 @@ public:
     config.minimum_position_variance_m2 = declare_parameter<double>(
         "minimum_position_variance_m2", config.minimum_position_variance_m2);
     odometry_ = std::make_unique<LidarInertialOdometry>(config);
+    // The loop closures (roadmap item 41, specification K107): act, measure
+    // (read and logged, nothing moved) or off.
+    const std::string loop_closure =
+        declare_parameter<std::string>("loop_closure", "off");
+    if (loop_closure != "off") {
+      loop_closure_ =
+          std::make_unique<LidarLoopClosure>(LidarLoopClosureConfig{}, config);
+      loop_closure_act_ = loop_closure == "act";
+    }
+    thinning_ = config;
 
     // The lidar sits on the body as the obstacle memory knows it: the same
     // extrinsic, so the estimator and the map agree on where a return is.
@@ -374,7 +386,8 @@ private:
     }
     const std::int64_t stamp_ns = rclcpp::Time{cloud.header.stamp}.nanoseconds();
     applyObservationsUpTo(stamp_ns);
-    const LidarInertialEstimate estimate = odometry_->addScan(stamp_ns, points_body);
+    const LidarInertialEstimate filtered = odometry_->addScan(stamp_ns, points_body);
+    const LidarInertialEstimate estimate = closeLoops(stamp_ns, points_body, filtered);
     const double scan_ms = std::chrono::duration<double, std::milli>(
                                std::chrono::steady_clock::now() - started)
                                .count();
@@ -440,6 +453,51 @@ private:
     }
   }
 
+  // The loop closures beside the filter: a keyframe every half metre of a
+  // healthy estimate, a reading every metre on a thread of its own (three
+  // registrations against submaps of forty scans, a third of a second), one
+  // at a time, taken five scans after its keyframe whatever the thread's pace
+  // so that a flight and its replay take it at the same scan; an accepted
+  // closure moves the frame the estimate is published in, at its rates.
+  [[nodiscard]] LidarInertialEstimate
+  closeLoops(const std::int64_t stamp_ns,
+             const std::vector<Eigen::Vector3d>& points_body,
+             const LidarInertialEstimate& estimate) {
+    if (loop_closure_ == nullptr) {
+      return estimate;
+    }
+    // How long the estimator has carried a degenerate axis on the IMU: the
+    // candidates' bound grows by it (K70, the tunnel's axis).
+    if (estimate.degenerate_axes > 0U && last_loop_stamp_ns_ > 0) {
+      dead_reckoned_s_ += 1.0e-9 * static_cast<double>(stamp_ns - last_loop_stamp_ns_);
+    }
+    last_loop_stamp_ns_ = stamp_ns;
+    constexpr int kReadingScans{5};
+    if (loop_reading_.valid() && ++loop_reading_scans_ >= kReadingScans) {
+      const LidarLoopClosureReport report = loop_reading_.get();
+      if (report.candidates > 0U) {
+        RCLCPP_INFO(get_logger(), "%s mode=%s",
+                    LidarLoopClosure::summary(report).c_str(),
+                    loop_closure_act_ ? "act" : "measure");
+      }
+      if (report.accepted && loop_closure_act_) {
+        loop_closure_->retarget(report.target);
+      }
+    }
+    if (estimate.healthy && loop_closure_->due(estimate.position_ned_m)) {
+      const LidarLoopClosure::Added added = loop_closure_->add(
+          stamp_ns, thinLidarScan(points_body, thinning_), estimate.position_ned_m,
+          estimate.body_to_ned, dead_reckoned_s_);
+      if (added.read && !loop_reading_.valid()) {
+        loop_reading_scans_ = 0;
+        loop_reading_ = std::async(std::launch::async, [this, index = added.index] {
+          return loop_closure_->read(index, loop_closure_act_);
+        });
+      }
+    }
+    return loop_closure_->apply(estimate);
+  }
+
   [[nodiscard]] double mapYaw(const LidarInertialEstimate& estimate) const noexcept {
     const Eigen::Quaterniond& q = estimate.body_to_ned;
     const double heading = std::atan2(2.0 * (q.w() * q.z() + q.x() * q.y()),
@@ -483,6 +541,13 @@ private:
   }
 
   std::unique_ptr<LidarInertialOdometry> odometry_;
+  LidarInertialOdometryConfig thinning_;
+  std::unique_ptr<LidarLoopClosure> loop_closure_;
+  bool loop_closure_act_{false};
+  std::future<LidarLoopClosureReport> loop_reading_;
+  int loop_reading_scans_{0};
+  std::int64_t last_loop_stamp_ns_{0};
+  double dead_reckoned_s_{0.0};
   std::unique_ptr<AutopilotStateSource> autopilot_;
   rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_sub_;
   std::unique_ptr<StepAcknowledger> step_acknowledger_;

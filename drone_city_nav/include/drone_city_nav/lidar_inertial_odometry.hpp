@@ -203,6 +203,13 @@ struct LidarInertialEstimate {
   std::size_t keyframes{0U};
 };
 
+// A scan as the estimator registers it: one point a cell (the cell's
+// centroid) within the range band, the cells made coarser until the scan
+// fits maximum_scan_points. The loop closure keeps its keyframes so.
+[[nodiscard]] std::vector<Eigen::Vector3d>
+thinLidarScan(const std::vector<Eigen::Vector3d>& points_body,
+              const LidarInertialOdometryConfig& config);
+
 class LidarInertialOdometry {
 public:
   explicit LidarInertialOdometry(const LidarInertialOdometryConfig& config);

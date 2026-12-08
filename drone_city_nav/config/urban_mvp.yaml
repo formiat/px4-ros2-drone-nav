@@ -1070,6 +1070,11 @@ lidar_inertial_odometry_node:
     # to r393 no axis passed a gate of 3, 5 or 8, and the error at p95 stayed
     # at 0.19 m.
     innovation_gate_sigma: 5.0
+    # The loop closures (roadmap item 41, specification K107): act, measure
+    # (read and logged, nothing moved) or off. Acting since the seven
+    # recordings proved them (2026-12-08): no false closure, the error at
+    # the 95th percentile 0.18 to 0.54 m where it was 0.95 to 1.70.
+    loop_closure: "act"
     # Each registered position updates position and velocity in a Kalman
     # step: the IMU's motion since the last registered scan is the prior,
     # with the uncertainty white acceleration noise of this density adds over
