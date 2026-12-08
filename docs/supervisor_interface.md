@@ -68,6 +68,10 @@ Each is a `COMMAND_INT` or a `COMMAND_LONG` with `target_system` the
 vehicle's and `target_component` 191. The supervisor answers every one with a
 `COMMAND_ACK` to its sender and passes an accepted one to the stack on the
 operator's channel (`/drone_city_nav/operator_command`, specification K31).
+That channel and the events' (`/drone_city_nav/mission_events`, K26) are
+reliable and transient local at every subscriber: a publisher that offers
+less is refused by them and is heard by nobody (found in flight, r4955), so
+every publisher of either offers the same, and a test holds each to it.
 
 | Command | Message | Fields | Passed to the stack as |
 |---|---|---|---|

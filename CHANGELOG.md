@@ -33,6 +33,30 @@ release names the asset tags it was validated with.
   downloads from Fuel are recorded (`environments/licenses/visual_dependencies.json`). AvoidBench and FlightBench
   read whole (`docs/related_work.md`); thirteen other stacks weighed by their READMEs, none flying the worlds as
   it is.
+- **The flight's safety lives in a process of its own** (roadmap item 44; specification K104, K90, K105): the
+  flight supervisor (`flight_supervisor`, in Rust: rclrs and the `mavlink` crate) hears the planner, the
+  offboard, the obstacle memory, the mission monitor and the position source and declares the failsafe ladder's
+  rung; the offboard executes it and reads the supervisor's own silence as the same rungs. Measured by killing
+  and hanging each process in flight, before and after (`tools/injection_outcome.py`): a silent obstacle memory
+  was a crash and is a landing; a hung mission monitor was noticed by nobody and is a landing; a crashed planner
+  or monitor no longer takes the launch down. The supervisor never arms and commands the autopilot no mode; what
+  only the autopilot can close (a lost offboard, a lost agent) is its own failsafe landing, as before
+  (`docs/px4_parameters.md`, the register).
+- **A station commands the vehicle through the supervisor** (roadmap item 59, stage 0;
+  `docs/supervisor_interface.md`): MAVLink 2 through the autopilot, the common message set and no dialect; a
+  new goal, a stop, a landing and a return home, each acknowledged; the mission's events as `STATUSTEXT`. A
+  station heard once and silent for the autopilot's `COM_DL_LOSS_T` turns the mission home, and so does the main
+  battery (the supervisor's decisions now). `scripts/mavlink_station.py` is the scripted operator of the flights.
+- **A landing stands on a slope** (K105): the thrust goes to its floor once the body has stopped turning as well
+  as descending; a landing on a ramp of 13 degrees went over before it.
+- The operator's channel and the mission's events are reliable and transient local at every publisher: the
+  supervisor's commands and the heat events' two publishers were refused by the subscriptions before.
+- The supervisor stops watching the mission monitor after the landing it reported with the vehicle disarmed: the
+  monitor ends with its mission, and its process sometimes takes seconds to go.
+- **The simulated autopilot starts on the hover thrust of the vehicle flown** (K106): 0.78 with the lidar, 0.72
+  without, against the airframe's 0.60. The position controller's change to its own estimate fell in the plan's
+  first second and left its integrator charged downwards; a lidar vehicle sank from its takeoff onto the pad.
+  `tools/hover_thrust_switch.py` reads the charge from PX4's log.
 
 ## v0.9.0 (2026-12-06)
 

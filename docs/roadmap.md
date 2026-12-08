@@ -39,7 +39,9 @@ reached when all of the following hold on one commit:
    in the register belong to point 6 below). Of item 44, the layers
    that need no hardware are built and flown in the simulator: the law for a
    slow computer, the staged failsafe, the external PX4 mode, the flight
-   supervisor in its own process and the manager of estimators. The safety
+   supervisor in its own process and the manager of estimators (the first
+   three shipped in v0.9.0; the supervisor built and flown on 2026-12-07;
+   the manager of estimators open). The safety
    filter is in only if a measurement over the kept flights shows what it
    would have corrected: it stands between the horizon and every command,
    and every acceptance is flown again for it. The sensors' synchronisation
@@ -1985,6 +1987,77 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   The design that follows from it is [flight_supervisor.md](flight_supervisor.md);
   the interface a station commands it through,
   [supervisor_interface.md](supervisor_interface.md) (item 59, stage 0).
+  **Built on 2026-12-07** (`785a926b`; specification K104, K90). Not yet in
+  a release (after v0.9.0). The process `flight_supervisor`, in Rust, hears
+  the planner, the offboard, the obstacle memory, the mission monitor and the
+  position source, and declares the ladder's rung and its cause; the offboard
+  executes the declared rung and reads the supervisor's own silence as the
+  same rungs (1.0 and 5.0 s). It reads the autopilot over MAVLink on the
+  onboard link, takes a station's commands there and passes them to the stack
+  on the operator's channel; the returns on the battery and on a lost station
+  are its decisions. It never arms and commands the autopilot no mode (K29).
+  A planner or a monitor that crashes no longer takes the launch down.
+
+  **The same matrix after it** (Urban on the lidar, one flight a cell, r4939
+  to r4954 on `d90164f0`; the times of a rung are seconds of the process's
+  silence):
+
+  | Process | Killed | Hung |
+  |---|---|---|
+  | The planner | r4940: rung 1 at 1.0 s, rung 2 at 5.0 s; the stack's landing on the ramp at 0.52 m/s, stood, disarmed at +10.9 s | r4939: the same rungs; the ramp at 0.51 m/s, stood, disarmed at +14.7 s |
+  | The offboard | r4943: the supervisor declares both rungs and nobody is left to execute them; the autopilot's failsafe 1.1 s later, 0.5 m flown, the floor at 0.69 m/s; as before | r4941: the same; the floor at 0.70 m/s, disarmed at +9.8 s; as before |
+  | The mission monitor | r4945: rungs at 1.0 and 5.0 s; the ramp at 0.51 m/s, stood, disarmed at +14.0 s | **r4944: noticed.** Rungs at 1.0 and 5.0 s, braked from 3.5 m/s within 4.1 m; the ramp at 0.52 m/s, stood, disarmed at +12.3 s |
+  | The obstacle memory | **r4947: a landing.** Rungs at 1.0 and 5.0 s, braked within 5.5 m; the ramp at 0.50 m/s, stood, disarmed at +13.5 s | **r4946: a landing**, the same way; the floor at 0.49 m/s, disarmed at +12.5 s |
+  | The estimator | r4949: the third rung declared (0.5 and 3.5 s), the autopilot's blind landing; the ramp at 0.77 m/s, stood, disarmed at +10.7 s | r4948: the same; the ramp at 0.76 m/s, stood, disarmed at +10.3 s |
+  | The uXRCE-DDS agent | r4951: the autopilot's blind landing; the floor at 0.70 m/s, disarmed; as before | r4950: the same, on the ramp at 0.37 m/s; as before |
+  | The flight supervisor | r4953: the offboard's own rungs for its silence, 4.0 s apart; the floor at 0.51 m/s, disarmed at +12.2 s | r4954: the same; the ramp at 0.49 m/s, stood, disarmed at +14.8 s |
+
+  No contact in any cell but a landing; the two crashes of the matrix before
+  are landings, and the hung monitor is noticed. Beside the matrix, on
+  `5fa22397`: a station heard and killed in flight is `home station_lost`
+  10.0 s after its last heartbeat and a landing 0.23 m from the start
+  (r4957; on the stereo set r4962, 0.09 m); the main battery drained is
+  `home main_battery` and a landing 0.14 m from the start (r4959); a
+  scripted operator's `stop`, `home` and new goal over the station's link
+  are executed in one flight on each set (r4958: at rest 3.4 s after the
+  stop at 3.2 m/s, the new goal acknowledged 0.53 m from the truth; r4963:
+  0.39 m). On the stereo set the offboard killed and the supervisor killed
+  end as on the lidar (r4960, r4961).
+
+  **What no process of the stack closes** (the offboard and the agent,
+  killed or hung): the vehicle is the autopilot's, which lands it where it
+  stands by its own parameters ([px4_parameters.md](px4_parameters.md)); the
+  supervisor commands no mode for it, and the contact detector reads the
+  undeclared landing as a collision. Recorded in the register, with the
+  ways.
+
+  **Found by the matrix and repaired.** The ladder's landing on the staging
+  area's ramp went over (r4935: the thrust taken to its floor in the middle
+  of the body's turn onto the slope): a landing's vehicle stands once its
+  body has stopped turning as well (K105, `57457d8d`), and the stack's
+  six landings on the ramp since stood. The supervisor's commands reached nobody
+  (r4955: a volatile publisher against the operator's channel's
+  subscriptions; `5fa22397`), and the heat events' two publishers were
+  refused by the supervisor the same way (`3c938dfd`). In the first Urban
+  acceptance the supervisor declared the mission monitor lost over a vehicle
+  that had landed and disarmed (r4973: the monitor ends with its mission, and
+  its process took 6 s to go, as it does in one flight of eleven); the
+  monitor is no longer watched after the landing it reported (`0f81d7b7`).
+
+  **Accepted on 2026-12-08** (Urban five and five on `2380f1c9`, r4986 to
+  r4995, each counted at its first attempt): the cameras 1.413, 1.376, 1.429,
+  1.286 and 1.464 m/s (mean 1.394; v0.9.0's 1.335), the goals acknowledged
+  0.46 to 1.12 m from the truth; the lidar 2.470, 2.334, 2.207, 2.165 and 2.128
+  (mean 2.261; v0.9.0's 2.448), 0.11 to 0.54 m. No contact, no failing check,
+  no rung declared by the supervisor in any of the ten (r4993's monitor took
+  3.4 s to go after its landing, unheard), and the sweep of the ten
+  (`tools/flight_sweep.py`) shows no problem. Two acceptances before it were
+  cut by what they found: r4973 (the monitor above) and r4984, a lidar vehicle
+  that sank from its takeoff onto the pad: the simulated autopilot started on
+  the airframe's hover thrust, 0.60 against the vehicle's 0.78, and its change
+  to its own estimate in the plan's first second left its integrator charged
+  downwards (specification K106, `c51ad177`; the five deepest dips after a
+  takeoff in the week carried the same charge).
 - **A manager of estimators** switching by health (VIO, LIO, GNSS), on item
   39's hybrid.
 - **A safety filter** after the MPPI horizon that corrects a command by the
@@ -2708,6 +2781,15 @@ stage 0); the map and the picture go over a channel that may drop packets
 The stages:
 
 0. **The interface:** the supervisor's command and state messages.
+   **Done on 2026-12-07** ([supervisor_interface.md](supervisor_interface.md),
+   `d9d4e257`, built in `785a926b`). Not yet in a release (after v0.9.0).
+   MAVLink 2 through the autopilot, the common set alone and no dialect: the
+   commands as `COMMAND_INT` and `COMMAND_LONG` to the supervisor's
+   component, the state as the autopilot's own streams and the supervisor's
+   heartbeat and `STATUSTEXT`. Flown by a scripted operator on the station's
+   link (`scripts/mavlink_station.py`): a goal changed in flight, a stop at
+   speed, a return home and the station killed in flight, on both sensor
+   sets (item 44's record: r4957, r4958, r4962, r4963).
 1. **A station in the simulator:** the telemetry and the commands.
 2. **The map and the survey's progress.**
 3. **The picture.**
