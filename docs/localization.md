@@ -908,6 +908,28 @@ percentile stays at 6.20 m. A closure corrects at a return and not before. A rea
 registers up to eleven candidates, 1.1 to 1.2 s in the finals world's tunnels, and is taken twenty scans after its
 keyframe: taken after five, the scan's thread waited for it and the estimator's pose stood 0.7 s (r5001).
 
+#### Two Estimators On One Vehicle (K108)
+
+Whether a manager that hands the autopilot's estimate from one estimator to the other by their health would pay was
+measured on 2026-12-08 on the one record that carries both sensors: r4867, the open sky's full set (the stereo
+estimator with the satellite signal drives the autopilot, K102), the signal lost at 58.47 s for 90 s. The lidar
+estimator was replayed over the flight's scans, IMU, attitude and barometer (`tools/lio/replay_lio.cpp`) beside the
+flight's own stereo estimate, both laid on the truth by the 15 s before the loss:
+
+| Segment | Stereo: error p50 / p95, m | Lidar: error p50 / p95, m | The lidar's own health |
+|---|---|---|---|
+| The 40 s before the loss | 1.41 / 1.62 | 0.52 / 0.75 | information 0.14 a point at the median |
+| The brake | 0.87 / 1.06 | 0.81 / 0.90 | 0.09 |
+| Without the signal | 1.28 / 2.56 | 4.28 / 29.40 | under 0.001; 72 percent of the scans degenerate |
+| After its return | 2.22 / 2.81 | 71.6 / 102.1 | 0.04; 30 percent degenerate |
+
+By the rule set for it (the second estimator nearer the truth by half and by a metre, and the first's health there
+told apart from where it is right) no stretch pays: the lidar is better only before the loss, by 0.89 m at the
+median, where the signal holds the estimate; over the open ground without the signal it sees a flat floor and runs
+off, which its own health says. No record of a tunnel carries both estimators, and the launch runs them never
+together (the lidar estimator on the gnss_shadow and lidar_inertial profiles, the stereo one on the visual
+profiles). The manager is not built.
+
 ### On Real Recordings (EuRoC MAV)
 
 Roadmap item 25: the camera estimator replayed on real recordings, with no

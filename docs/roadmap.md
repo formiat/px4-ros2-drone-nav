@@ -41,7 +41,8 @@ reached when all of the following hold on one commit:
    slow computer, the staged failsafe, the external PX4 mode, the flight
    supervisor in its own process and the manager of estimators (the first
    three shipped in v0.9.0; the supervisor built and flown on 2026-12-07;
-   the manager of estimators open). The safety
+   the manager of estimators measured on 2026-12-08 and not built: on the
+   record that carries both sensors no stretch pays for a switch, K108). The safety
    filter is in only if a measurement over the kept flights shows what it
    would have corrected: it stands between the horizon and every command,
    and every acceptance is flown again for it. The sensors' synchronisation
@@ -1932,6 +1933,35 @@ Not implemented in this goal: the check ends with the verdict.
 The navigation invariants hold: a closure is a measurement, never a rule
 about a place; a wrong closure is a crash and is counted as one.
 
+**The lidar set: stages 1, 2 and 4, done on 2026-12-08** (the goal of 2026-12-07, part 3; specification K107,
+`ded5eae1`, `689a9c7b` and `42f654ba`; [localization.md](localization.md), "The Lidar Set's Loop Closure (K107)").
+Not yet in a release (after v0.9.0). Way (1) of the verdict above: the revisit proposed by the estimate (the old
+keyframes within the drift's bound, grown by the time the estimator carried an axis on the IMU), registered scan to
+submap by the estimator's own registration, gated on figures read from seven records before any code
+(`tools/lio/closure_gates.cpp`: no false recognition among 14 000 stress pairs, 147 of 155 loops closed), the
+agreement of two old keyframes, into the stereo set's pose graph with the heading; the published frame follows the
+graph at bounded rates, the memory stays as laid. Proven on the records by the estimator's replay, the 95th
+percentile without and with the closure: r4253 1.70 and 0.40 m, r4258 0.95 and 0.16, r4267 1.01 and 0.53, r4268
+1.20 and 0.52, r3916 1.67 and 1.15, r4254 6.46 and 6.20 (a slip of 6 m along a tunnel's axis, closed at the first
+return 296 s later); none false. Flown, four surveys on the lidar with the closure acting (`1ef907a7`):
+
+| Flight | World | Path, m | Closures (false) | Estimate's error p50 / p95 / end, m | Home by the truth, m | Vantages, the farthest by the truth, m | Displaced sheets (share) |
+|---|---|---|---|---|---|---|---|
+| r5003 | finals | 1476 | 132 (0) | 0.07 / 0.56 / 0.07 | 0.37 | 43, 1.41 | 1 (0.6 %) |
+| r5004 | finals | 2088 | 185 (0) | 0.21 / 3.44 / 0.01 | 0.15 | 41, 0.92 | 0 (0.2 %) |
+| r5005 | cave | 3014 | 98 (0) | 0.42 / 0.52 / 0.56 | the survey did not end in 3600 s | 27, 0.81 | 1 (0.5 %) |
+| r5006 | cave | 1629 | 119 (0) | 0.09 / 0.53 / 0.02 | 0.30 | 48, 1.74 | 1 (0.6 %) |
+
+Against the surveys of 2026-11-26: 1 to 11 displaced sheets a map at 3 to 25 percent, 2.8 and 5.9 m at the 95th
+percentile on two finals flights and 43 vantages acknowledged beyond 2.0 m. r5004's 3.44 m is the estimator's own
+slip, to 9 m along a tunnel's axis between 745 and 905 s, closed at the return; a closure corrects at a return and
+not before (the register). Accepted with part 3's flights on `72fc1204` (2026-12-08 and 09): the cave on the lidar three goals of three
+(1.40, 0.31 and 0.21 m from the truth; the base four of five, one at 2.01 m), the finals world's tunnels two of
+three (0.70 and 1.12 m; r5011 spent 54 percent of its 900 s in the lower tunnel and ended 91 m from its goal, the
+register's row on the maze of two levels), Urban five and five without a failed check (the stereo set 1.401 m/s,
+the lidar 2.274; v0.9.0's 1.335 and 2.448), no contact; 89 closures in those flights, none wrong by the truth. Stage 3 (the references) is not done for the lidar set, and B and
+back is not flown.
+
 This item is complete when, on routes that return over seen ground, the
 estimate's error at the return is bounded by the closure on both sensor
 sets (the figure measured against stage 0's), no closure is accepted
@@ -2059,7 +2089,12 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   downwards (specification K106, `c51ad177`; the five deepest dips after a
   takeoff in the week carried the same charge).
 - **A manager of estimators** switching by health (VIO, LIO, GNSS), on item
-  39's hybrid.
+  39's hybrid. **Measured on 2026-12-08, not built** (specification K108; the goal of 2026-12-07, part 3): on the
+  one record that carries both sensors (r4867, the full set over the open sky with the signal lost for 90 s), the
+  lidar estimator replayed beside the flight's stereo one is never the better by the metre and the half the rule
+  asks: before the loss by 0.89 m at the median (the signal holds the estimate there), alike through the brake,
+  and 4 to 102 m off over the open ground without the signal, where the stereo estimate holds 1.3 to 2.8 m. No
+  record of a tunnel with both exists, and the launch runs the two estimators never together.
 - **A safety filter** after the MPPI horizon that corrects a command by the
   distance field (a CBF), beside the supervisor that accepts or refuses.
 - **The sensors' synchronisation**: one trigger for both cameras, stamps of
@@ -6975,7 +7010,9 @@ without a failed check, the nine meetings of the stereo set +0.12 to +2.16 m, th
 flights and 1.567 on the stereo set, the cave two goals of five on the stereo set and the finals world one
 (r4907 a second at the goal's place, acknowledged 2.39 m off). Four lines of the set are rows of the
 register ([technical_debt.md](technical_debt.md)) and are not repaired here: the unaided estimate's lead from
-the brake at the loss of the signal (1.2 to 4.1 m ahead before the first goal, whose least margin is 0.67 m);
+the brake at the loss of the signal (1.2 to 4.1 m ahead before the first goal, whose least margin is 0.67 m;
+read on r4867's bag on 2026-12-08: 0.56 to 1.01 m of it is built in the brake, by the integration and not by the
+pair or the drag, with the filter's bias and tilt measured clean, and no repair of size S or M follows);
 the pass over a walking body's head, the thinnest of the meetings (r4795, +0.17 m; r4893 of the flights after
 K103, +0.12 m, 1.42 m over a side body's head with the two closing at 2.35 m/s); the lidar estimate's turn over
 the cave (0.36 degrees and 1.79 m at r4823's goal); and the flights of the tunnels that did not reach their

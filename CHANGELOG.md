@@ -6,6 +6,19 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The lidar set closes loops** (roadmap item 41; specification K107): an old keyframe within the drift's bound of
+  the estimate, registered scan to submap by the estimator's own registration, gated on figures read from seven
+  recordings before any code (no place taken for another among 14 000 stress pairs), the agreement of two old
+  keyframes, a pose graph with the heading, the published estimate following it at bounded rates. On the
+  recordings' replays the 95th percentile of the estimate's error falls from 0.95 to 1.70 m to 0.16 to 0.53 m; four
+  surveys flown with it hold 0 or 1 displaced sheet a map where the surveys before held 1 to 11, and no closure was
+  wrong. A slip on an axis the lidar cannot observe is carried until the next return.
+- The manager of estimators was measured and is not built (K108): on the recording with both sensors the lidar
+  estimate is never the better by enough to pay for a switch.
+- The brake at the satellite signal's loss was read on its recording: the estimate's lead there is its own
+  integration's; the stereo estimator's frame line carries its velocity, roll, pitch and accelerometer bias
+  (`tools/brake_state.py`).
+
 - **The whole set of flights is forty-three and is flown once** (specification A14, the owner's decision of
   2026-12-06): a repair found in it is followed by the flights of that repair and not by the set again; the cave and
   the finals world on the stereo set are in no set; the tunnels on the lidar fly three flights a group
