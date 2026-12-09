@@ -49,6 +49,24 @@ if [[ -n "${FLIGHT_CPUSET:-}" ]]; then
   cpuset_args=(--cpuset-cpus "${FLIGHT_CPUSET}")
 fi
 
+# The container's network and IPC namespaces: the host's, unless
+# FLIGHT_NAMESPACES=private gives it its own, with no network but loopback
+# and a /dev/shm of its own. A second flight on the host (another checkout:
+# the lock, the records and the cleanup are a checkout's) then shares neither
+# the DDS domain, Gazebo's partition, the agent's and the autopilot's UDP
+# ports nor the shared-memory segments with the first (roadmap item 36, the
+# measurement of two flights at once). The stack's middleware needs loopback
+# and shared memory alone; 8g holds a flight's segments (64 MB a participant,
+# docker/fastdds_profiles.xml) and is a limit, not a reservation.
+case "${FLIGHT_NAMESPACES:-host}" in
+  host) namespace_args=(--network host --ipc host) ;;
+  private) namespace_args=(--network none --ipc private --shm-size 8g) ;;
+  *)
+    echo "FLIGHT_NAMESPACES is 'host' or 'private', not '${FLIGHT_NAMESPACES}'." >&2
+    exit 2
+    ;;
+esac
+
 tty_args=(-i)
 if [[ -t 0 && -t 1 ]]; then
   tty_args=(-it)
@@ -179,6 +197,7 @@ optional_env_vars=(
   MOVING_BODIES
   MOVING_BODY_SEED
   FLIGHT_CPUSET
+  FLIGHT_NAMESPACES
   IMU_FAULTS
   IMU_FAULT_SEED
   IMPERFECTIONS
@@ -255,8 +274,7 @@ exec "$@"
 
 docker run --rm "${tty_args[@]}" \
   --privileged \
-  --network host \
-  --ipc host \
+  "${namespace_args[@]}" \
   --user "${user_uid}:${user_gid}" \
   "${gpu_args[@]}" "${env_args_vulkan[@]}" "${vulkan_icd_args[@]}" \
   "${cpuset_args[@]}" \

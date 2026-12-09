@@ -378,6 +378,17 @@ over the 10 s sample, whatever the other CPUs do. The set is recorded in the
 manifest (`FLIGHT_CPUSET` among the effective overrides) and in the
 launcher's `CPU affinity:` line with the CPUs the container was given.
 
+A flight's container shares the host's network and IPC namespaces, and with
+them the DDS domain, Gazebo's partition, the agent's and the autopilot's UDP
+ports and `/dev/shm`: two flights on one host hear each other.
+`FLIGHT_NAMESPACES=private` (`scripts/container_run.sh`; `host` unless set)
+gives the container its own, with no network but loopback and a `/dev/shm`
+of 8 GiB at most, and the manifest records the word. It is what the
+measurement of two flights at once is flown with (roadmap item 36), each
+flight in a checkout of its own, since the flight lock, the run records and
+`./scripts/stop_sim.sh` are a checkout's; the acceptance flies one flight at
+a time (specification A3) and does not set it.
+
 Every acceptance flight of `tools/series2.sh` carries the real vehicle's
 imperfections (`IMPERFECTIONS=nominal`, specification K52 and F21;
 [`gazebo_simulation.md`](gazebo_simulation.md), "The Real Vehicle's
