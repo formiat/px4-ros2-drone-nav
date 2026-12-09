@@ -1060,10 +1060,6 @@ name = "diagnostic_msgs"
 version = "5.3.7"
 
 [[patch.unused]]
-name = "drone_city_nav"
-version = "0.9.0"
-
-[[patch.unused]]
 name = "geometry_msgs"
 version = "5.3.7"
 
