@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""inspection_coverage.py RUN_DIR [--grid=PATH] [--frames=CSV]
+"""inspection_coverage.py RUN_DIR [--grid=PATH] [--passes-grid=PATH] [--frames=CSV]
 
 The inspection's measure (roadmap item 47, part 5's step (в2)), by the truth, as tools/survey_map_check.py is the
 survey's. From RUN_DIR (log/runs/rN or a kept copy): ros_drone_nav.log or .log.gz (the survey node's
@@ -21,8 +21,15 @@ ahead of the model's origin and 0.60 m above it), the stereo pair's left (120 x 
 0.26 up).
 
 Printed: the coverage; the true distance from the vehicle (base_link, 0.24 m above the model's origin) to the
-nearest truth voxel's face at each frame, p50 and p95 of its difference from d and its least (never inside the
-clearance law, 0.82 m); the frames' true heading error from facing the voxel they look at; the passes' time on the
+nearest truth voxel's face at each frame, p50 and p95 of its difference from d and its least; over the whole
+passes (every true pose from the first INSPECTION_PLAN to INSPECTION_DONE, by the log's wall clock and the
+pose's) the least horizontal distance from base_link to the truth at the envelope's height (0.23 m under it to
+0.35 m over it: the clearance law's own terms, 0.82 m), to the voxel's face, which is the lower bound of a
+surface voxelized at the grid's step, and to its centre, with the seconds within the law of a face: on the truth
+grid, or on a finer one by --passes-grid (0.25 m cannot tell 0.70 m from 0.95; the same world voxelized at
+0.0625 m: voxelize_sdf_collisions --sdf external/environment-candidates/work/urban_practice_01_collisions.sdf
+--resolution-m 0.0625 --margin-m 2 --maximum-voxel-count 12000000000); the frames' true heading error from
+facing the voxel they look at; the passes' time on the
 simulation clock (the first frame's approach to the last frame) and its share at rest (true speed under 0.3 m/s);
 whether the mission landed and disarmed. --frames writes each frame's row."""
 from __future__ import annotations
@@ -46,6 +53,9 @@ from validate_static_cooperative_scenario import Occupancy3D  # noqa: E402
 BASE_LINK_M = 0.24
 BODY_RADIUS_M = 0.55
 CLEARANCE_M = 0.82
+# The envelope's height about base_link (physical_footprint_*_extent_m, K97).
+ENVELOPE_DOWN_M = 0.23
+ENVELOPE_UP_M = 0.35
 RANGE_TOLERANCE_M = 0.5
 FACING_DEG = 45.0
 FIT_RADIUS_M = 0.6
@@ -60,7 +70,9 @@ TRIPLE = rf"\({NUMBER},{NUMBER},{NUMBER}\)"
 STARTED = re.compile(rf"INSPECTION_STARTED box={TRIPLE}\.\.{TRIPLE} distance_m={NUMBER}")
 FRAME = re.compile(rf"INSPECTION_FRAME index=(\d+) stamp_ns=(\d+) position={TRIPLE} [^\n]*?"
                    rf"heading_error_deg={NUMBER} distance_m={NUMBER}")
-STAMP = re.compile(r"\[(\d+\.\d+)\]")
+PASSES = re.compile(r"\[(\d+\.\d+)\] \[survey_mission_node\]: INSPECTION_(PLAN|DONE) ")
+# The whole passes' least distance is looked for this far from the vehicle.
+NEAR_M = 1.0
 
 
 def read_log(run: Path) -> str:
@@ -246,6 +258,47 @@ def main() -> int:
             if dt > 0 and math.dist(truth[i][1:4], truth[i + 1][1:4]) / dt < REST_SPEED_MPS:
                 resting += dt
         print(f"  the passes, first frame to last: {last - first:.1f} s, at rest {resting:.1f} s")
+    # The whole passes: every true pose from the first plan to INSPECTION_DONE against the truth about it, in the
+    # clearance law's own terms (the envelope's height about base_link, the distance horizontal).
+    marks = [float(m.group(1)) for m in PASSES.finditer(log)]
+    walls = [row[8] for row in truth]
+    passes = truth[bisect.bisect_left(walls, marks[0]):bisect.bisect_right(walls, marks[-1])] if marks else []
+    if passes:
+        fine = Occupancy3D.load(Path(named["passes-grid"])) if "passes-grid" in named else grid
+        step = fine.bounds.resolution_m
+        corner = np.array([fine.bounds.origin_x_m, fine.bounds.origin_y_m, fine.bounds.origin_z_m])
+        bases = np.array([row[1:4] for row in passes]) + np.array([0.0, 0.0, BASE_LINK_M])
+        near_low = np.floor((bases.min(0) - NEAR_M - step - corner) / step).astype(int)
+        near_high = np.ceil((bases.max(0) + NEAR_M + step - corner) / step).astype(int)
+        near = dense_truth(fine, near_low, near_high)
+        span = int(math.ceil(NEAR_M / step)) + 1
+        offsets = np.array([(i, j, k) for i in range(-span, span + 1) for j in range(-span, span + 1)
+                            for k in range(-int(math.ceil(ENVELOPE_DOWN_M / step)) - 1,
+                                           int(math.ceil(ENVELOPE_UP_M / step)) + 2)])
+        least_m, least_centre_m, least_row, inside_s = math.inf, math.inf, None, 0.0
+        for n, (row, base) in enumerate(zip(passes, bases)):
+            around = np.floor((base - corner) / step).astype(int) + offsets
+            taken_cells = around[near[tuple((around - near_low).T)]]
+            centres = corner + (taken_cells + 0.5) * step - base
+            centres = centres[(centres[:, 2] + 0.5 * step > -ENVELOPE_DOWN_M)
+                              & (centres[:, 2] - 0.5 * step < ENVELOPE_UP_M)]
+            if not len(centres):
+                continue
+            faces_m = np.hypot(*np.maximum(np.abs(centres[:, :2]) - 0.5 * step, 0.0).T)
+            k = int(np.argmin(faces_m))
+            if faces_m[k] < CLEARANCE_M and n + 1 < len(passes):
+                inside_s += passes[n + 1][0] - row[0]
+            if faces_m[k] < least_m:
+                least_m, least_centre_m, least_row = float(faces_m[k]), float(np.hypot(*centres[k, :2])), row
+        if least_row is None:
+            print(f"  the whole passes ({passes[-1][0] - passes[0][0]:.1f} s): nothing of the truth ({step} m) within "
+                  f"{NEAR_M} m at the envelope's height")
+        else:
+            print(f"  the whole passes ({passes[-1][0] - passes[0][0]:.1f} s), the truth ({step} m) at the envelope's "
+                  f"height ({ENVELOPE_DOWN_M} m under base_link to {ENVELOPE_UP_M} m over it): the least horizontal "
+                  f"distance {least_m:.2f} m to a voxel's face, {least_centre_m:.2f} m to its centre, at "
+                  f"{least_row[0]:.1f} s, ({least_row[1]:.2f}, {least_row[2]:.2f}, {least_row[3] + BASE_LINK_M:.2f}); "
+                  f"{inside_s:.1f} s within the clearance law's {CLEARANCE_M} m of a voxel's face")
     landed = re.search(r"MISSION_LANDED disarmed=true", log) is not None
     print(f"  landed and disarmed: {'yes' if landed else 'NO'}")
     if "frames" in named:
