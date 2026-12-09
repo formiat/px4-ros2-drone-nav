@@ -21,15 +21,17 @@ ahead of the model's origin and 0.60 m above it), the stereo pair's left (120 x 
 0.26 up).
 
 Printed: the coverage; the true distance from the vehicle (base_link, 0.24 m above the model's origin) to the
-nearest truth voxel's face at each frame, p50 and p95 of its difference from d and its least; over the whole
-passes (every true pose from the first INSPECTION_PLAN to INSPECTION_DONE, by the log's wall clock and the
-pose's) the least horizontal distance from base_link to the truth at the envelope's height (0.23 m under it to
-0.35 m over it: the clearance law's own terms, 0.82 m), to the voxel's face, which is the lower bound of a
-surface voxelized at the grid's step, and to its centre, with the seconds within the law of a face: on the truth
-grid, or on a finer one by --passes-grid (0.25 m cannot tell 0.70 m from 0.95; the same world voxelized at
-0.0625 m: voxelize_sdf_collisions --sdf external/environment-candidates/work/urban_practice_01_collisions.sdf
---resolution-m 0.0625 --margin-m 2 --maximum-voxel-count 12000000000); the frames' true heading error from
-facing the voxel they look at; the passes' time on the
+nearest truth voxel at each frame, p50 and p95 of its difference from d and its least; over the whole passes (every
+true pose from the first INSPECTION_PLAN to INSPECTION_DONE, by the log's wall clock and the pose's) the least
+horizontal distance from base_link to the truth at the envelope's height (0.23 m under it to 0.35 m over it: the
+clearance law's own terms, 0.82 m), to the voxel's face and to its centre, with the seconds within the law of a
+face. Both distances are to the voxel's box, the lower bound of a surface voxelized at the grid's step, and are read
+on the truth grid or, by --passes-grid, on a finer voxelization of the same world: the 0.25 m grid puts the hall's
+wall 0.13 to 0.19 m nearer than it stands (the lidar set's frames read 0.10 to 0.17 m under d on it at the median
+and 0.02 to 0.04 m over d at 0.0625 m) and cannot tell 0.70 m from 0.95 against the law. The finer grid:
+voxelize_sdf_collisions --sdf external/environment-candidates/work/urban_practice_01_collisions.sdf --resolution-m
+0.0625 --margin-m 2 --maximum-voxel-count 12000000000. Then the frames' true heading error from facing the voxel
+they look at; the passes' time on the
 simulation clock (the first frame's approach to the last frame) and its share at rest (true speed under 0.3 m/s);
 whether the mission landed and disarmed. --frames writes each frame's row."""
 from __future__ import annotations
@@ -73,6 +75,8 @@ FRAME = re.compile(rf"INSPECTION_FRAME index=(\d+) stamp_ns=(\d+) position={TRIP
 PASSES = re.compile(r"\[(\d+\.\d+)\] \[survey_mission_node\]: INSPECTION_(PLAN|DONE) ")
 # The whole passes' least distance is looked for this far from the vehicle.
 NEAR_M = 1.0
+# A frame's distance is looked for this far from the vehicle.
+FRAME_REACH_M = 3.0
 
 
 def read_log(run: Path) -> str:
@@ -198,7 +202,15 @@ def main() -> int:
     rows = []
     tan_h, tan_v = math.tan(0.5 * hfov), math.tan(0.5 * vfov)
     facing = math.cos(math.radians(FACING_DEG))
-    occupied_centres = np.array([centre(index) for index in np.argwhere(dense)])
+    # The distances are read on the passes' grid: the truth's, or a finer voxelization of the same world.
+    fine = Occupancy3D.load(Path(named["passes-grid"])) if "passes-grid" in named else grid
+    step = fine.bounds.resolution_m
+    corner = np.array([fine.bounds.origin_x_m, fine.bounds.origin_y_m, fine.bounds.origin_z_m])
+    if frames:
+        stood = np.array([pose_at(sim_s)[0] for _, sim_s, _, _ in frames])
+        frames_low = np.floor((stood.min(0) - FRAME_REACH_M - corner) / step).astype(int)
+        frames_high = np.ceil((stood.max(0) + FRAME_REACH_M - corner) / step).astype(int)
+        about = corner + (np.argwhere(dense_truth(fine, frames_low, frames_high)) + frames_low + 0.5) * step
     for index, sim_s, logged_heading, logged_distance in frames:
         position, q = pose_at(sim_s)
         camera = position + rotate(q, np.array(mount))
@@ -218,7 +230,7 @@ def main() -> int:
             seen += 1
             covered[k] = True
         base = position + np.array([0.0, 0.0, BASE_LINK_M])
-        nearest = float(np.min(np.linalg.norm(occupied_centres - base, axis=1))) - 0.5 * res
+        nearest = float(np.min(np.linalg.norm(np.maximum(np.abs(about - base) - 0.5 * step, 0.0), axis=1)))
         heading = math.nan
         if len(cells):
             looked = int(np.argmin(np.linalg.norm(cells - (camera + d_m * forward), axis=1)))
@@ -264,9 +276,6 @@ def main() -> int:
     walls = [row[8] for row in truth]
     passes = truth[bisect.bisect_left(walls, marks[0]):bisect.bisect_right(walls, marks[-1])] if marks else []
     if passes:
-        fine = Occupancy3D.load(Path(named["passes-grid"])) if "passes-grid" in named else grid
-        step = fine.bounds.resolution_m
-        corner = np.array([fine.bounds.origin_x_m, fine.bounds.origin_y_m, fine.bounds.origin_z_m])
         bases = np.array([row[1:4] for row in passes]) + np.array([0.0, 0.0, BASE_LINK_M])
         near_low = np.floor((bases.min(0) - NEAR_M - step - corner) / step).astype(int)
         near_high = np.ceil((bases.max(0) + NEAR_M + step - corner) / step).astype(int)
