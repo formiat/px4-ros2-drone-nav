@@ -2240,8 +2240,9 @@ interface by its scripted station.
 
 **The part's acceptance** (2026-12-09, `6201a87a`: the flight code of
 `145ec791`; Urban five and five, r5041 to r5051): ten counted of ten, no
-contact, ten landings on the level floor, each within 0.11 m of where its
-descent began (K109: no landing is moved). The stereo set 1.363 m/s (1.230
+contact, ten landings on the level floor, the vehicle resting level
+(`tools/landing_patch.py`: the tilt 0.0 degrees, the touchdown 0.50 to 0.53
+m/s; K109: no landing is moved). The stereo set 1.363 m/s (1.230
 to 1.439; the floor 0.93; 1.401 in the series before it, r5014 to r5018, and
 1.335 at v0.9.0), the lidar 2.304 m/s (2.054 to 2.446; the floor 1.82; 2.274
 before, 2.448 at v0.9.0). One goal of the ten was acknowledged outside the
