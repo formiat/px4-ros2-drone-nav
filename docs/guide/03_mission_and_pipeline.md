@@ -15,7 +15,10 @@ ends the mission with a landing (K30). Two missions are flown as acceptance
 (V4): point to point, and cooperative traffic of several vehicles. A third
 kind chooses its own goals: the survey (`survey_mission_node`, F20, K59)
 looks at a volume frontier by frontier until nothing unseen is left, and
-its memory can be saved as a map (K67).
+its memory can be saved as a map (K67). Two more are ordered by an operator
+in flight: the patrol, the monitor's own mode, flies a route lap after lap
+(F24), and the inspection, the survey node's mode, looks at an object's
+measured surface from viewpoints at a set distance (F25).
 
 An operator can redirect the vehicle on one channel (K31): a new goal, home,
 land. The pilot arms and chooses the mode; the stack never does (K29).

@@ -6,6 +6,19 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **Two more missions on the same core: a patrol and the inspection of an object** (roadmap item 47; specification
+  F24, F25, R10, R11, K110; [docs/missions.md](docs/missions.md)), both ordered in flight through the flight
+  supervisor's interface. The patrol flies the operator's route lap after lap as the mission monitor's goals: three
+  laps on Urban on both sensor sets, also from an earlier flight's map, with no contact and every goal within 1.6 m by
+  the truth; a later lap is not always as fast as the first. The inspection surveys the box the operator names, then
+  flies viewpoints at the ordered distance along the normals of the measured surface and logs a frame at each: on one
+  face of a wall it covered 0.90 to 0.99 of the truth's surface on both sets, within 0.5 m of 1.5 m and never under
+  the clearance law. `tools/patrol_laps.py` and `tools/inspection_coverage.py` read the flights;
+  `tools/inspection_plane.py` measured the wall's plane before the mission was built.
+- A standing vehicle commits its route on a resident world superseded by one of the same source at most a second
+  newer (K111): the first patrol had stood 20 minutes at its goal with no route, every commit refused.
+- A landing moved to a level patch was measured over 440 landings and is not built (K109, `tools/landing_patch.py`).
+
 - **The lidar set closes loops** (roadmap item 41; specification K107): an old keyframe within the drift's bound of
   the estimate, registered scan to submap by the estimator's own registration, gated on figures read from seven
   recordings before any code (no place taken for another among 14 000 stress pairs), the agreement of two old

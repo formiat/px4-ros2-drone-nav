@@ -58,7 +58,11 @@ reached when all of the following hold on one commit:
    modules exist. The patrol and the inspection of an object are proposed,
    being the nearest to the core as it is. They are commanded through item
    59's interface and its station in the simulator (stages 0 and 1); the
-   map, the picture and the link's model may follow in a 1.x release.
+   map, the picture and the link's model may follow in a 1.x release. (The
+   two modules exist since 2026-12-09, flown on both sensor sets and ordered
+   through the interface by the scripted station of stage 0; the station of
+   stage 1 is not built, and one criterion of the patrol's, a later lap not
+   under the first, is not met in two flights of four.)
 5. **People can come in.** Item 46 runs (the build, the tests, the replay
    gate and a short flight). Item 49's guide and map are written on the
    release's code. Item 57's benchmark is published with this stack as its
@@ -2199,6 +2203,58 @@ channel says where such a place is). Three parts shared by all:
 a ground station and its command link (item 59), a dock (a landing on a marker,
 charging, a takeoff on command), a fleet (item 48).
 
+**The patrol and the inspection of an object, built and flown** (2026-12-09;
+part 5 of the goal of 2026-12-07; specification F24, F25, R10, R11, K110;
+[missions.md](missions.md)). Both are ordered in flight through item 59's
+interface by its scripted station.
+
+- **The patrol** (`393bde6c`) is the mission monitor's mode: the route's
+  points as one goal at a time, lap after lap. Its first flights found a
+  race in the planner's commit of a route for a standing vehicle (r5024 held
+  1200 s at the goal with no route; r5025 stood 20 min on a blocked one),
+  repaired and proven on the flights' bags (`81557f26`, `76d0992a`; K111).
+  Urban, three laps between the scenario's start and its goal, four counted
+  flights on `76d0992a`: r5026 on the lidar 1.724, 1.968 and 1.835 m/s and
+  r5027 on the cameras 1.354, 1.290 and 1.458; from their maps r5028 2.444,
+  2.419 and 2.282 and r5029 1.387, 1.419 and 1.407. No contact; every goal
+  within 1.59 m by the truth; the estimate at a lap's end 0.02 to 0.10 m
+  off; four landings. Not met: a later lap not under the first, in r5027
+  (4.7 percent) and r5028 (1.0 and 6.6 percent), by the planner's wait for a
+  first route and its no-route holds at surfaces (the register).
+- **The inspection** (`8a1347aa`, `af70df6a`, `000c4798`, `145ec791`) is the
+  survey node's mode: the box grown by the distance surveyed, then
+  viewpoints at the distance along the normals of the measured surface,
+  planned again after each, a frame logged at each. Urban holds no
+  free-standing object (by the truth grid the one volume of 3 to 30 m with
+  nothing else within 3 m of it is the ring of the start hall's walls, a
+  room), so it was flown on one face of the hall's north wall, 6 x 4 m
+  between 10 and 14 m of height, at 1.5 m. The ladder: r5030
+  covered 0.32 and r5031, after the plan was made again at every viewpoint,
+  0.974. Counted: the lidar's r5032 and r5033 covered 0.961 and 0.990 of the
+  truth's surface, the distance within 0.30 and 0.28 m of d at the 95th
+  percentile and never under 0.97 and 0.83 m; the cameras' r5036 and r5037
+  0.901 and 0.977, 0.43 and 0.41 m, 0.96 and 1.06 m (the cameras' first
+  pair, r5034 and r5035, came home with no frame: the survey from the pad
+  found nothing within the pair's reach, repaired by the entry to the
+  volume). No contact, four landings.
+
+**The part's acceptance** (2026-12-09, `6201a87a`: the flight code of
+`145ec791`; Urban five and five, r5041 to r5051): ten counted of ten, no
+contact, ten landings on the level floor, each within 0.11 m of where its
+descent began (K109: no landing is moved). The stereo set 1.363 m/s (1.230
+to 1.439; the floor 0.93; 1.401 in the series before it, r5014 to r5018, and
+1.335 at v0.9.0), the lidar 2.304 m/s (2.054 to 2.446; the floor 1.82; 2.274
+before, 2.448 at v0.9.0). One goal of the ten was acknowledged outside the
+capture radius by the truth: r5041, the stereo set, 2.73 m, its estimate's
+frame turned 2.03 degrees over a route that does not return (the register's
+row on the stereo set's goal; the nine others 0.13 to 0.77 m). Four attempts
+were stopped by the watchdog of the real-time factor and flown again (r5038
+to r5040 and r5042): the host carried other work in those minutes. GitHub's
+run of the series' commit is green in both jobs.
+
+The item stays open: the search by heat, the following of a target, the
+relay and the dock are not begun.
+
 ## 48. The Fleet Layer
 
 **Type:** swarm; the continuation of item 15 (the owner's discussion of
@@ -3071,9 +3127,22 @@ from what was measured, are of use in narrow roles, by falling return:
    once a second from the voxels round the vehicle: for the failsafe ladder's
    landing where the vehicle stands (K90), which knows a flat floor alone
    (K30; the finals world's round tunnel floor met a leg at every landing),
-   and for a landing on a point or a dock (item 47).
+   and for a landing on a point or a dock (item 47). **Measured on
+   2026-12-09 and not built** (specification K109, `tools/landing_patch.py`):
+   of 440 landings in 476 kept flights two rested tilted 21 degrees or more,
+   both before the repairs that ended them (K105 and the flight supervisor)
+   and neither with a level patch in its memory within 2.0 m; the finals
+   world's round floors tilt the vehicle 9.4 degrees at the 95th percentile
+   and 16.6 at the most, and it stands.
 3. **The inspection of an object** (item 47): a wall's plane and its normal
-   give the distance and the attitude of a pass at a set distance.
+   give the distance and the attitude of a pass at a set distance. **Measured
+   and built so on 2026-12-09** (specification K110,
+   `tools/inspection_plane.py`): the plane of a `point_plane_map_3d` cell
+   gives the wall's normal within 0.5 degrees at the median on the lidar and
+   5.4 on the cameras and its distance within 0.11 m, where the distance
+   field's gradient points more than 45 degrees off in 15 to 23 percent of
+   its answers; the inspection keeps a plane map of its own for the box and
+   needs no global map of planes.
 4. **A compact map for the station and the fleet** (items 59 and 48): a wall
    is a few numbers and not thousands of voxels, on a channel that loses
    packets. A global map of planes kept up to date (merging, updating,

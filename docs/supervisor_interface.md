@@ -95,9 +95,11 @@ another length begins a new route), then the patrol. The stack's side of
 inspection is the survey node's mode (launched with
 `enable_inspection_mission`): the monitor takes `inspect` as the start of a
 survey's kind of mission (its goals held when reached, its return home its
-end) and holds the vehicle; the node surveys the box grown by the distance,
-then flies the viewpoints of the object's measured surface, each by an
-approach along its normal so that the gaze faces it, logs a frame
+end) and holds the vehicle; the node surveys the box grown by the distance
+(from that volume's nearest point, when the survey finds nothing to fly to
+from where the vehicle is), then flies the viewpoints of the object's
+measured surface, planned again after each, every one by an approach along
+its normal so that the gaze faces it, logs a frame
 (`INSPECTION_FRAME`, the pose and the time) at each, and sends the vehicle
 home; another command of the operator ends it. The survey's volume is not
 taken in flight: the supervisor answers it `MAV_RESULT_UNSUPPORTED`.

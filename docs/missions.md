@@ -10,9 +10,11 @@ the bodies that walk. They prove what a mission stands on (the vehicle does
 not crash, R1; it arrives, R2), and none of them leaves anything behind but a
 verdict.
 
-The survey is the first mission (the owner, 2026-11-17). The missions to come
-on the same core (a patrol, the inspection of an object, a search by heat, the
-following of a target) are roadmap item 47.
+The survey is the first mission (the owner, 2026-11-17). A patrol and the
+inspection of an object followed on the same core (2026-12-09), both ordered
+in flight by an operator through the flight supervisor's interface
+([`supervisor_interface.md`](supervisor_interface.md)). The missions to come
+(a search by heat, the following of a target, a relay) are roadmap item 47.
 
 ## The Survey Of A Location
 
@@ -102,3 +104,172 @@ and `./scripts/sim_cave_survey_*`; the terminal shows `SURVEY   GOAL N`, then
   of a building are known weaknesses (the technical debt's rows on the
   survey).
 - On the development host the camera set surveys at half of real time.
+
+## The Patrol
+
+**The order.** A route: points in the map frame, a number of laps (nought:
+until told otherwise) and a period between the starts of laps on the
+vehicle's clock (nought: one lap after another). The operator gives it in
+flight: the station sends the route's points and then the patrol
+([`supervisor_interface.md`](supervisor_interface.md)), and the supervisor
+passes the stack `patrol LAPS PERIOD X Y Z ...` on the operator's channel
+(K31).
+
+**The flight.** The mission monitor flies the route one goal at a time, as
+it flies an operator's goal: a point is acknowledged with the vehicle inside
+the capture radius and held until the next is given; a lap begins when the
+last one's period has passed; after the last lap the monitor reports the
+result and the vehicle lands and disarms (specification F24, K30). The
+planner sees one goal at a time and knows no patrol. Nothing is remembered
+between laps but the obstacle memory, which is one for the flight: the
+second lap is planned through what the first measured. The first lap can
+start from an earlier flight's map, as any flight can
+(`MEMORY_PRIOR_OCCUPANCY_3D_PATH`, K71). Any other
+command of the operator ends the patrol; the battery and the light turn it
+home as they turn any mission.
+
+**The result.** The flight's record; `tools/patrol_laps.py` reads it lap by
+lap: the time, the true path and the mean speed, each goal by the truth, the
+estimate's error at each lap's end.
+
+**Done** (R10) when every point of every lap is acknowledged within the
+capture radius by the truth, the estimate's error at a lap's end grows by no
+more than 0.5 m from lap to lap, the later laps are neither under the first
+lap's mean speed nor under the set's floor, a first lap from a map is not
+slower than the first lap without it, with no contact, landed and disarmed
+after the last lap.
+
+**Measured** (2026-12-09, commit 76d0992a; Urban, three laps between the
+point-to-point scenario's start and its goal, 62 m apart in a straight line,
+a lap 660 to 1170 m by the way flown; each flight one that counts):
+
+| Sensors | The memory's first content | Flight | Mean speed of laps 1, 2, 3, m/s | Worst goal by the truth, m | Estimate's error at the laps' ends, m | Landed | Contact |
+|---|---|---|---|---|---|---|---|
+| 3D lidar | nothing | r5026 | 1.724, 1.968, 1.835 | 1.59 | 0.02, 0.05, 0.07 | yes | none |
+| cameras | nothing | r5027 | 1.354, 1.290, 1.458 | 0.67 | 0.09, 0.10, 0.04 | yes | none |
+| 3D lidar | r5026's map | r5028 | 2.444, 2.419, 2.282 | 0.67 | 0.08, 0.07, 0.05 | yes | none |
+| cameras | r5027's map | r5029 | 1.387, 1.419, 1.407 | 1.26 | 0.06, 0.07, 0.02 | yes | none |
+
+One criterion is not met in two of the four: a later lap under the first.
+r5027's second lap read 4.7 percent slower, though it closed the route 27
+percent sooner: its return waited 27.1 s at the goal for a first route, and
+its first lap flew a route 43 percent longer. r5028's second and third read
+1.0 and 6.6 percent slower: the third stood 22.0 s under 0.3 m/s on its way
+back against 8.0 s in the first (holds with no route beside surfaces), and
+the second differs by the route's own variation from lap to lap, with no
+wait and no stop added. The patrol sends the same two goals every lap; the
+wait and the holds are the planner's and stand in the technical debt.
+
+**To fly it in the simulator** (the scripted station's steps: the link at
+40 s, the patrol at 45 s, three laps, no period, the points north, east and
+down of the autopilot's origin, which is the start):
+
+```bash
+PILOT_EVENTS="station:on@40;station:patrol:3:0:2.610,62.260,-4.853:0,0,-2.0@45" \
+  SMOKE_DURATION_S=4200 ./scripts/sim_urban_point_to_point_headless.sh
+python3 tools/patrol_laps.py rNNNN
+```
+
+**What the patrol does not do yet:**
+
+- It has flown in the simulator only.
+- A period between the starts of laps is read from the command (tested)
+  and waited for by the monitor (not flown: the flights' period was
+  nought).
+- The route is points; a lap is not a schedule of the day, and a dock to
+  charge at between laps is roadmap item 47's.
+- A standing vehicle can wait up to a minute for the first route of a leg
+  (the technical debt's row on the lattice's repair).
+
+## The Inspection Of An Object
+
+**The order.** A box in the map frame round the object and a distance d from
+its surface (1.5 m by default), given in flight:
+`inspect XMIN YMIN ZMIN XMAX YMAX ZMAX D` on the operator's channel, through
+the supervisor's interface. The object is never named by a model: the code
+knows no location.
+
+**The flight.** The mission is the survey node's mode
+(`enable_inspection_mission`; specification F25 and K110). First the vehicle
+surveys the box grown by d, so that a face its sensor has not seen is looked
+at and never guessed; a survey that finds nothing to fly to from where the
+vehicle is, outside that volume, flies to the volume's nearest point and
+begins again there. Then the passes: the memory's measured surface inside
+the box, each cell with the normal of the plane the depth points through it
+make; viewpoints d out along the normals, lower by the camera's height, kept
+only where nothing occupied stands nearer than d less a voxel and never
+inside the clearance law; each flown as two goals of the one planner, an
+approach point
+2.5 m farther out and then the viewpoint, so that the last motion, which the
+vehicle's nose follows, faces the surface. At rest there the frame is logged
+with the pose and the time (`INSPECTION_FRAME`; the pictures themselves are
+the flight's record's). After every viewpoint the passes are planned again
+on the memory as it then is, leaving out what the frames taken saw from
+where they were taken, so a frame taken with the nose off the surface is
+taken again. When no surface is left the vehicle comes home, lands and
+disarms. The mission adds no law of its own.
+
+**The result.** The frames: the flight's log carries each with its pose, its
+time, its distance from the surface and its heading's error. In the
+simulator `tools/inspection_coverage.py` reads the flight against the truth:
+the share of the object's surface the frames saw, the true distance at each
+frame and over the whole passes, the nose's error.
+
+**Done** (R11) when the frames cover at least 0.90 of the object's surface
+by the truth that the body reaches at d (each surface voxel seen by one
+frame within d plus or minus 0.5 m and 45 degrees of its normal), the true
+distance at the frames is within 0.5 m of d at the 95th percentile and over
+the passes never under the clearance law (0.82 m), with no contact, home,
+landed and disarmed.
+
+**Measured** (2026-12-09; Urban, one face of the start hall's north wall, 6
+x 4 m between 10 and 14 m of height, d 1.5 m; each flight one that counts;
+the lidar set frames with its thermal camera, 57 x 44 degrees, the stereo
+set with its left camera, 120 x 105):
+
+| Sensors | Commit | Flight | Frames | Coverage | Distance's error from d, p50 / p95, m | Least distance over the passes, m | Passes, s | Home and landed | Contact |
+|---|---|---|---|---|---|---|---|---|---|
+| 3D lidar | 000c4798 | r5032 | 79 | 0.961 | 0.10 / 0.30 | 0.97 | 1173 | yes | none |
+| 3D lidar | 000c4798 | r5033 | 55 | 0.990 | 0.08 / 0.28 | 0.83 | 780 | yes | none |
+| cameras | 145ec791 | r5036 | 19 | 0.901 | 0.12 / 0.43 | 0.96 | 334 | yes | none |
+| cameras | 145ec791 | r5037 | 21 | 0.977 | 0.22 / 0.41 | 1.06 | 372 | yes | none |
+
+The first pair on the cameras (r5034 and r5035, 000c4798) came home with no
+frame: from the pad, 16 m from the box, the pair's 6.4 m reach left the
+survey nothing to fly to. The entry to the volume (145ec791) repaired it;
+the lidar's flights do not reach that branch.
+
+**To fly it in the simulator** (the station's steps: the box's centre north,
+east and down of the autopilot's origin, which is the start, its
+half-extents, the distance):
+
+```bash
+INSPECTION_MISSION=true \
+  PILOT_EVENTS="station:on@40;station:inspect:18.503,4.251,-4.26:0.75,3.0,2.0:1.5@45" \
+  SMOKE_DURATION_S=4200 ./scripts/sim_urban_point_to_point_headless.sh
+python3 tools/inspection_coverage.py log/runs/rNNNN --passes-grid=PATH
+```
+
+`--passes-grid` names a voxelization of the world at 0.0625 m, on which the
+distances are read (the tool's head gives the command that makes it);
+without it they are read on the 0.25 m truth, which puts this wall up to
+0.19 m nearer than it stands. The lidar set flies the same with
+`./scripts/sim_urban_point_to_point_lidar_headless.sh`.
+
+**What the inspection does not do yet:**
+
+- It has flown in the simulator only, and on one face of a wall: Urban holds
+  no free-standing object its sensors see from every side, so an object
+  flown round is not proven.
+- The nose faces the surface only as well as the last motion turned it: a
+  goal carries no heading. At the median a frame looks 8 to 22 degrees off
+  the normal, and a frame that saw nothing is taken again (the technical
+  debt).
+- The frames are log lines with poses; no picture is cut out, stitched or
+  sent to the operator (roadmap item 59's later stages).
+- The vehicle arrives at a viewpoint as at any goal and can pass it toward
+  the surface before it settles: by 0.1 m at the median and 0.8 m at the
+  most in the flights, where the least true distance was 0.83 m against
+  the law's 0.82 (the technical debt).
+- The box takes the memory's cells by their centres: a second surface that
+  the memory places inside the box is inspected too.
