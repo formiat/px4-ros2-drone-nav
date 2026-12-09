@@ -857,6 +857,13 @@ target_compile_features(thermal_frame_bodies PRIVATE cxx_std_20)
 target_link_libraries(thermal_frame_bodies drone_city_nav_core)
 enable_project_warnings(thermal_frame_bodies)
 
+# Roadmap item 64's third use: the cell planes and the field's gradient at the
+# true walls (tools/inspection_plane.py).
+add_executable(plane_normals tools/plane_normals.cpp)
+target_compile_features(plane_normals PRIVATE cxx_std_20)
+target_link_libraries(plane_normals drone_city_nav_localization)
+enable_project_warnings(plane_normals)
+
 # The stereo pair's depth against the simulator's (specification K7).
 add_executable(stereo_depth_accuracy tools/stereo_depth_accuracy.cpp)
 target_compile_features(stereo_depth_accuracy PRIVATE cxx_std_20)

@@ -138,5 +138,5 @@ list is [tools/README.md](../../tools/README.md).
 | A survey's map and its check against the world | [survey_map.py](../../tools/survey_map.py), [survey_map_check.py](../../tools/survey_map_check.py) | K67 |
 | The loop closures against the truth | [loop_closures.py](../../tools/loop_closures.py), [ideal_closure.py](../../tools/ideal_closure.py) | K92, K93 |
 | The estimators on real recordings | [tools/vio](../../tools/vio), [tools/lio](../../tools/lio) | K50 |
-| The package's own tools: `vulkan_probe`, `mppi_cuda_benchmark`, `mppi_cpu_rollout_benchmark`, `mppi_engine_benchmark`, `generate_static_esdf_cache`, `free_space_topology_compiler`, `gnss_trust_replay`, `thermal_frame_bodies`, `stereo_depth_accuracy`, `voxelize_sdf_collisions`, `persistent_planner_probe` | [drone_city_nav/tools](../../drone_city_nav/tools) | K48, K54 |
+| The package's own tools: `vulkan_probe`, `mppi_cuda_benchmark`, `mppi_cpu_rollout_benchmark`, `mppi_engine_benchmark`, `generate_static_esdf_cache`, `free_space_topology_compiler`, `gnss_trust_replay`, `thermal_frame_bodies`, `plane_normals`, `stereo_depth_accuracy`, `voxelize_sdf_collisions`, `persistent_planner_probe` | [drone_city_nav/tools](../../drone_city_nav/tools) | K48, K54 |
 | The container | [Dockerfile](../../docker/Dockerfile), [Dockerfile.tools](../../docker/Dockerfile.tools) | A5 |

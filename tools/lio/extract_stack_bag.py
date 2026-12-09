@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""extract_stack_bag.py MCAP_FILE OUT_DIR [--inertial]: the lidar scans of a flight's stack bag
+"""extract_stack_bag.py MCAP_FILE OUT_DIR [--inertial|--stereo]: the lidar scans of a flight's stack bag
 (RECORD_STACK_BAG=true, zstd chunks, which tools/lio/extract_bag.py does not open) as scans.bin of a record of
 tools/lio/extract_bag.py: repeated [int64 stamp_ns][uint32 n][n*3 float32], the points in the body frame
-(forward-right-down, the lidar's extrinsic applied). With --inertial, instead of the scans, the record's other
+(forward-right-down, the lidar's extrinsic applied). With --stereo, the camera set's depth instead
+(`/stereo_depth/points`, which a replay records: `tools/replay_stack.sh DIR RATE /stereo_depth/points`), the
+left camera's extrinsic applied (drone_city_nav/config/sensor_extrinsics.yaml). With --inertial, instead of the scans, the record's other
 files, as tools/lio/extract_bag.py writes them and tools/lio/replay_lio.cpp reads them: imu.csv
 (stamp_ns,gx,gy,gz,ax,ay,az: the IMU the lidar-inertial estimator read in the flight, the relayed stream of the
 simulation's faults when the bag carries it, PX4's own otherwise; the stamps PX4's, the simulation's clock with
@@ -20,8 +22,10 @@ from mcap_ros2.decoder import DecoderFactory
 
 path, out = sys.argv[1], sys.argv[2]
 inertial = "--inertial" in sys.argv[3:]
+stereo = "--stereo" in sys.argv[3:]
 os.makedirs(out, exist_ok=True)
-t_body = np.array([0.12, 0.0, -0.315], dtype=np.float32)
+topic = "/stereo_depth/points" if stereo else "/lidar_3d/points"
+t_body = np.array([0.32, -0.10, -0.02] if stereo else [0.12, 0.0, -0.315], dtype=np.float32)
 started = time.time()
 count = 0
 if inertial:
@@ -50,7 +54,7 @@ with open(path, "rb") as stream, open(os.path.join(out, "scans.bin"), "wb") as s
     reader = make_reader(stream, decoder_factories=[DecoderFactory()])
     total = next((c.message_count for c in [reader.get_summary().statistics] if c), 0)
     print(f"start {time.strftime('%F %T')} {path}: {total} messages in the bag", flush=True)
-    for _, _, _, m in reader.iter_decoded_messages(topics=["/lidar_3d/points"]):
+    for _, _, _, m in reader.iter_decoded_messages(topics=[topic]):
         offsets = {f.name: f.offset for f in m.fields}
         raw = np.frombuffer(bytes(m.data), dtype=np.uint8).reshape(-1, m.point_step)
         xyz = np.stack([raw[:, offsets[k]:offsets[k] + 4].copy().view(np.float32)[:, 0] for k in ("x", "y", "z")], 1)
