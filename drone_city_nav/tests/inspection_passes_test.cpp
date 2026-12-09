@@ -166,6 +166,25 @@ TEST(InspectionPassesTest, TheNextPlanLeavesOutWhatAFrameSawAndWhatWasFlownForTw
   EXPECT_FALSE(at(given, flown));
 }
 
+// r5034 and r5035: the stereo pair's survey of a box 16 m from the pad sent no
+// goal, and the inspection went home with no frame.
+TEST(InspectionPassesTest, AVehicleOutsideTheVolumeEntersItAtItsNearestPoint) {
+  const Point3 minimum{0.5, 37.5, 8.5};
+  const Point3 maximum{9.5, 42.0, 15.5};
+  const std::optional<Point3> found =
+      inspectionEntry(minimum, maximum, Point3{0.8, 21.2, 7.7}, 2.0);
+  ASSERT_TRUE(found.has_value());
+  const Point3 entry = found.value_or(Point3{});
+  EXPECT_DOUBLE_EQ(entry.x, 0.8);
+  EXPECT_DOUBLE_EQ(entry.y, 37.5);
+  EXPECT_DOUBLE_EQ(entry.z, 8.5);
+  // Inside the volume, and within the planner's capture radius of it: none.
+  EXPECT_FALSE(
+      inspectionEntry(minimum, maximum, Point3{3.0, 38.0, 10.0}, 2.0).has_value());
+  EXPECT_FALSE(
+      inspectionEntry(minimum, maximum, Point3{0.8, 36.0, 8.0}, 2.0).has_value());
+}
+
 TEST(InspectionPassesTest, AnInsideCornerKeepsItsViewpointsOffTheOtherWall) {
   const ObservedOccupancyGrid3D grid = field([](const Point3& point) {
     return (point.x > 10.0 && point.x < 10.5) || (point.y > 10.0 && point.y < 10.5);

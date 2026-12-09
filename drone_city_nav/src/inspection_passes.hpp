@@ -22,6 +22,7 @@
 #include "drone_city_nav/types.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -101,6 +102,14 @@ planInspection(const ObservedOccupancyGrid3D& grid,
                std::span<const InspectionFrame> frames,
                std::span<const InspectionViewpoint> flown, const Point3& vehicle,
                const InspectionPassConfig& config);
+
+// Where a survey that found nothing to fly to from outside its volume begins
+// again: the volume's point nearest the vehicle. None for a vehicle within
+// `capture_m` of the volume, where the planner holds such a goal reached.
+[[nodiscard]] std::optional<Point3> inspectionEntry(const Point3& volume_minimum,
+                                                    const Point3& volume_maximum,
+                                                    const Point3& vehicle,
+                                                    double capture_m);
 
 // The distance from a point to the nearest occupied cell's centre within
 // `reach_m` of it, or `reach_m` when there is none.

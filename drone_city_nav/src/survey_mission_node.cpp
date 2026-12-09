@@ -44,7 +44,9 @@ namespace drone_city_nav {
 // The inspection (roadmap item 47) is its mode: no volume at the launch; the
 // operator's `inspect` command, once the monitor echoes it, names the object's
 // box and the distance. The survey of the box grown by the distance comes
-// first, so that a face the sensor has not seen is looked at, not guessed;
+// first, so that a face the sensor has not seen is looked at, not guessed (a
+// survey that finds nothing to fly to from outside that volume begins again at
+// the volume's nearest point);
 // then the passes: the viewpoints of the object's measured surface
 // (inspection_passes.hpp), each flown to by its approach, a frame logged at
 // each with the pose and the time; then home. The surface's planes are the
@@ -359,13 +361,7 @@ private:
         Point3{box_minimum_.x - grow, box_minimum_.y - grow, box_minimum_.z - grow};
     config.volume_maximum =
         Point3{box_maximum_.x + grow, box_maximum_.y + grow, box_maximum_.z + grow};
-    mission_ = std::make_unique<SurveyMission>(config);
-    if (memory_ != nullptr) {
-      mission_->setMemory(memory_);
-    }
-    if (position_valid_) {
-      mission_->recordPose(position_, yaw_rad_, heading_valid_, now().nanoseconds());
-    }
+    beginSurvey(config);
     inspecting_ = true;
     ready_ = true;
     RCLCPP_INFO(
@@ -376,6 +372,60 @@ private:
         box_maximum_.z, passes_.distance_m, config.volume_minimum.x,
         config.volume_minimum.y, config.volume_minimum.z, config.volume_maximum.x,
         config.volume_maximum.y, config.volume_maximum.z);
+  }
+
+  // The survey of the box grown by the distance, from where the vehicle is.
+  void beginSurvey(const SurveyConfig& config) {
+    mission_ = std::make_unique<SurveyMission>(config);
+    if (memory_ != nullptr) {
+      mission_->setMemory(memory_);
+    }
+    if (position_valid_) {
+      mission_->recordPose(position_, yaw_rad_, heading_valid_, now().nanoseconds());
+    }
+  }
+
+  // The survey ended. One that sent no goal from outside its volume saw
+  // nothing of the box: the survey flies to vantages in what is known free
+  // within the sensor's reach of a frontier in the volume, and a box farther
+  // off than that has none (r5034 and r5035: the stereo pair reaches 6.4 m,
+  // the box stood 16 m away; one reading, no surface in the memory, home with
+  // no frame). The vehicle flies to the volume and the survey begins again
+  // there, once; otherwise the passes.
+  void endSurvey() {
+    const SurveyConfig& config = mission_->config();
+    const std::optional<Point3> entry =
+        inspectionEntry(config.volume_minimum, config.volume_maximum, position_,
+                        config.capture_radius_m);
+    if (survey_flew_ || !entry.has_value()) {
+      beginPasses();
+      return;
+    }
+    survey_flew_ = true;
+    entering_ = true;
+    goal_ = *entry;
+    goal_reached_ = false;
+    goal_sent_ns_ = now().nanoseconds();
+    RCLCPP_INFO(get_logger(),
+                "INSPECTION_ENTRY position=(%.2f,%.2f,%.2f) goal=(%.2f,%.2f,%.2f)",
+                position_.x, position_.y, position_.z, goal_.x, goal_.y, goal_.z);
+    sendGoal(goal_);
+  }
+
+  // The way to the volume: reached, or given up as a pass's goal is, the
+  // survey begins again where the vehicle then is.
+  void tickEntry(const std::int64_t now_ns) {
+    if (pending_ && static_cast<double>(now_ns - sent_ns_) * 1.0e-9 >= kResendS) {
+      send(pending_text_);
+      return;
+    }
+    if (!goal_reached_ &&
+        static_cast<double>(now_ns - goal_sent_ns_) * 1.0e-9 < kPassGoalTimeoutS) {
+      return;
+    }
+    entering_ = false;
+    const SurveyConfig config = mission_->config();
+    beginSurvey(config);
   }
 
   // The survey of the box is done: the passes.
@@ -582,6 +632,10 @@ private:
     if (passive_) {
       return;
     }
+    if (entering_) {
+      tickEntry(now_ns);
+      return;
+    }
     if (passing_) {
       tickPasses(now_ns);
       return;
@@ -591,9 +645,10 @@ private:
       RCLCPP_INFO(get_logger(), "%s", event.c_str());
     }
     if (step.command == SurveyCommand::kGoal) {
+      survey_flew_ = true;
       sendGoal(step.goal);
     } else if (step.command == SurveyCommand::kHome && inspecting_) {
-      beginPasses();
+      endSurvey();
     } else if (step.command == SurveyCommand::kHome) {
       send("home");
     } else if (pending_ &&
@@ -646,6 +701,8 @@ private:
   double speed_mps_{std::numeric_limits<double>::infinity()};
   bool inspection_{false};
   bool inspecting_{false};
+  bool survey_flew_{false};
+  bool entering_{false};
   bool passing_{false};
   bool passes_done_{false};
   SurveyConfig survey_config_{};

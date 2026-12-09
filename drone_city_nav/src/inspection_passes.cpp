@@ -208,6 +208,18 @@ inspectionSurfaceCells(const ObservedOccupancyGrid3D& grid, const Point3& box_mi
   return cells;
 }
 
+std::optional<Point3> inspectionEntry(const Point3& volume_minimum,
+                                      const Point3& volume_maximum,
+                                      const Point3& vehicle, const double capture_m) {
+  const Point3 entry{std::clamp(vehicle.x, volume_minimum.x, volume_maximum.x),
+                     std::clamp(vehicle.y, volume_minimum.y, volume_maximum.y),
+                     std::clamp(vehicle.z, volume_minimum.z, volume_maximum.z)};
+  if (distance3D(entry, vehicle) <= capture_m) {
+    return std::nullopt;
+  }
+  return entry;
+}
+
 double occupiedDistance(const ObservedOccupancyGrid3D& grid, const Point3& point,
                         const double reach_m) {
   const GridBounds3D& bounds = grid.bounds();
