@@ -7,6 +7,8 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace drone_city_nav {
 
@@ -14,14 +16,18 @@ namespace drone_city_nav {
 // specification K31), on the one channel a goal enters the mission by:
 // "stop" holds where the vehicle is, "land" lands it there, "home" gives the
 // goal up for the start by the way it came (K20), "goal X Y Z" flies to a new
-// goal in the map frame. The flight supervisor turns the vehicle home on the
-// same channel and names why: "home main_battery" (K32), "home station_lost"
-// (K104).
+// goal in the map frame, "patrol LAPS PERIOD X Y Z ..." flies the route of
+// points LAPS times (0: until told otherwise), a lap's start no sooner than
+// PERIOD seconds of the vehicle's clock after the last one's (0: at once), and
+// lands after the last lap (roadmap item 47). The flight supervisor turns the
+// vehicle home on the same channel and names why: "home main_battery" (K32),
+// "home station_lost" (K104).
 enum class OperatorCommandKind : std::uint8_t {
   kStop,
   kLand,
   kHome,
-  kGoal
+  kGoal,
+  kPatrol
 };
 
 struct OperatorCommand {
@@ -29,6 +35,10 @@ struct OperatorCommand {
   Point3 goal{};
   // Who gave the goal up, as the mission's event names it.
   const char* home_trigger{"operator"};
+  // The patrol's route, its laps and the period between its laps' starts.
+  std::vector<Point3> route{};
+  unsigned laps{0U};
+  double period_s{0.0};
 };
 
 [[nodiscard]] inline std::optional<OperatorCommand>
@@ -65,6 +75,31 @@ parseOperatorCommand(const std::string& text) {
       return std::nullopt;
     }
     return OperatorCommand{.kind = OperatorCommandKind::kGoal, .goal = goal};
+  }
+  if (verb == "patrol") {
+    double laps{0.0};
+    double period_s{0.0};
+    if (!(words >> laps >> period_s) || !std::isfinite(laps) || laps < 0.0 ||
+        laps != std::floor(laps) || laps > 1.0e6 || !std::isfinite(period_s) ||
+        period_s < 0.0) {
+      return std::nullopt;
+    }
+    std::vector<Point3> route;
+    Point3 point{};
+    while (words >> point.x) {
+      if (!(words >> point.y >> point.z) || !std::isfinite(point.x) ||
+          !std::isfinite(point.y) || !std::isfinite(point.z)) {
+        return std::nullopt;
+      }
+      route.push_back(point);
+    }
+    if (route.empty() || !words.eof()) {
+      return std::nullopt;
+    }
+    return OperatorCommand{.kind = OperatorCommandKind::kPatrol,
+                           .route = std::move(route),
+                           .laps = static_cast<unsigned>(laps),
+                           .period_s = period_s};
   }
   return std::nullopt;
 }

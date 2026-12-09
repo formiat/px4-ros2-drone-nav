@@ -41,5 +41,25 @@ TEST(OperatorCommand, HomeNamesWhoTurnedTheVehicle) {
   EXPECT_FALSE(parseOperatorCommand("home main_battery now").has_value());
 }
 
+// The patrol (roadmap item 47): its laps, the period between its laps'
+// starts and a route of whole points; nothing else is a patrol.
+TEST(OperatorCommand, APatrolCarriesItsLapsPeriodAndRoute) {
+  const OperatorCommand patrol = read("patrol 3 120 0.75 21.25 9.5 63.0 23.9 12.6");
+  EXPECT_EQ(patrol.kind, OperatorCommandKind::kPatrol);
+  EXPECT_EQ(patrol.laps, 3U);
+  EXPECT_DOUBLE_EQ(patrol.period_s, 120.0);
+  ASSERT_EQ(patrol.route.size(), 2U);
+  EXPECT_DOUBLE_EQ(patrol.route[1].x, 63.0);
+  EXPECT_DOUBLE_EQ(patrol.route[0].z, 9.5);
+  EXPECT_EQ(read("patrol 0 0 1 2 3").laps, 0U);
+  EXPECT_FALSE(parseOperatorCommand("patrol 3 0").has_value());
+  EXPECT_FALSE(parseOperatorCommand("patrol 3 0 1 2").has_value());
+  EXPECT_FALSE(parseOperatorCommand("patrol 2.5 0 1 2 3").has_value());
+  EXPECT_FALSE(parseOperatorCommand("patrol -1 0 1 2 3").has_value());
+  EXPECT_FALSE(parseOperatorCommand("patrol 3 -5 1 2 3").has_value());
+  EXPECT_FALSE(parseOperatorCommand("patrol 3 0 1 2 3 x").has_value());
+  EXPECT_FALSE(parseOperatorCommand("patrol 3 0 1 2 nan").has_value());
+}
+
 } // namespace
 } // namespace drone_city_nav

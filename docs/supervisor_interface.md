@@ -84,9 +84,16 @@ every publisher of either offers the same, and a test holds each to it.
 | The patrol | `COMMAND_LONG`, `MAV_CMD_USER_1` (31010) | `param1`: laps (0: until told otherwise); `param2`: the period between laps' starts, s of the vehicle's clock (0: at once); `param3`: the route's number of waypoints, which must all have arrived | `patrol LAPS PERIOD X Y Z ...`, in the map frame |
 | The inspection | `COMMAND_INT`, `MAV_CMD_SPATIAL_USER_2` (31006), frame `MAV_FRAME_LOCAL_NED` | `x`, `y`, `z`: the centre of the object's box; `param1`, `param2`, `param3`: its half-extents north, east and down, m; `param4`: the distance from the surface, m | `inspect XMIN YMIN ZMIN XMAX YMAX ZMAX DISTANCE`, in the map frame |
 
-The stack's side of `survey`, `patrol` and `inspect` is the missions' (roadmap
-items 34 and 47); until a mission takes its command in flight the supervisor
-answers it `MAV_RESULT_UNSUPPORTED`.
+The patrol is the mission monitor's (roadmap item 47): it flies the route's
+points one goal at a time, as the operator's goals, lap after lap, a lap's
+start held where the last point was reached until its period is over, and
+lands after the last lap (K30); any other command ends it, and a return for
+the battery or the light turns it home as any mission. The station sends the
+route's waypoints first, each acknowledged when kept (a waypoint of a route of
+another length begins a new route), then the patrol. The stack's side of
+`survey` and `inspect` is the missions' (roadmap items 34 and 47); until a
+mission takes its command in flight the supervisor answers it
+`MAV_RESULT_UNSUPPORTED`.
 
 **Who may send.** Any system whose command reaches the supervisor addressed to
 it. The link is the trust boundary, as it is for the autopilot (MAVLink 2
@@ -100,7 +107,8 @@ and gets no answer. The
 supervisor sends the autopilot no command at all; a station that wants the
 autopilot's own Land or Return addresses the autopilot, as a pilot does.
 
-**The answer.** `MAV_RESULT_ACCEPTED`: understood and passed to the stack.
+**The answer.** `MAV_RESULT_ACCEPTED`: understood and passed to the stack (a
+patrol's waypoint: kept for its patrol).
 `MAV_RESULT_DENIED`: a field is not finite, the frame is not
 `MAV_FRAME_LOCAL_NED`, or the patrol's route is not whole.
 `MAV_RESULT_UNSUPPORTED`: as above. Whether the mission then took the command

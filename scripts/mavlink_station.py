@@ -20,6 +20,8 @@ LENGTH = {HEARTBEAT: 9, COMMAND_INT: 35, COMMAND_LONG: 33, COMMAND_ACK: 10, NAME
 # The interface's commands that are a COMMAND_LONG, by the operator's word.
 LONG_COMMANDS = {"stop": 193, "land": 21, "home": 20}
 REPOSITION = 192
+# The patrol (roadmap item 47): its route's waypoints, then the patrol itself.
+PATROL_WAYPOINT, PATROL = 31000, 31010
 REPEAT_AFTER_S = 1.0
 ATTEMPTS = 5
 
@@ -68,8 +70,31 @@ def heartbeat(sequence: int) -> bytes:
     return frame(sequence, STATION, HEARTBEAT, struct.pack("<IBBBBB", 0, 6, 8, 0, 4, 3))
 
 
+def steps(action: str) -> list[str]:
+    """The commands an operator's word is sent as, one after another: a patrol
+    (`patrol:LAPS:PERIOD:NORTH,EAST,DOWN:...`) is each of its route's waypoints, then the patrol."""
+    if not action.startswith("patrol:"):
+        return [action]
+    laps, period_s, *points = action[7:].split(":")
+    return ([f"waypoint:{index}:{len(points)}:{point}" for index, point in enumerate(points)]
+            + [f"laps:{laps}:{period_s}:{len(points)}"])
+
+
 def command(sequence: int, system: int, action: str, confirmation: int = 0) -> bytes:
-    """The operator's `stop`, `land`, `home` or `goal:NORTH,EAST,DOWN` (metres, the autopilot's local frame)."""
+    """The operator's `stop`, `land`, `home` or `goal:NORTH,EAST,DOWN` (metres, the autopilot's local frame), or
+    a step of a patrol: `waypoint:INDEX:COUNT:NORTH,EAST,DOWN` and `laps:LAPS:PERIOD:COUNT`."""
+    if action.startswith("waypoint:"):
+        _, index, count, point = action.split(":")
+        north_m, east_m, down_m = (float(value) for value in point.split(","))
+        return frame(sequence, STATION, COMMAND_INT,
+                     struct.pack("<4fiifHBBBBB", float(index), float(count), 0.0, 0.0, round(north_m * 1.0e4),
+                                 round(east_m * 1.0e4), down_m, PATROL_WAYPOINT, system, SUPERVISOR_COMPONENT, 1, 0,
+                                 0))
+    if action.startswith("laps:"):
+        _, laps, period_s, count = action.split(":")
+        return frame(sequence, STATION, COMMAND_LONG,
+                     struct.pack("<7fHBBB", float(laps), float(period_s), float(count), 0.0, 0.0, 0.0, 0.0, PATROL,
+                                 system, SUPERVISOR_COMPONENT, confirmation))
     if action.startswith("goal:"):
         north_m, east_m, down_m = (float(value) for value in action[5:].split(","))
         # MAV_FRAME_LOCAL_NED: x and y are metres times 10 000.
@@ -111,8 +136,10 @@ class Station:
         self.on = False
         self.sequence = 0
         self.heartbeat_s: float | None = None
-        # The command not yet acknowledged: its word, when it was last sent, how many times.
+        # The command not yet acknowledged: its word, when it was last sent, how many times; the steps of the
+        # operator's word still to send after it.
         self.unanswered: tuple[str, float, int] | None = None
+        self.queued: list[str] = []
         self.said: dict[str, str] = {}
 
     def send(self, message: bytes) -> None:
@@ -120,6 +147,11 @@ class Station:
         self.socket.sendto(message, self.autopilot)
 
     def say(self, action: str, now_s: float) -> None:
+        self.queued = steps(action)
+        self.say_next(now_s)
+
+    def say_next(self, now_s: float) -> None:
+        action = self.queued.pop(0)
         self.unanswered = (action, now_s, 1)
         self.send(command(self.sequence, self.system, action))
 
@@ -151,8 +183,11 @@ class Station:
             action, _, attempts = self.unanswered
             if attempts >= ATTEMPTS:
                 self.unanswered = None
+                self.queued = []
                 news.append(("unanswered", action))
             else:
                 self.unanswered = (action, now_s, attempts + 1)
                 self.send(command(self.sequence, self.system, action, confirmation=attempts))
+        if self.unanswered is None and self.queued:
+            self.say_next(now_s)
         return news

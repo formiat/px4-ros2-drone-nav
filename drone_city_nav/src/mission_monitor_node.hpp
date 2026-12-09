@@ -100,8 +100,25 @@ private:
   // Specification K31: the operator's commands. A new goal is the mission's
   // only waypoint from then on; a stop holds where the vehicle is until the
   // next command; home gives the goal up for the start (K20); land is flown
-  // by the offboard, and the disarm ends the mission.
+  // by the offboard, and the disarm ends the mission. A patrol (roadmap item
+  // 47) flies its route's points one goal at a time, lap after lap; any other
+  // command ends it.
   void onOperatorCommand(const std::string& text);
+
+  // A new one-waypoint mission to `goal`: the operator's goal and each of the
+  // patrol's points.
+  void flyTo(const Point3& goal);
+
+  // Roadmap item 47: the patrol's point reached; whether the patrol goes on
+  // (its next point flown, or its next lap held for its period). After its
+  // last lap it does not, and the mission ends as a goal's does.
+  [[nodiscard]] bool advancePatrol();
+
+  // The patrol's next lap once its period since the last lap's start is over.
+  void resumePatrolLap();
+
+  // A patrol's event, in the log and on the mission's events.
+  void patrolEvent(const std::string& event);
 
   // The next mission epoch: one past the planner's and past every one the
   // monitor published.
@@ -220,6 +237,17 @@ private:
   static constexpr double kLandingTimeoutS{90.0};
   bool operator_hold_{false};
   bool operator_landing_{false};
+  // The patrol (roadmap item 47): its route, laps (0: until told otherwise)
+  // and the period between its laps' starts; the lap and the point flown,
+  // and whether its next lap waits for the period.
+  bool patrol_{false};
+  std::vector<Point3> patrol_route_;
+  unsigned patrol_laps_{0U};
+  double patrol_period_s_{0.0};
+  unsigned patrol_lap_{0U};
+  std::size_t patrol_point_{0U};
+  std::int64_t patrol_lap_started_ns_{0};
+  bool patrol_waiting_{false};
   bool landing_after_result_{false};
   bool landed_reported_{false};
   std::int64_t landing_requested_ns_{0};

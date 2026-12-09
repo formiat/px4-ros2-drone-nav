@@ -301,6 +301,7 @@ void MissionMonitorNode::onLocalState(const AutopilotLocalState& message) {
   } else if (!operator_hold_) {
     publishReturnObjective();
   }
+  resumePatrolLap();
   // The contract carries the map altitude; the monitor keeps the altitude
   // above the autopilot's origin it has always reported.
   latest_altitude_m_ = message.position.z - px4_map_transform_.map_origin.z;
@@ -439,6 +440,9 @@ void MissionMonitorNode::onWaypointAcknowledgement(
               acknowledgement.completed_waypoint_index, waypoints_.size(),
               acknowledgement.producer_instance_id,
               acknowledgement.acknowledgement_sequence);
+  if (advancePatrol()) {
+    return;
+  }
   if (survey_ && !goal_substituted_) {
     // A survey goal reached (roadmap item 34): the vehicle holds there for
     // the survey's next one; the mission ends at home.

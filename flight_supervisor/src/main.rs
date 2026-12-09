@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use flight_supervisor::battery::{MainBattery, turns_home};
 use flight_supervisor::ladder::{Declaration, Process, declare, monitor_watched_after};
-use flight_supervisor::link::{self, Answer, Frame, Heard, Sender};
+use flight_supervisor::link::{self, Answer, Frame, Heard, PatrolRoute, Sender};
 use flight_supervisor::returns::{REPEAT_AFTER_S, returning_after, station_lost};
 use mavlink::dialects::common::{MavCmd, MavSeverity};
 use rclrs::{
@@ -73,6 +73,8 @@ struct Supervisor {
     home_said: Option<(i64, &'static str)>,
     /// The last command passed to the stack, with its sender.
     passed: Option<((u8, u8), MavCmd)>,
+    /// The patrol's waypoints as the station sends them (roadmap item 47).
+    patrol_route: PatrolRoute,
 }
 
 impl Supervisor {
@@ -194,7 +196,12 @@ impl Supervisor {
         let mut datagram = [0u8; 4096];
         while let Ok((length, from)) = self.socket.recv_from(&mut datagram) {
             self.autopilot = Some(from);
-            for heard in link::read(&datagram[..length], self.system_id, &self.frame) {
+            for heard in link::read(
+                &datagram[..length],
+                self.system_id,
+                &self.frame,
+                &mut self.patrol_route,
+            ) {
                 self.on_heard(heard, now_ns);
             }
         }
@@ -417,6 +424,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         monitor_watched: true,
         home_said: None,
         passed: None,
+        patrol_route: PatrolRoute::default(),
     };
     let worker = node.create_worker(supervisor);
     let _planner = worker.create_subscription(

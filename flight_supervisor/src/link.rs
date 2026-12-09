@@ -47,6 +47,8 @@ impl Frame {
 pub enum Answer {
     /// Understood: the text goes to the stack on the operator's channel (specification K31).
     Accepted(String),
+    /// Understood and kept: a patrol's waypoint, passed with the patrol.
+    Kept,
     Denied,
     Unsupported,
 }
@@ -54,7 +56,7 @@ pub enum Answer {
 impl Answer {
     pub fn result(&self) -> MavResult {
         match self {
-            Self::Accepted(_) => MavResult::MAV_RESULT_ACCEPTED,
+            Self::Accepted(_) | Self::Kept => MavResult::MAV_RESULT_ACCEPTED,
             Self::Denied => MavResult::MAV_RESULT_DENIED,
             Self::Unsupported => MavResult::MAV_RESULT_UNSUPPORTED,
         }
@@ -98,15 +100,77 @@ fn goal(command: &COMMAND_INT_DATA, frame: &Frame) -> Answer {
     Answer::Accepted(format!("goal {x:.3} {y:.3} {z:.3}"))
 }
 
-fn answer_int(command: &COMMAND_INT_DATA, frame: &Frame) -> Answer {
+/// The patrol's route as its waypoints arrive (roadmap item 47): the station sends each with its index and the
+/// route's number of points, then the patrol, which is passed once the route is whole.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PatrolRoute {
+    points: Vec<Option<[f64; 3]>>,
+}
+
+/// The largest route a station may give: a patrol is a few points round a place.
+const PATROL_POINTS: usize = 64;
+
+impl PatrolRoute {
+    fn keep(&mut self, command: &COMMAND_INT_DATA, frame: &Frame) -> Answer {
+        let (index, count) = (command.param1, command.param2);
+        if command.frame != MavFrame::MAV_FRAME_LOCAL_NED
+            || !command.z.is_finite()
+            || index.fract() != 0.0
+            || count.fract() != 0.0
+            || !(1.0..=PATROL_POINTS as f32).contains(&count)
+            || !(0.0..count).contains(&index)
+        {
+            return Answer::Denied;
+        }
+        // A route of another length is a new route.
+        if self.points.len() != count as usize {
+            self.points = vec![None; count as usize];
+        }
+        self.points[index as usize] = Some(frame.local_ned_to_map(
+            f64::from(command.x) * 1.0e-4,
+            f64::from(command.y) * 1.0e-4,
+            f64::from(command.z),
+        ));
+        Answer::Kept
+    }
+
+    fn patrol(&self, command: &COMMAND_LONG_DATA) -> Answer {
+        let (laps, period_s, count) = (command.param1, command.param2, command.param3);
+        let whole: Option<Vec<[f64; 3]>> = self.points.iter().copied().collect();
+        match whole {
+            Some(route)
+                if !route.is_empty()
+                    && count == route.len() as f32
+                    && laps >= 0.0
+                    && laps.fract() == 0.0
+                    && period_s >= 0.0
+                    && period_s.is_finite() =>
+            {
+                let points: Vec<String> = route
+                    .iter()
+                    .map(|[x, y, z]| format!("{x:.3} {y:.3} {z:.3}"))
+                    .collect();
+                Answer::Accepted(format!(
+                    "patrol {laps:.0} {period_s:.1} {}",
+                    points.join(" ")
+                ))
+            }
+            _ => Answer::Denied,
+        }
+    }
+}
+
+fn answer_int(command: &COMMAND_INT_DATA, frame: &Frame, route: &mut PatrolRoute) -> Answer {
     match command.command {
         MavCmd::MAV_CMD_DO_REPOSITION => goal(command, frame),
+        MavCmd::MAV_CMD_WAYPOINT_USER_1 => route.keep(command, frame),
         _ => Answer::Unsupported,
     }
 }
 
-fn answer_long(command: &COMMAND_LONG_DATA) -> Answer {
+fn answer_long(command: &COMMAND_LONG_DATA, route: &PatrolRoute) -> Answer {
     match command.command {
+        MavCmd::MAV_CMD_USER_1 => route.patrol(command),
         // Hold; "continue" says nothing of where to: the next command does.
         MavCmd::MAV_CMD_DO_PAUSE_CONTINUE if command.param1 == 0.0 => {
             Answer::Accepted("stop".to_string())
@@ -125,6 +189,7 @@ fn interpret(
     message: &MavMessage,
     system_id: u8,
     frame: &Frame,
+    route: &mut PatrolRoute,
 ) -> Option<Heard> {
     let from_autopilot =
         header.system_id == u32::from(system_id) && header.component_id == AUTOPILOT_COMPONENT;
@@ -172,7 +237,7 @@ fn interpret(
                 sender,
                 command: command.command,
                 repeat: false,
-                answer: answer_int(command, frame),
+                answer: answer_int(command, frame, route),
             })
         }
         MavMessage::COMMAND_LONG(command)
@@ -182,21 +247,23 @@ fn interpret(
                 sender,
                 command: command.command,
                 repeat: command.confirmation > 0,
-                answer: answer_long(command),
+                answer: answer_long(command, route),
             })
         }
         _ => None,
     }
 }
 
-/// What a datagram of the link says to the supervisor of system `system_id`. Frames it cannot parse (a message
-/// outside the common set, a broken one) are passed over.
-pub fn read(datagram: &[u8], system_id: u8, frame: &Frame) -> Vec<Heard> {
+/// What a datagram of the link says to the supervisor of system `system_id`, a patrol's waypoints kept in `route`.
+/// Frames it cannot parse (a message outside the common set, a broken one) are passed over.
+pub fn read(datagram: &[u8], system_id: u8, frame: &Frame, route: &mut PatrolRoute) -> Vec<Heard> {
     let mut reader = MavlinkReader::new(datagram);
     let mut heard = Vec::new();
     for _ in 0..FRAMES_A_DATAGRAM {
         match reader.read_any_message::<MavMessage>() {
-            Ok((header, message)) => heard.extend(interpret(header, &message, system_id, frame)),
+            Ok((header, message)) => {
+                heard.extend(interpret(header, &message, system_id, frame, route))
+            }
             Err(MessageReadError::Io(_)) => break,
             Err(MessageReadError::Parse(_)) => {}
         }
@@ -363,7 +430,14 @@ mod tests {
     }
 
     fn answer_to(message: &MavMessage) -> Answer {
-        match read(&frame_from(255, 190, message), 1, &URBAN).as_slice() {
+        match read(
+            &frame_from(255, 190, message),
+            1,
+            &URBAN,
+            &mut PatrolRoute::default(),
+        )
+        .as_slice()
+        {
             [
                 Heard::Command {
                     sender: (255, 190),
@@ -436,8 +510,6 @@ mod tests {
             MavCmd::MAV_CMD_DO_SET_MODE,
             MavCmd::MAV_CMD_NAV_TAKEOFF,
             MavCmd::MAV_CMD_DO_FLIGHTTERMINATION,
-            // The missions' commands, until the missions take them in flight.
-            MavCmd::MAV_CMD_USER_1,
         ] {
             assert_eq!(answer_to(&long(command, 1.0, 0)), Answer::Unsupported);
         }
@@ -446,6 +518,69 @@ mod tests {
             command.command = MavCmd::MAV_CMD_SPATIAL_USER_1;
         }
         assert_eq!(answer_to(&survey), Answer::Unsupported);
+        // A patrol before its route is whole.
+        assert_eq!(
+            answer_to(&long(MavCmd::MAV_CMD_USER_1, 1.0, 0)),
+            Answer::Denied
+        );
+    }
+
+    // Roadmap item 47: the route's waypoints kept as they arrive, the patrol passed once the route is whole, in
+    // the map frame.
+    #[test]
+    fn a_patrol_is_passed_once_its_route_is_whole() {
+        let mut route = PatrolRoute::default();
+        let mut say = |message: &MavMessage| match read(
+            &frame_from(255, 190, message),
+            1,
+            &URBAN,
+            &mut route,
+        )
+        .as_slice()
+        {
+            [Heard::Command { answer, .. }] => answer.clone(),
+            other => panic!("{other:?}"),
+        };
+        let waypoint = |index: f32, count: f32, north_m: f64, east_m: f64| {
+            let mut message = reposition(MavFrame::MAV_FRAME_LOCAL_NED, north_m, east_m, -2.0);
+            if let MavMessage::COMMAND_INT(command) = &mut message {
+                command.command = MavCmd::MAV_CMD_WAYPOINT_USER_1;
+                command.param1 = index;
+                command.param2 = count;
+            }
+            message
+        };
+        let patrol = |laps: f32, period_s: f32, count: f32| {
+            MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                param1: laps,
+                param2: period_s,
+                param3: count,
+                command: MavCmd::MAV_CMD_USER_1,
+                target_system: 1,
+                target_component: SUPERVISOR_COMPONENT,
+                ..Default::default()
+            })
+        };
+        assert_eq!(say(&waypoint(0.0, 2.0, 9.0, 3.0)), Answer::Kept);
+        assert_eq!(say(&patrol(3.0, 0.0, 2.0)), Answer::Denied);
+        assert_eq!(say(&waypoint(2.0, 2.0, 1.0, 1.0)), Answer::Denied);
+        assert_eq!(say(&waypoint(1.0, 2.0, 0.0, 0.0)), Answer::Kept);
+        assert_eq!(say(&patrol(3.0, 0.0, 3.0)), Answer::Denied);
+        assert_eq!(say(&patrol(2.5, 0.0, 2.0)), Answer::Denied);
+        let Answer::Accepted(text) = say(&patrol(3.0, 120.0, 2.0)) else {
+            panic!("the whole route's patrol");
+        };
+        let [first, second] = [
+            URBAN.local_ned_to_map(9.0, 3.0, -2.0),
+            URBAN.local_ned_to_map(0.0, 0.0, -2.0),
+        ];
+        assert_eq!(
+            text,
+            format!(
+                "patrol 3 120.0 {:.3} {:.3} {:.3} {:.3} {:.3} {:.3}",
+                first[0], first[1], first[2], second[0], second[1], second[2]
+            )
+        );
     }
 
     #[test]
@@ -454,11 +589,27 @@ mod tests {
         if let MavMessage::COMMAND_LONG(command) = &mut land {
             command.target_component = AUTOPILOT_COMPONENT;
         }
-        assert_eq!(read(&frame_from(255, 190, &land), 1, &URBAN), []);
+        assert_eq!(
+            read(
+                &frame_from(255, 190, &land),
+                1,
+                &URBAN,
+                &mut PatrolRoute::default()
+            ),
+            []
+        );
         if let MavMessage::COMMAND_LONG(command) = &mut land {
             command.target_component = 0;
         }
-        assert_eq!(read(&frame_from(255, 190, &land), 1, &URBAN), []);
+        assert_eq!(
+            read(
+                &frame_from(255, 190, &land),
+                1,
+                &URBAN,
+                &mut PatrolRoute::default()
+            ),
+            []
+        );
     }
 
     #[test]
@@ -467,6 +618,7 @@ mod tests {
             &frame_from(255, 190, &long(MavCmd::MAV_CMD_NAV_LAND, 0.0, 2)),
             1,
             &URBAN,
+            &mut PatrolRoute::default(),
         );
         assert!(matches!(
             heard.as_slice(),
@@ -508,7 +660,7 @@ mod tests {
         // Another vehicle's autopilot is not this one's.
         datagram.extend(frame_from(2, AUTOPILOT_COMPONENT, &armed));
         assert_eq!(
-            read(&datagram, 1, &URBAN),
+            read(&datagram, 1, &URBAN, &mut PatrolRoute::default()),
             [
                 Heard::Autopilot {
                     armed: true,

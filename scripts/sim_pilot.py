@@ -31,6 +31,10 @@ simulation's, in lockstep):
               operator's commands through the flight supervisor's interface
               (docs/supervisor_interface.md): MAVLink from the station, a goal
               in metres north, east and down of the autopilot's local origin
+  station:patrol:LAPS:PERIOD:N,E,D:N,E,D...@T  the patrol (roadmap item 47):
+              the route's waypoints, each acknowledged before the next, then
+              the patrol of LAPS laps (0: until told otherwise), a lap's start
+              PERIOD seconds after the last one's (0: at once)
   fault:stop:NODE@T, fault:resume:NODE@T, fault:kill:NODE@T  an injected failure
               of an onboard process, for the failsafe ladder (specification K90):
               the flight's own process whose executable is NODE is stopped where
@@ -128,6 +132,11 @@ def parse_events(text: str) -> list[Event]:
             if command.startswith("goal:"):
                 if len([float(value) for value in command[5:].split(",")]) != 3:
                     raise ValueError(f"a station's goal needs NORTH,EAST,DOWN: '{item}'")
+            elif command.startswith("patrol:"):
+                laps, period_s, *points = command[7:].split(":")
+                if (int(laps) < 0 or float(period_s) < 0.0 or not points
+                        or any(len([float(value) for value in point.split(",")]) != 3 for point in points)):
+                    raise ValueError(f"a station's patrol needs LAPS:PERIOD:NORTH,EAST,DOWN[:...]: '{item}'")
             elif command not in ("on", "off", *OPERATOR_COMMANDS):
                 raise ValueError(f"unknown station action '{command}'")
         elif action.startswith("fault:"):
