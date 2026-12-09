@@ -11,7 +11,12 @@
 // which the gaze follows, faces the surface. Each viewpoint's frame covers the
 // surface points in the camera's field within the range tolerance and 45
 // degrees of the normal; the next viewpoint starts where the frames, shrunk
-// for their overlap, left the surface uncovered. ROS-free.
+// for their overlap, left the surface uncovered. The plan is made again after
+// every viewpoint, on the memory and the planes as they then are, leaving out
+// what the frames taken saw from where they were taken and what two
+// viewpoints flown were to cover and did not (r5030: the planes of the lower
+// half of a wall came only from the passes; a frame taken with the nose
+// across the wall covered nothing). ROS-free.
 
 #include "drone_city_nav/observed_occupancy_grid_3d.hpp"
 #include "drone_city_nav/types.hpp"
@@ -22,7 +27,7 @@
 
 namespace drone_city_nav {
 
-// An occupied cell of the memory inside the object's box with an observed
+// An occupied cell of the memory, its centre inside the object's box, with an observed
 // free face-neighbour, and the side it is seen from (the sum of the free
 // neighbours' directions).
 struct InspectionSurfaceCell {
@@ -56,6 +61,16 @@ struct InspectionPassConfig {
   // The part of a frame's footprint a viewpoint is taken to cover, the rest
   // being the overlap with its neighbours'.
   double footprint_share{0.8};
+  // The camera above the vehicle's position: the viewpoint stands this much
+  // lower, so that the camera is level with the surface point it centres.
+  double camera_height_m{0.0};
+};
+
+// Where a frame was taken: the vehicle's position and its heading, the camera
+// level along it.
+struct InspectionFrame {
+  Point3 position{};
+  double yaw_rad{0.0};
 };
 
 struct InspectionViewpoint {
@@ -69,14 +84,22 @@ struct InspectionPlan {
   // In the order flown: each the nearest to the last, from the vehicle.
   std::vector<InspectionViewpoint> viewpoints;
   std::size_t surface_points{0U};
+  // Left out: seen by a frame taken, or given up (in the footprints of two
+  // viewpoints flown).
+  std::size_t framed_points{0U};
+  std::size_t given_up_points{0U};
   // Surface points no viewpoint's frame covers: their own viewpoint or its
   // approach failed the field's check, and no other frame reached them.
   std::size_t uncovered_points{0U};
 };
 
+// `flown` holds the viewpoints already flown to, each once a frame was taken
+// at it and twice once it was given up unreached.
 [[nodiscard]] InspectionPlan
 planInspection(const ObservedOccupancyGrid3D& grid,
-               std::span<const InspectionSurfacePoint> surface, const Point3& vehicle,
+               std::span<const InspectionSurfacePoint> surface,
+               std::span<const InspectionFrame> frames,
+               std::span<const InspectionViewpoint> flown, const Point3& vehicle,
                const InspectionPassConfig& config);
 
 // The distance from a point to the nearest occupied cell's centre within

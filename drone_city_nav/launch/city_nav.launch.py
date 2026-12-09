@@ -463,17 +463,20 @@ def generate_launch_description():
             survey_parameters.append(sensor_field)
         # Roadmap item 47: the inspection is the survey node's mode, started by
         # the operator's command; its frames are the set's camera: the lidar's
-        # thermal camera (57 x 44 degrees), the stereo pair's left (120 x 105).
+        # thermal camera (57 x 44 degrees, 0.36 m above base_link), the stereo
+        # pair's left (120 x 105, 0.02 m above it).
         inspection_enabled = not survey_enabled and enable_inspection_mission.perform(
             context).strip().lower() in ("1", "true", "yes", "on")
         if inspection_enabled:
             survey_parameters.append(sensor_field)
             survey_parameters.append(
                 {"inspection_mission": True, "inspection_camera_horizontal_fov_rad": 0.9948,
-                 "inspection_camera_vertical_fov_rad": 0.7731}
+                 "inspection_camera_vertical_fov_rad": 0.7731,
+                 "inspection_camera_height_m": 0.36}
                 if navigation_sensors == "lidar"
                 else {"inspection_mission": True, "inspection_camera_horizontal_fov_rad": 2.0944,
-                      "inspection_camera_vertical_fov_rad": 1.8326}
+                      "inspection_camera_vertical_fov_rad": 1.8326,
+                      "inspection_camera_height_m": 0.02}
             )
         cameras_mounted = cameras == "stereo_tof"
         if navigation_sensors == "lidar":

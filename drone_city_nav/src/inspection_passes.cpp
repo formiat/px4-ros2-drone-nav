@@ -35,6 +35,18 @@ namespace {
   return static_cast<int>(std::floor((value - origin) / resolution));
 }
 
+// The first and the last cell along an axis whose centre lies inside
+// [minimum, maximum].
+[[nodiscard]] int firstCellInside(const double minimum, const double origin,
+                                  const double resolution) {
+  return static_cast<int>(std::ceil((minimum - origin) / resolution - 0.5));
+}
+
+[[nodiscard]] int lastCellInside(const double maximum, const double origin,
+                                 const double resolution) {
+  return static_cast<int>(std::floor((maximum - origin) / resolution - 0.5));
+}
+
 [[nodiscard]] bool occupiedAt(const ObservedOccupancyGrid3D& grid,
                               const Point3& point) {
   const std::optional<GridIndex3D> cell = grid.worldToCell(point);
@@ -72,6 +84,83 @@ namespace {
   return true;
 }
 
+// Within 45 degrees of the normal.
+constexpr double kFacing{0.5 * std::numbers::sqrt2};
+
+// The frame's footprint on a surface the camera faces from the distance: its
+// field, within 45 degrees of the normal and within the range tolerance,
+// shrunk to the share a viewpoint is taken to cover.
+struct Footprint {
+  double half_width{0.0};
+  double half_height{0.0};
+  double radius{0.0};
+};
+
+[[nodiscard]] Footprint footprintOf(const InspectionPassConfig& config) {
+  const double distance = config.distance_m;
+  const double reach = distance + config.range_tolerance_m;
+  return Footprint{
+      .half_width = config.footprint_share * distance *
+                    std::tan(0.5 * config.camera_horizontal_fov_rad),
+      .half_height = config.footprint_share * distance *
+                     std::tan(0.5 * config.camera_vertical_fov_rad),
+      .radius = config.footprint_share *
+                std::min(distance, std::sqrt(reach * reach - distance * distance))};
+}
+
+// A viewpoint's footprint, centred on its surface point, holds another.
+[[nodiscard]] bool footprintCovers(const Footprint& footprint,
+                                   const InspectionViewpoint& viewpoint,
+                                   const InspectionSurfacePoint& other,
+                                   const InspectionPassConfig& config) {
+  if (dot(other.normal, viewpoint.normal) < kFacing) {
+    return false;
+  }
+  // The camera's axes on the surface: horizontal, and up along it.
+  Vec3 horizontal = cross(Vec3{0.0, 0.0, 1.0}, viewpoint.normal);
+  double length = std::sqrt(dot(horizontal, horizontal));
+  if (length < 1.0e-6) {
+    horizontal = Vec3{1.0, 0.0, 0.0};
+    length = 1.0;
+  }
+  horizontal =
+      Vec3{horizontal.x / length, horizontal.y / length, horizontal.z / length};
+  const Vec3 up = cross(viewpoint.normal, horizontal);
+  const Vec3 offset = between(viewpoint.surface, other.point);
+  const double across = dot(offset, horizontal);
+  const double upward = dot(offset, up);
+  return std::abs(dot(offset, viewpoint.normal)) <= config.range_tolerance_m &&
+         std::abs(across) <= footprint.half_width &&
+         std::abs(upward) <= footprint.half_height &&
+         std::hypot(across, upward) <= footprint.radius;
+}
+
+// A frame saw a surface point: the camera, raised by its height over where the
+// frame was taken and level along its heading, within the range tolerance of
+// the distance from the point, its line within 45 degrees of the normal, the
+// point in the field shrunk to the share (tools/inspection_coverage.py's test
+// but the line of sight).
+[[nodiscard]] bool framed(const InspectionFrame& frame,
+                          const InspectionSurfacePoint& point,
+                          const InspectionPassConfig& config) {
+  const Vec3 line = between(Point3{frame.position.x, frame.position.y,
+                                   frame.position.z + config.camera_height_m},
+                            point.point);
+  const double distance = std::sqrt(dot(line, line));
+  const double ahead =
+      line.x * std::cos(frame.yaw_rad) + line.y * std::sin(frame.yaw_rad);
+  const double left =
+      -line.x * std::sin(frame.yaw_rad) + line.y * std::cos(frame.yaw_rad);
+  return ahead > 0.0 &&
+         std::abs(distance - config.distance_m) <= config.range_tolerance_m &&
+         -dot(line, point.normal) >= kFacing * distance &&
+         std::abs(left) <= config.footprint_share *
+                               std::tan(0.5 * config.camera_horizontal_fov_rad) *
+                               ahead &&
+         std::abs(line.z) <= config.footprint_share *
+                                 std::tan(0.5 * config.camera_vertical_fov_rad) * ahead;
+}
+
 } // namespace
 
 std::vector<InspectionSurfaceCell>
@@ -79,15 +168,18 @@ inspectionSurfaceCells(const ObservedOccupancyGrid3D& grid, const Point3& box_mi
                        const Point3& box_maximum) {
   const GridBounds3D& bounds = grid.bounds();
   const double resolution = bounds.resolution_m;
-  const int x0 = std::max(0, cellAlong(box_minimum.x, bounds.origin_x, resolution));
-  const int y0 = std::max(0, cellAlong(box_minimum.y, bounds.origin_y, resolution));
-  const int z0 = std::max(0, cellAlong(box_minimum.z, bounds.origin_z, resolution));
+  const int x0 =
+      std::max(0, firstCellInside(box_minimum.x, bounds.origin_x, resolution));
+  const int y0 =
+      std::max(0, firstCellInside(box_minimum.y, bounds.origin_y, resolution));
+  const int z0 =
+      std::max(0, firstCellInside(box_minimum.z, bounds.origin_z, resolution));
   const int x1 = std::min(bounds.width_cells - 1,
-                          cellAlong(box_maximum.x, bounds.origin_x, resolution));
+                          lastCellInside(box_maximum.x, bounds.origin_x, resolution));
   const int y1 = std::min(bounds.height_cells - 1,
-                          cellAlong(box_maximum.y, bounds.origin_y, resolution));
+                          lastCellInside(box_maximum.y, bounds.origin_y, resolution));
   const int z1 = std::min(bounds.depth_cells - 1,
-                          cellAlong(box_maximum.z, bounds.origin_z, resolution));
+                          lastCellInside(box_maximum.z, bounds.origin_z, resolution));
   constexpr std::array<std::array<int, 3>, 6> kFaces{
       {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}};
   std::vector<InspectionSurfaceCell> cells;
@@ -142,24 +234,29 @@ double occupiedDistance(const ObservedOccupancyGrid3D& grid, const Point3& point
 
 InspectionPlan planInspection(const ObservedOccupancyGrid3D& grid,
                               const std::span<const InspectionSurfacePoint> surface,
+                              const std::span<const InspectionFrame> frames,
+                              const std::span<const InspectionViewpoint> flown,
                               const Point3& vehicle,
                               const InspectionPassConfig& config) {
   InspectionPlan plan;
   plan.surface_points = surface.size();
   const double distance = config.distance_m;
-  const double tolerance = config.range_tolerance_m;
-  const double share = config.footprint_share;
-  // The frame's footprint on a surface the camera faces from the distance:
-  // its field, within 45 degrees of the normal and within the range tolerance.
-  const double half_width =
-      share * distance * std::tan(0.5 * config.camera_horizontal_fov_rad);
-  const double half_height =
-      share * distance * std::tan(0.5 * config.camera_vertical_fov_rad);
-  const double radius =
-      share *
-      std::min(distance, std::sqrt((distance + tolerance) * (distance + tolerance) -
-                                   distance * distance));
-  const double facing = std::cos(0.25 * std::numbers::pi);
+  const Footprint footprint = footprintOf(config);
+  std::vector<bool> covered(surface.size(), false);
+  for (std::size_t index = 0U; index < surface.size(); ++index) {
+    const InspectionSurfacePoint& point = surface[index];
+    if (std::ranges::any_of(frames, [&](const InspectionFrame& frame) {
+          return framed(frame, point, config);
+        })) {
+      covered[index] = true;
+      ++plan.framed_points;
+    } else if (std::ranges::count_if(flown, [&](const InspectionViewpoint& viewpoint) {
+                 return footprintCovers(footprint, viewpoint, point, config);
+               }) >= 2) {
+      covered[index] = true;
+      ++plan.given_up_points;
+    }
+  }
   // The surface row by row from the top, each along x then y: the frames
   // follow one another as a sweep does.
   std::vector<std::size_t> order(surface.size());
@@ -169,43 +266,26 @@ InspectionPlan planInspection(const ObservedOccupancyGrid3D& grid,
     const Point3& b = surface[rhs].point;
     return std::tuple{-a.z, a.x, a.y} < std::tuple{-b.z, b.x, b.y};
   });
-  std::vector<bool> covered(surface.size(), false);
   std::vector<InspectionViewpoint> chosen;
+  const Vec3 lowered{0.0, 0.0, -config.camera_height_m};
   for (const std::size_t index : order) {
     if (covered[index]) {
       continue;
     }
     const InspectionSurfacePoint& seed = surface[index];
     const InspectionViewpoint viewpoint{
-        .position = along(seed.point, seed.normal, distance),
-        .approach = along(seed.point, seed.normal, distance + config.approach_m),
+        .position = along(along(seed.point, seed.normal, distance), lowered, 1.0),
+        .approach = along(along(seed.point, seed.normal, distance + config.approach_m),
+                          lowered, 1.0),
         .surface = seed.point,
         .normal = seed.normal};
     if (!viewpointClear(grid, viewpoint, config)) {
       continue;
     }
     chosen.push_back(viewpoint);
-    // The camera's axes on the surface: horizontal, and up along it.
-    Vec3 horizontal = cross(Vec3{0.0, 0.0, 1.0}, seed.normal);
-    double length = std::sqrt(dot(horizontal, horizontal));
-    if (length < 1.0e-6) {
-      horizontal = Vec3{1.0, 0.0, 0.0};
-      length = 1.0;
-    }
-    horizontal =
-        Vec3{horizontal.x / length, horizontal.y / length, horizontal.z / length};
-    const Vec3 up = cross(seed.normal, horizontal);
     for (std::size_t other = 0U; other < surface.size(); ++other) {
-      if (covered[other] || dot(surface[other].normal, seed.normal) < facing) {
-        continue;
-      }
-      const Vec3 offset = between(seed.point, surface[other].point);
-      const double across = dot(offset, horizontal);
-      const double upward = dot(offset, up);
-      covered[other] = std::abs(dot(offset, seed.normal)) <= tolerance &&
-                       std::abs(across) <= half_width &&
-                       std::abs(upward) <= half_height &&
-                       std::hypot(across, upward) <= radius;
+      covered[other] = covered[other] ||
+                       footprintCovers(footprint, viewpoint, surface[other], config);
     }
   }
   plan.uncovered_points = static_cast<std::size_t>(std::ranges::count(covered, false));

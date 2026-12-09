@@ -112,6 +112,8 @@ public:
         declare_parameter<double>("inspection_camera_horizontal_fov_rad", 2.0944);
     passes_.camera_vertical_fov_rad =
         declare_parameter<double>("inspection_camera_vertical_fov_rad", 1.8326);
+    passes_.camera_height_m =
+        declare_parameter<double>("inspection_camera_height_m", 0.0);
     passes_.clearance_m = SweptFootprintConfig{}.radius_m;
     // The approach starts beyond the capture radius (inspection_passes.hpp).
     passes_.approach_m = config.capture_radius_m + 0.5;
@@ -376,10 +378,19 @@ private:
         config.volume_maximum.y, config.volume_maximum.z);
   }
 
-  // The survey of the box is done: the passes, planned on the memory's
-  // surface in the box and the mission's planes of it.
+  // The survey of the box is done: the passes.
   void beginPasses() {
     passing_ = true;
+    planPasses();
+    stage_ = PassStage::kApproach;
+    sendPassGoal();
+  }
+
+  // The passes planned on the memory's surface in the box and the mission's
+  // planes of it as they are now, leaving out what the frames taken saw and
+  // what was flown for twice; the first viewpoint is flown, then they are
+  // planned again (inspection_passes.hpp).
+  void planPasses() {
     std::vector<InspectionSurfacePoint> surface;
     std::size_t cells{0U};
     std::size_t without_plane{0U};
@@ -388,56 +399,67 @@ private:
            inspectionSurfaceCells(*memory_, box_minimum_, box_maximum_)) {
         ++cells;
         const Eigen::Vector3d center{cell.center.x, cell.center.y, cell.center.z};
+        const Eigen::Vector3d open_side{cell.open_side.x, cell.open_side.y,
+                                        cell.open_side.z};
         Eigen::Vector3d point;
         Eigen::Vector3d normal;
-        if (!planes_.nearest(center, kPlaneReachM,
-                             std::numeric_limits<std::int64_t>::max(), 1, point,
-                             normal) ||
-            !(normal.norm() > 0.0)) {
+        Eigen::Vector3d on_plane;
+        if (planes_.nearest(center, kPlaneReachM,
+                            std::numeric_limits<std::int64_t>::max(), 1, point,
+                            normal) &&
+            normal.norm() > 0.0) {
+          normal.normalize();
+          if (normal.dot(open_side) < 0.0) {
+            normal = -normal;
+          }
+          // The cell's place on its plane.
+          on_plane = center - (center - point).dot(normal) * normal;
+        } else {
+          // No plane near the cell yet (r5030: the lower half of a wall the
+          // memory held from before the command, its planes only from the
+          // passes): its open side, its face toward that side.
           ++without_plane;
-          continue;
+          if (!(open_side.norm() > 0.0)) {
+            continue;
+          }
+          normal = open_side.normalized();
+          on_plane = center + 0.5 * memory_->bounds().resolution_m * normal;
         }
-        normal.normalize();
-        if (normal.dot(Eigen::Vector3d{cell.open_side.x, cell.open_side.y,
-                                       cell.open_side.z}) < 0.0) {
-          normal = -normal;
-        }
-        // The cell's place on its plane.
-        const Eigen::Vector3d on_plane = center - (center - point).dot(normal) * normal;
         surface.push_back(InspectionSurfacePoint{
             .point = Point3{on_plane.x(), on_plane.y(), on_plane.z()},
             .normal = Vec3{normal.x(), normal.y(), normal.z()}});
       }
-      plan_ = planInspection(*memory_, surface, position_, passes_);
+      plan_ =
+          planInspection(*memory_, surface, frames_taken_, flown_, position_, passes_);
     }
     RCLCPP_INFO(get_logger(),
                 "INSPECTION_PLAN surface_cells=%zu without_plane=%zu plane_points=%zu "
-                "surface_points=%zu uncovered_points=%zu viewpoints=%zu",
+                "surface_points=%zu framed_points=%zu given_up_points=%zu "
+                "uncovered_points=%zu viewpoints=%zu",
                 cells, without_plane, planes_.pointCount(), plan_.surface_points,
-                plan_.uncovered_points, plan_.viewpoints.size());
-    for (std::size_t index = 0U; index < plan_.viewpoints.size(); ++index) {
-      const InspectionViewpoint& viewpoint = plan_.viewpoints[index];
+                plan_.framed_points, plan_.given_up_points, plan_.uncovered_points,
+                plan_.viewpoints.size());
+    if (!plan_.viewpoints.empty()) {
+      const InspectionViewpoint& viewpoint = plan_.viewpoints.front();
       RCLCPP_INFO(get_logger(),
                   "INSPECTION_VIEWPOINT index=%zu position=(%.3f,%.3f,%.3f) "
                   "approach=(%.3f,%.3f,%.3f) normal=(%.3f,%.3f,%.3f)",
-                  index, viewpoint.position.x, viewpoint.position.y,
+                  frames_ + skipped_, viewpoint.position.x, viewpoint.position.y,
                   viewpoint.position.z, viewpoint.approach.x, viewpoint.approach.y,
                   viewpoint.approach.z, viewpoint.normal.x, viewpoint.normal.y,
                   viewpoint.normal.z);
     }
-    stage_ = PassStage::kApproach;
-    sendPassGoal();
   }
 
   void sendPassGoal() {
-    if (viewpoint_index_ >= plan_.viewpoints.size()) {
+    if (plan_.viewpoints.empty()) {
       RCLCPP_INFO(get_logger(), "INSPECTION_DONE viewpoints=%zu frames=%zu skipped=%zu",
-                  plan_.viewpoints.size(), frames_, skipped_);
+                  frames_ + skipped_, frames_, skipped_);
       passes_done_ = true;
       send("home");
       return;
     }
-    const InspectionViewpoint& viewpoint = plan_.viewpoints[viewpoint_index_];
+    const InspectionViewpoint& viewpoint = plan_.viewpoints.front();
     goal_ = stage_ == PassStage::kApproach ? viewpoint.approach : viewpoint.position;
     goal_reached_ = false;
     goal_sent_ns_ = now().nanoseconds();
@@ -455,10 +477,13 @@ private:
     if (stage_ != PassStage::kSettle &&
         static_cast<double>(now_ns - goal_sent_ns_) * 1.0e-9 >= kPassGoalTimeoutS) {
       RCLCPP_WARN(get_logger(), "INSPECTION_VIEWPOINT_SKIPPED index=%zu stage=%s",
-                  viewpoint_index_,
+                  frames_ + skipped_,
                   stage_ == PassStage::kApproach ? "approach" : "viewpoint");
       ++skipped_;
-      ++viewpoint_index_;
+      // Given up unreached: flown for twice, its footprint is not planned again.
+      flown_.push_back(plan_.viewpoints.front());
+      flown_.push_back(plan_.viewpoints.front());
+      planPasses();
       stage_ = PassStage::kApproach;
       sendPassGoal();
       return;
@@ -477,7 +502,12 @@ private:
     if (stage_ == PassStage::kSettle && settled_s >= kSettleMinimumS &&
         (speed_mps_ <= kSettledSpeedMps || settled_s >= kSettleMaximumS)) {
       logFrame(now_ns);
-      ++viewpoint_index_;
+      if (heading_valid_) {
+        frames_taken_.push_back(
+            InspectionFrame{.position = position_, .yaw_rad = yaw_rad_});
+      }
+      flown_.push_back(plan_.viewpoints.front());
+      planPasses();
       stage_ = PassStage::kApproach;
       sendPassGoal();
     }
@@ -486,24 +516,24 @@ private:
   // The frame: the pose and the time, the distance from the viewpoint's plane
   // along its normal and the heading's error from facing it.
   void logFrame(const std::int64_t now_ns) {
-    const InspectionViewpoint& viewpoint = plan_.viewpoints[viewpoint_index_];
+    const InspectionViewpoint& viewpoint = plan_.viewpoints.front();
     const Vec3& normal = viewpoint.normal;
     const double distance = (position_.x - viewpoint.surface.x) * normal.x +
                             (position_.y - viewpoint.surface.y) * normal.y +
                             (position_.z - viewpoint.surface.z) * normal.z;
     const double error = std::remainder(yaw_rad_ - std::atan2(-normal.y, -normal.x),
                                         2.0 * std::numbers::pi);
-    ++frames_;
     RCLCPP_INFO(get_logger(),
                 "INSPECTION_FRAME index=%zu stamp_ns=%" PRId64
                 " position=(%.3f,%.3f,%.3f) yaw_deg=%.1f heading_valid=%s "
                 "heading_error_deg=%.1f distance_m=%.3f speed_mps=%.2f "
                 "surface=(%.3f,%.3f,%.3f) normal=(%.3f,%.3f,%.3f)",
-                viewpoint_index_, now_ns, position_.x, position_.y, position_.z,
+                frames_, now_ns, position_.x, position_.y, position_.z,
                 yaw_rad_ * 180.0 / std::numbers::pi, heading_valid_ ? "true" : "false",
                 std::abs(error) * 180.0 / std::numbers::pi, distance, speed_mps_,
                 viewpoint.surface.x, viewpoint.surface.y, viewpoint.surface.z, normal.x,
                 normal.y, normal.z);
+    ++frames_;
   }
 
   void sendGoal(const Point3& goal) {
@@ -577,8 +607,10 @@ private:
   // centre (the reach the cell planes were measured at, inspection_plane.md).
   static constexpr double kPlaneReachM{0.6};
   // A pass's goal not reached in this long is given up: the planner's first
-  // route to a goal has waited up to 66 s (the register's slow search).
-  static constexpr double kPassGoalTimeoutS{120.0};
+  // route to a goal has waited up to 66 s (the register's slow search), and
+  // the first approach from where the survey left the vehicle, 36 m off, took
+  // a detour of some 160 s (r5030, whose 120 s gave up three goals there).
+  static constexpr double kPassGoalTimeoutS{300.0};
   // The frame at a viewpoint: the vehicle rested a second, below this speed,
   // or five seconds whatever its speed.
   static constexpr double kSettleMinimumS{1.0};
@@ -622,7 +654,8 @@ private:
   PointPlaneMap3D planes_{PointPlaneMapConfig3D{}};
   rclcpp::Subscription<msg::LatestSensorObstacleScan>::SharedPtr scan_sub_;
   InspectionPlan plan_{};
-  std::size_t viewpoint_index_{0U};
+  std::vector<InspectionFrame> frames_taken_;
+  std::vector<InspectionViewpoint> flown_;
   PassStage stage_{PassStage::kApproach};
   Point3 goal_{};
   bool goal_reached_{false};

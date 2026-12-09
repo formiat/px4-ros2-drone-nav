@@ -7,10 +7,14 @@ INSPECTION_STARTED, INSPECTION_PLAN, INSPECTION_FRAME and INSPECTION_DONE lines,
 gz_pose.csv (the true pose: t, x, y, z, qw, qx, qy, qz, wall clock) and manifest.json (the sensor set). The truth
 grid is log/tools/truth25/urban_r025.occupancy3d unless --grid.
 
-The object's surface by the truth: the truth's occupied voxels inside the command's box with a free face
-neighbour, each with its normal (the plane of the surface voxels within 0.6 m, toward the free side), kept where
-the body fits at the distance: nothing of the truth within the body's 0.55 m of the voxel's point d out along the
-normal. A voxel is covered when one frame saw it: the camera, at the frame's true pose and its mount on the model,
+The object's surface by the truth: the truth's occupied voxels whose centres lie inside the command's box (as the
+survey node takes the memory's) with a free face
+neighbour, once for each side they are open to (the truth is the mesh's surface voxelized, a wall one voxel thick
+open on both sides), each with its normal (the plane of the surface voxels within 0.6 m, toward that side), kept
+where the body fits at the distance and sees the voxel from there: nothing of the truth within the body's 0.55 m
+of the voxel's point d out along the normal, nor on the line between, and the point in the free space the flight
+was in (the truth's free voxels joined to the frames' true positions within the measure's window: the truth
+holds no world's outside, and the far side of a shell wall is free in it). A voxel is covered when one frame saw it: the camera, at the frame's true pose and its mount on the model,
 within d plus or minus 0.5 m of it, its line within 45 degrees of the normal, the voxel in the camera's field, and
 the line of sight free of the truth. The camera is the set's: the lidar's thermal camera (57 x 44 degrees, 0.12 m
 ahead of the model's origin and 0.60 m above it), the stereo pair's left (120 x 105 degrees, 0.32 ahead, 0.10 left,
@@ -113,27 +117,44 @@ def main() -> int:
         return bool(np.all(index >= 0) and np.all(index < dense.shape) and dense[tuple(index)])
 
     faces = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]])
-    in_box_low = np.floor((box_low - origin) / res).astype(int) - low
-    in_box_high = np.floor((box_high - origin) / res).astype(int) - low
+    in_box_low = np.ceil((box_low - origin) / res - 0.5).astype(int) - low
+    in_box_high = np.floor((box_high - origin) / res - 0.5).astype(int) - low
     surface, open_sides = [], []
     for index in np.argwhere(dense):
         if np.any(index < in_box_low) or np.any(index > in_box_high):
             continue
-        side = np.zeros(3)
         for face in faces:
             neighbour = index + face
             if np.all(neighbour >= 0) and np.all(neighbour < dense.shape) and not dense[tuple(neighbour)]:
-                side += face
-        if np.any(side != 0):
-            surface.append(index)
-            open_sides.append(side)
+                surface.append(index)
+                open_sides.append(face.astype(float))
     surface = np.array(surface)
     reach = int(math.ceil(FIT_RADIUS_M / res))
     body = int(math.ceil(BODY_RADIUS_M / res))
     body_offsets = np.array([(i, j, k) for i in range(-body, body + 1) for j in range(-body, body + 1)
                              for k in range(-body, body + 1) if math.dist((i, j, k), (0, 0, 0)) * res <= BODY_RADIUS_M])
     surface_set = {tuple(index) for index in surface}
-    cells, normals, unreachable = [], [], 0
+    frames = [(int(m.group(1)), int(m.group(2)) * 1.0e-9, float(m.group(6)), float(m.group(7)))
+              for m in FRAME.finditer(log)]
+    # The free space the flight was in: flooded from the frames' true positions.
+    flown = np.zeros(dense.shape, dtype=bool)
+    queue = []
+    for _, sim_s, _, _ in frames:
+        position, _ = pose_at(sim_s)
+        start = np.floor((position + np.array([0.0, 0.0, BASE_LINK_M]) - origin) / res).astype(int) - low
+        if np.all(start >= 0) and np.all(start < dense.shape) and not dense[tuple(start)] \
+                and not flown[tuple(start)]:
+            flown[tuple(start)] = True
+            queue.append(start)
+    while queue:
+        cell = queue.pop()
+        for face in faces:
+            neighbour = cell + face
+            if (np.all(neighbour >= 0) and np.all(neighbour < dense.shape) and not dense[tuple(neighbour)]
+                    and not flown[tuple(neighbour)]):
+                flown[tuple(neighbour)] = True
+                queue.append(neighbour)
+    cells, normals, unreachable, taken = [], [], 0, set()
     for index, side in zip(surface, open_sides):
         members = [centre(index + (i, j, k)) for i in range(-reach, reach + 1) for j in range(-reach, reach + 1)
                    for k in range(-reach, reach + 1) if tuple(index + (i, j, k)) in surface_set
@@ -143,17 +164,24 @@ def main() -> int:
             points = np.array(members)
             _, vectors = np.linalg.eigh(np.cov((points - points.mean(0)).T))
             normal = vectors[:, 0] * (1.0 if np.dot(vectors[:, 0], side) >= 0.0 else -1.0)
-        at = np.floor((centre(index) + d_m * normal - origin) / res).astype(int) - low
+        # A voxel open on two sides of one plane counts once a side.
+        key = (tuple(index), tuple(np.round(normal, 1)))
+        if key in taken:
+            continue
+        taken.add(key)
+        point = centre(index) + d_m * normal
+        at = np.floor((point - origin) / res).astype(int) - low
         around = at + body_offsets
-        if np.any(around < 0) or np.any(around >= dense.shape) or dense[tuple(around.T)].any():
+        steps = int((d_m - 2.0 * res) / 0.1)
+        if (np.any(around < 0) or np.any(around >= dense.shape) or dense[tuple(around.T)].any()
+                or not flown[tuple(at)]
+                or any(occupied(point - normal * (s * 0.1)) for s in range(0, steps + 1))):
             unreachable += 1
             continue
         cells.append(centre(index))
         normals.append(normal)
     cells, normals = np.array(cells), np.array(normals)
 
-    frames = [(int(m.group(1)), int(m.group(2)) * 1.0e-9, float(m.group(6)), float(m.group(7)))
-              for m in FRAME.finditer(log)]
     covered = np.zeros(len(cells), dtype=bool)
     rows = []
     tan_h, tan_v = math.tan(0.5 * hfov), math.tan(0.5 * vfov)
@@ -179,15 +207,20 @@ def main() -> int:
             covered[k] = True
         base = position + np.array([0.0, 0.0, BASE_LINK_M])
         nearest = float(np.min(np.linalg.norm(occupied_centres - base, axis=1))) - 0.5 * res
-        looked = int(np.argmin(np.linalg.norm(cells - (camera + d_m * forward), axis=1)))
-        heading = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(forward, -normals[looked]))))))
+        heading = math.nan
+        if len(cells):
+            looked = int(np.argmin(np.linalg.norm(cells - (camera + d_m * forward), axis=1)))
+            heading = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(forward, -normals[looked]))))))
         rows.append((index, sim_s, nearest, heading, seen, logged_distance, logged_heading))
 
     print(f"{run.name}: the box {box_low.tolist()}..{box_high.tolist()}, d {d_m:.2f} m, the {sensors} set's camera "
           f"({math.degrees(hfov):.0f} x {math.degrees(vfov):.0f} degrees)")
-    plan = re.search(r"INSPECTION_PLAN [^\n]*", log)
+    # The passes are planned again after each viewpoint: the first plan, the last and their count.
+    plans = re.findall(r"INSPECTION_PLAN [^\n]*", log)
     done = re.search(r"INSPECTION_DONE [^\n]*", log)
-    print(f"  {plan.group(0) if plan else 'no INSPECTION_PLAN'}")
+    print(f"  {len(plans)} plans; the first: {plans[0] if plans else 'none'}")
+    if len(plans) > 1:
+        print(f"  the last: {plans[-1]}")
     print(f"  {done.group(0) if done else 'no INSPECTION_DONE'}")
     print(f"  the truth's surface in the box: {len(cells)} voxels the body reaches at d "
           f"({unreachable} more it does not)")
