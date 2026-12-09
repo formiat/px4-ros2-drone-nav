@@ -18,7 +18,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-COUNTED = re.compile(r"(\S+) \d+ (r\d+): r\d+ VALID")
+# A slot's line names its counted flight before the colon and, after it, every attempt in order: the voided ones
+# first, the counted one last (`tools/world_series.sh`).
+COUNTED = re.compile(r"(\S+) \d+ (r\d+): (?:.*;)?\2 VALID")
 SPEED = re.compile(r"mean flight speed is ([\d.]+) m/s: ([\d.]+) m in ")
 HOLDS = re.compile(r"no-route hold(?:s stay below 3% \(| ratio is )([\d.]+)%")
 
