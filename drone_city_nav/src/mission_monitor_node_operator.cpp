@@ -40,6 +40,14 @@ void MissionMonitorNode::onOperatorCommand(const std::string& text) {
       patrolEvent("PATROL_LAP started=true lap=1");
       flyTo(patrol_route_.front());
       break;
+    case OperatorCommandKind::kInspect:
+      // The inspection mission's from here on (it echoes this command): the
+      // mission is a survey's, its goals held when reached and its return
+      // home its end; the vehicle holds where it is until its first goal.
+      survey_ = true;
+      operator_hold_ = true;
+      publishObjective(latest_map_position_, nextObjectiveEpoch(), 1U, true);
+      break;
     case OperatorCommandKind::kHome:
       operator_hold_ = false;
       static_cast<void>(

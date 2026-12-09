@@ -61,5 +61,22 @@ TEST(OperatorCommand, APatrolCarriesItsLapsPeriodAndRoute) {
   EXPECT_FALSE(parseOperatorCommand("patrol 3 0 1 2 nan").has_value());
 }
 
+// The inspection: a box with its minimum first, on every axis, and a positive
+// distance; nothing else is an inspection.
+TEST(OperatorCommand, AnInspectionCarriesItsBoxAndDistance) {
+  const OperatorCommand inspect = read("inspect 2 39 10 8 40.5 14 1.5");
+  EXPECT_EQ(inspect.kind, OperatorCommandKind::kInspect);
+  EXPECT_DOUBLE_EQ(inspect.box_minimum.y, 39.0);
+  EXPECT_DOUBLE_EQ(inspect.box_maximum.x, 8.0);
+  EXPECT_DOUBLE_EQ(inspect.box_maximum.z, 14.0);
+  EXPECT_DOUBLE_EQ(inspect.distance_m, 1.5);
+  EXPECT_FALSE(parseOperatorCommand("inspect 2 39 10 8 40.5 14").has_value());
+  EXPECT_FALSE(parseOperatorCommand("inspect 8 39 10 2 40.5 14 1.5").has_value());
+  EXPECT_FALSE(parseOperatorCommand("inspect 2 39 10 8 39 14 1.5").has_value());
+  EXPECT_FALSE(parseOperatorCommand("inspect 2 39 10 8 40.5 14 0").has_value());
+  EXPECT_FALSE(parseOperatorCommand("inspect 2 39 10 8 40.5 14 1.5 x").has_value());
+  EXPECT_FALSE(parseOperatorCommand("inspect 2 39 nan 8 40.5 14 1.5").has_value());
+}
+
 } // namespace
 } // namespace drone_city_nav

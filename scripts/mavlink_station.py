@@ -20,8 +20,8 @@ LENGTH = {HEARTBEAT: 9, COMMAND_INT: 35, COMMAND_LONG: 33, COMMAND_ACK: 10, NAME
 # The interface's commands that are a COMMAND_LONG, by the operator's word.
 LONG_COMMANDS = {"stop": 193, "land": 21, "home": 20}
 REPOSITION = 192
-# The patrol (roadmap item 47): its route's waypoints, then the patrol itself.
-PATROL_WAYPOINT, PATROL = 31000, 31010
+# The patrol (roadmap item 47): its route's waypoints, then the patrol itself; the inspection.
+PATROL_WAYPOINT, PATROL, INSPECT = 31000, 31010, 31006
 REPEAT_AFTER_S = 1.0
 ATTEMPTS = 5
 
@@ -81,8 +81,17 @@ def steps(action: str) -> list[str]:
 
 
 def command(sequence: int, system: int, action: str, confirmation: int = 0) -> bytes:
-    """The operator's `stop`, `land`, `home` or `goal:NORTH,EAST,DOWN` (metres, the autopilot's local frame), or
-    a step of a patrol: `waypoint:INDEX:COUNT:NORTH,EAST,DOWN` and `laps:LAPS:PERIOD:COUNT`."""
+    """The operator's `stop`, `land`, `home` or `goal:NORTH,EAST,DOWN` (metres, the autopilot's local frame), a
+    step of a patrol: `waypoint:INDEX:COUNT:NORTH,EAST,DOWN` and `laps:LAPS:PERIOD:COUNT`, or the inspection:
+    `inspect:NORTH,EAST,DOWN:HALF_NORTH,HALF_EAST,HALF_DOWN:DISTANCE` (the box's centre and half-extents)."""
+    if action.startswith("inspect:"):
+        _, centre, half, distance_m = action.split(":")
+        north_m, east_m, down_m = (float(value) for value in centre.split(","))
+        half_north_m, half_east_m, half_down_m = (float(value) for value in half.split(","))
+        return frame(sequence, STATION, COMMAND_INT,
+                     struct.pack("<4fiifHBBBBB", half_north_m, half_east_m, half_down_m, float(distance_m),
+                                 round(north_m * 1.0e4), round(east_m * 1.0e4), down_m, INSPECT, system,
+                                 SUPERVISOR_COMPONENT, 1, 0, 0))
     if action.startswith("waypoint:"):
         _, index, count, point = action.split(":")
         north_m, east_m, down_m = (float(value) for value in point.split(","))

@@ -114,6 +114,7 @@ def generate_launch_description():
     enable_gazebo_bridge = LaunchConfiguration("enable_gazebo_bridge")
     enable_mission_monitor = LaunchConfiguration("enable_mission_monitor")
     enable_survey_mission = LaunchConfiguration("enable_survey_mission")
+    enable_inspection_mission = LaunchConfiguration("enable_inspection_mission")
     enable_simulation_heading_source = LaunchConfiguration(
         "enable_simulation_heading_source"
     )
@@ -445,19 +446,34 @@ def generate_launch_description():
         survey_enabled = enable_survey_mission.perform(context).strip().lower() in (
             "1", "true", "yes", "on")
         survey_parameters = [params_file.perform(context), {"use_sim_time": True}]
+        # The sensor set's reach and field: the stereo pair's confident depth
+        # and 120 x 105 degrees, the lidar's range and the whole sphere.
+        sensor_field = (
+            {"sensor_reach_m": 35.0, "sensor_horizontal_fov_rad": 6.2832,
+             "sensor_vertical_fov_rad": 3.1416}
+            if navigation_sensors == "lidar"
+            else {"sensor_reach_m": 6.4, "sensor_horizontal_fov_rad": 2.0944,
+                  "sensor_vertical_fov_rad": 1.8326}
+        )
         if survey_enabled:
             mission_monitor_parameters.append({"mission_type": "survey"})
             if survey_volume is None:
                 raise ValueError("the survey mission needs the scenario's survey_volume_m")
             survey_parameters.append({"survey_volume_m": list(survey_volume)})
-            # The sensor set's reach and field: the stereo pair's confident depth
-            # and 120 x 105 degrees, the lidar's range and the whole sphere.
+            survey_parameters.append(sensor_field)
+        # Roadmap item 47: the inspection is the survey node's mode, started by
+        # the operator's command; its frames are the set's camera: the lidar's
+        # thermal camera (57 x 44 degrees), the stereo pair's left (120 x 105).
+        inspection_enabled = not survey_enabled and enable_inspection_mission.perform(
+            context).strip().lower() in ("1", "true", "yes", "on")
+        if inspection_enabled:
+            survey_parameters.append(sensor_field)
             survey_parameters.append(
-                {"sensor_reach_m": 35.0, "sensor_horizontal_fov_rad": 6.2832,
-                 "sensor_vertical_fov_rad": 3.1416}
+                {"inspection_mission": True, "inspection_camera_horizontal_fov_rad": 0.9948,
+                 "inspection_camera_vertical_fov_rad": 0.7731}
                 if navigation_sensors == "lidar"
-                else {"sensor_reach_m": 6.4, "sensor_horizontal_fov_rad": 2.0944,
-                      "sensor_vertical_fov_rad": 1.8326}
+                else {"inspection_mission": True, "inspection_camera_horizontal_fov_rad": 2.0944,
+                      "inspection_camera_vertical_fov_rad": 1.8326}
             )
         cameras_mounted = cameras == "stereo_tof"
         if navigation_sensors == "lidar":
@@ -678,7 +694,7 @@ def generate_launch_description():
             executable="survey_mission_node",
             name="survey_mission_node",
             output="screen",
-            condition=IfCondition(enable_survey_mission),
+            condition=IfCondition(str(survey_enabled or inspection_enabled).lower()),
             parameters=survey_parameters,
         )
         production_mppi = Node(

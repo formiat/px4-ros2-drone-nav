@@ -1,0 +1,87 @@
+#pragma once
+// The inspection's passes (roadmap item 47): the viewpoints the measured
+// surfaces of an object are looked at from. The surface is the memory's own:
+// its occupied cells inside the object's box that face observed free space;
+// a cell's normal is the plane the depth points through it make (the cell
+// planes, measured against the truth before the mission was built:
+// log/tools/scm/part5/inspection_plane.md). A viewpoint stands the inspection's
+// distance out along the normal, checked against the memory's field: nothing
+// occupied nearer than that surface, never inside the clearance law. Its
+// approach stands farther out along the same normal, so that the last motion,
+// which the gaze follows, faces the surface. Each viewpoint's frame covers the
+// surface points in the camera's field within the range tolerance and 45
+// degrees of the normal; the next viewpoint starts where the frames, shrunk
+// for their overlap, left the surface uncovered. ROS-free.
+
+#include "drone_city_nav/observed_occupancy_grid_3d.hpp"
+#include "drone_city_nav/types.hpp"
+
+#include <cstddef>
+#include <span>
+#include <vector>
+
+namespace drone_city_nav {
+
+// An occupied cell of the memory inside the object's box with an observed
+// free face-neighbour, and the side it is seen from (the sum of the free
+// neighbours' directions).
+struct InspectionSurfaceCell {
+  Point3 center{};
+  Vec3 open_side{};
+};
+
+[[nodiscard]] std::vector<InspectionSurfaceCell>
+inspectionSurfaceCells(const ObservedOccupancyGrid3D& grid, const Point3& box_minimum,
+                       const Point3& box_maximum);
+
+// A point of the measured surface, and its plane's unit normal toward the side
+// the surface is seen from.
+struct InspectionSurfacePoint {
+  Point3 point{};
+  Vec3 normal{};
+};
+
+struct InspectionPassConfig {
+  double distance_m{1.5};
+  // Beyond the planner's capture radius (2.0 m), or the planner, resting
+  // within it of the viewpoint, would take the viewpoint as reached.
+  double approach_m{2.5};
+  // The clearance law at rest: the body's envelope (the tracking tube of a
+  // vehicle at rest is nothing).
+  double clearance_m{0.82};
+  double camera_horizontal_fov_rad{2.0944};
+  double camera_vertical_fov_rad{1.8326};
+  // A frame's cell counts within the distance plus or minus this.
+  double range_tolerance_m{0.5};
+  // The part of a frame's footprint a viewpoint is taken to cover, the rest
+  // being the overlap with its neighbours'.
+  double footprint_share{0.8};
+};
+
+struct InspectionViewpoint {
+  Point3 position{};
+  Point3 approach{};
+  Point3 surface{};
+  Vec3 normal{};
+};
+
+struct InspectionPlan {
+  // In the order flown: each the nearest to the last, from the vehicle.
+  std::vector<InspectionViewpoint> viewpoints;
+  std::size_t surface_points{0U};
+  // Surface points no viewpoint's frame covers: their own viewpoint or its
+  // approach failed the field's check, and no other frame reached them.
+  std::size_t uncovered_points{0U};
+};
+
+[[nodiscard]] InspectionPlan
+planInspection(const ObservedOccupancyGrid3D& grid,
+               std::span<const InspectionSurfacePoint> surface, const Point3& vehicle,
+               const InspectionPassConfig& config);
+
+// The distance from a point to the nearest occupied cell's centre within
+// `reach_m` of it, or `reach_m` when there is none.
+[[nodiscard]] double occupiedDistance(const ObservedOccupancyGrid3D& grid,
+                                      const Point3& point, double reach_m);
+
+} // namespace drone_city_nav

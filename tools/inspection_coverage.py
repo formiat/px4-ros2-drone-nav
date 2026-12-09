@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""inspection_coverage.py RUN_DIR [--grid=PATH] [--frames=CSV]
+
+The inspection's measure (roadmap item 47, part 5's step (в2)), by the truth, as tools/survey_map_check.py is the
+survey's. From RUN_DIR (log/runs/rN or a kept copy): ros_drone_nav.log or .log.gz (the survey node's
+INSPECTION_STARTED, INSPECTION_PLAN, INSPECTION_FRAME and INSPECTION_DONE lines, the monitor's MISSION_LANDED),
+gz_pose.csv (the true pose: t, x, y, z, qw, qx, qy, qz, wall clock) and manifest.json (the sensor set). The truth
+grid is log/tools/truth25/urban_r025.occupancy3d unless --grid.
+
+The object's surface by the truth: the truth's occupied voxels inside the command's box with a free face
+neighbour, each with its normal (the plane of the surface voxels within 0.6 m, toward the free side), kept where
+the body fits at the distance: nothing of the truth within the body's 0.55 m of the voxel's point d out along the
+normal. A voxel is covered when one frame saw it: the camera, at the frame's true pose and its mount on the model,
+within d plus or minus 0.5 m of it, its line within 45 degrees of the normal, the voxel in the camera's field, and
+the line of sight free of the truth. The camera is the set's: the lidar's thermal camera (57 x 44 degrees, 0.12 m
+ahead of the model's origin and 0.60 m above it), the stereo pair's left (120 x 105 degrees, 0.32 ahead, 0.10 left,
+0.26 up).
+
+Printed: the coverage; the true distance from the vehicle (base_link, 0.24 m above the model's origin) to the
+nearest truth voxel's face at each frame, p50 and p95 of its difference from d and its least (never inside the
+clearance law, 0.82 m); the frames' true heading error from facing the voxel they look at; the passes' time on the
+simulation clock (the first frame's approach to the last frame) and its share at rest (true speed under 0.3 m/s);
+whether the mission landed and disarmed. --frames writes each frame's row."""
+from __future__ import annotations
+
+import bisect
+import csv
+import gzip
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from inspection_plane import dense_truth, options  # noqa: E402
+from validate_static_cooperative_scenario import Occupancy3D  # noqa: E402
+
+BASE_LINK_M = 0.24
+BODY_RADIUS_M = 0.55
+CLEARANCE_M = 0.82
+RANGE_TOLERANCE_M = 0.5
+FACING_DEG = 45.0
+FIT_RADIUS_M = 0.6
+REST_SPEED_MPS = 0.3
+# The set's camera: mount (forward, left, up) from the model's origin, horizontal field, width over height.
+CAMERAS = {
+    "lidar": ((0.12, 0.0, 0.60), 0.9948376736367679, 160 / 120),
+    "stereo_tof": ((0.32, 0.10, 0.26), 2.0943951023931953, 1280 / 960),
+}
+NUMBER = r"([-+0-9.eE]+)"
+TRIPLE = rf"\({NUMBER},{NUMBER},{NUMBER}\)"
+STARTED = re.compile(rf"INSPECTION_STARTED box={TRIPLE}\.\.{TRIPLE} distance_m={NUMBER}")
+FRAME = re.compile(rf"INSPECTION_FRAME index=(\d+) stamp_ns=(\d+) position={TRIPLE} [^\n]*?"
+                   rf"heading_error_deg={NUMBER} distance_m={NUMBER}")
+STAMP = re.compile(r"\[(\d+\.\d+)\]")
+
+
+def read_log(run: Path) -> str:
+    plain = run / "ros_drone_nav.log"
+    if plain.is_file():
+        return plain.read_text(errors="replace")
+    return gzip.open(run / "ros_drone_nav.log.gz", "rt", errors="replace").read()
+
+
+def rotate(q, v):
+    w, x, y, z = q
+    u = np.array([x, y, z])
+    return v + 2.0 * np.cross(u, np.cross(u, v) + w * v)
+
+
+def main() -> int:
+    positional, named = options(sys.argv[1:])
+    if len(positional) != 1:
+        print(__doc__, file=sys.stderr)
+        return 2
+    run = Path(positional[0])
+    log = read_log(run)
+    started = STARTED.search(log)
+    if started is None:
+        print(f"{run}: no INSPECTION_STARTED", file=sys.stderr)
+        return 1
+    values = [float(v) for v in started.groups()]
+    box_low, box_high, d_m = np.array(values[0:3]), np.array(values[3:6]), values[6]
+    manifest = json.loads((run / "manifest.json").read_text())
+    sensors = manifest.get("effective_overrides", {}).get("NAVIGATION_SENSOR_PROFILE", "lidar")
+    mount, hfov, aspect = CAMERAS["lidar" if sensors == "lidar" else "stereo_tof"]
+    vfov = 2.0 * math.atan(math.tan(0.5 * hfov) / aspect)
+    truth = sorted([float(v) for v in row] for row in csv.reader(open(run / "gz_pose.csv")) if len(row) >= 9)
+    stamps = [row[0] for row in truth]
+
+    def pose_at(sim_s: float):
+        row = truth[min(bisect.bisect_left(stamps, sim_s), len(truth) - 1)]
+        return np.array(row[1:4]), row[4:8]
+
+    grid = Occupancy3D.load(Path(named.get("grid", "log/tools/truth25/urban_r025.occupancy3d")))
+    b = grid.bounds
+    res = b.resolution_m
+    origin = np.array([b.origin_x_m, b.origin_y_m, b.origin_z_m])
+    margin = d_m + RANGE_TOLERANCE_M + 2.0
+    low = np.floor((box_low - margin - origin) / res).astype(int)
+    high = np.ceil((box_high + margin - origin) / res).astype(int)
+    dense = dense_truth(grid, low, high)
+
+    def centre(index):
+        return origin + (np.asarray(index) + low + 0.5) * res
+
+    def occupied(point) -> bool:
+        index = np.floor((np.asarray(point) - origin) / res).astype(int) - low
+        return bool(np.all(index >= 0) and np.all(index < dense.shape) and dense[tuple(index)])
+
+    faces = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]])
+    in_box_low = np.floor((box_low - origin) / res).astype(int) - low
+    in_box_high = np.floor((box_high - origin) / res).astype(int) - low
+    surface, open_sides = [], []
+    for index in np.argwhere(dense):
+        if np.any(index < in_box_low) or np.any(index > in_box_high):
+            continue
+        side = np.zeros(3)
+        for face in faces:
+            neighbour = index + face
+            if np.all(neighbour >= 0) and np.all(neighbour < dense.shape) and not dense[tuple(neighbour)]:
+                side += face
+        if np.any(side != 0):
+            surface.append(index)
+            open_sides.append(side)
+    surface = np.array(surface)
+    reach = int(math.ceil(FIT_RADIUS_M / res))
+    body = int(math.ceil(BODY_RADIUS_M / res))
+    body_offsets = np.array([(i, j, k) for i in range(-body, body + 1) for j in range(-body, body + 1)
+                             for k in range(-body, body + 1) if math.dist((i, j, k), (0, 0, 0)) * res <= BODY_RADIUS_M])
+    surface_set = {tuple(index) for index in surface}
+    cells, normals, unreachable = [], [], 0
+    for index, side in zip(surface, open_sides):
+        members = [centre(index + (i, j, k)) for i in range(-reach, reach + 1) for j in range(-reach, reach + 1)
+                   for k in range(-reach, reach + 1) if tuple(index + (i, j, k)) in surface_set
+                   and math.dist((i, j, k), (0, 0, 0)) * res <= FIT_RADIUS_M]
+        normal = side / np.linalg.norm(side)
+        if len(members) >= 6:
+            points = np.array(members)
+            _, vectors = np.linalg.eigh(np.cov((points - points.mean(0)).T))
+            normal = vectors[:, 0] * (1.0 if np.dot(vectors[:, 0], side) >= 0.0 else -1.0)
+        at = np.floor((centre(index) + d_m * normal - origin) / res).astype(int) - low
+        around = at + body_offsets
+        if np.any(around < 0) or np.any(around >= dense.shape) or dense[tuple(around.T)].any():
+            unreachable += 1
+            continue
+        cells.append(centre(index))
+        normals.append(normal)
+    cells, normals = np.array(cells), np.array(normals)
+
+    frames = [(int(m.group(1)), int(m.group(2)) * 1.0e-9, float(m.group(6)), float(m.group(7)))
+              for m in FRAME.finditer(log)]
+    covered = np.zeros(len(cells), dtype=bool)
+    rows = []
+    tan_h, tan_v = math.tan(0.5 * hfov), math.tan(0.5 * vfov)
+    facing = math.cos(math.radians(FACING_DEG))
+    occupied_centres = np.array([centre(index) for index in np.argwhere(dense)])
+    for index, sim_s, logged_heading, logged_distance in frames:
+        position, q = pose_at(sim_s)
+        camera = position + rotate(q, np.array(mount))
+        forward, left, up = (rotate(q, np.array(axis, dtype=float)) for axis in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
+        seen = 0
+        for k, (cell, normal) in enumerate(zip(cells, normals)):
+            line = cell - camera
+            distance = float(np.linalg.norm(line))
+            ahead = float(np.dot(line, forward))
+            if (abs(distance - d_m) > RANGE_TOLERANCE_M or ahead <= 0.0
+                    or -np.dot(line, normal) < facing * distance
+                    or abs(np.dot(line, left)) > tan_h * ahead or abs(np.dot(line, up)) > tan_v * ahead):
+                continue
+            steps = int((distance - 2.0 * res) / 0.1)
+            if any(occupied(camera + line * (s * 0.1 / distance)) for s in range(1, steps + 1)):
+                continue
+            seen += 1
+            covered[k] = True
+        base = position + np.array([0.0, 0.0, BASE_LINK_M])
+        nearest = float(np.min(np.linalg.norm(occupied_centres - base, axis=1))) - 0.5 * res
+        looked = int(np.argmin(np.linalg.norm(cells - (camera + d_m * forward), axis=1)))
+        heading = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(forward, -normals[looked]))))))
+        rows.append((index, sim_s, nearest, heading, seen, logged_distance, logged_heading))
+
+    print(f"{run.name}: the box {box_low.tolist()}..{box_high.tolist()}, d {d_m:.2f} m, the {sensors} set's camera "
+          f"({math.degrees(hfov):.0f} x {math.degrees(vfov):.0f} degrees)")
+    plan = re.search(r"INSPECTION_PLAN [^\n]*", log)
+    done = re.search(r"INSPECTION_DONE [^\n]*", log)
+    print(f"  {plan.group(0) if plan else 'no INSPECTION_PLAN'}")
+    print(f"  {done.group(0) if done else 'no INSPECTION_DONE'}")
+    print(f"  the truth's surface in the box: {len(cells)} voxels the body reaches at d "
+          f"({unreachable} more it does not)")
+    share = float(covered.mean()) if len(cells) else 0.0
+    print(f"  coverage: {int(covered.sum())} of {len(cells)} = {share:.3f} ({len(frames)} frames)")
+    if rows:
+        errors = sorted(abs(r[2] - d_m) for r in rows)
+        headings = sorted(r[3] for r in rows)
+
+        def at(values, q):
+            return values[min(len(values) - 1, int(round(q * (len(values) - 1))))]
+        least = min(r[2] for r in rows)
+        print(f"  the true distance's error from d: p50 {at(errors, 0.5):.2f} m, p95 {at(errors, 0.95):.2f} m; "
+              f"the least distance {least:.2f} m ({'outside' if least >= CLEARANCE_M else 'INSIDE'} the "
+              f"clearance law {CLEARANCE_M} m)")
+        print(f"  the true heading's error from facing the surface: p50 {at(headings, 0.5):.1f}, "
+              f"p95 {at(headings, 0.95):.1f} degrees")
+        first, last = rows[0][1], rows[-1][1]
+        a, z = bisect.bisect_left(stamps, first), bisect.bisect_right(stamps, last)
+        resting = 0.0
+        for i in range(a, z - 1):
+            dt = truth[i + 1][0] - truth[i][0]
+            if dt > 0 and math.dist(truth[i][1:4], truth[i + 1][1:4]) / dt < REST_SPEED_MPS:
+                resting += dt
+        print(f"  the passes, first frame to last: {last - first:.1f} s, at rest {resting:.1f} s")
+    landed = re.search(r"MISSION_LANDED disarmed=true", log) is not None
+    print(f"  landed and disarmed: {'yes' if landed else 'NO'}")
+    if "frames" in named:
+        with open(named["frames"], "w", newline="") as out:
+            writer = csv.writer(out)
+            writer.writerow(["index", "sim_s", "true_distance_m", "true_heading_error_deg", "voxels_seen",
+                             "logged_distance_m", "logged_heading_error_deg"])
+            writer.writerows(rows)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

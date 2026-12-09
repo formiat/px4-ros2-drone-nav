@@ -100,6 +100,43 @@ fn goal(command: &COMMAND_INT_DATA, frame: &Frame) -> Answer {
     Answer::Accepted(format!("goal {x:.3} {y:.3} {z:.3}"))
 }
 
+/// The inspection (roadmap item 47): the object's box, its centre and half-extents in the autopilot's local frame,
+/// and the distance it is looked at from, as the stack takes them: the box's corners in the map frame.
+fn inspect(command: &COMMAND_INT_DATA, frame: &Frame) -> Answer {
+    let half = [command.param1, command.param2, command.param3];
+    if command.frame != MavFrame::MAV_FRAME_LOCAL_NED
+        || !command.z.is_finite()
+        || half
+            .iter()
+            .any(|extent| !(extent.is_finite() && *extent > 0.0))
+        || !(command.param4.is_finite() && command.param4 > 0.0)
+    {
+        return Answer::Denied;
+    }
+    let centre = [
+        f64::from(command.x) * 1.0e-4,
+        f64::from(command.y) * 1.0e-4,
+        f64::from(command.z),
+    ];
+    let low = frame.local_ned_to_map(
+        centre[0] - f64::from(half[0]),
+        centre[1] - f64::from(half[1]),
+        centre[2] - f64::from(half[2]),
+    );
+    let high = frame.local_ned_to_map(
+        centre[0] + f64::from(half[0]),
+        centre[1] + f64::from(half[1]),
+        centre[2] + f64::from(half[2]),
+    );
+    // The frame may turn or reflect an axis: each corner takes its axis's least and greatest.
+    let [x0, y0, z0] = [0, 1, 2].map(|axis| low[axis].min(high[axis]));
+    let [x1, y1, z1] = [0, 1, 2].map(|axis| low[axis].max(high[axis]));
+    Answer::Accepted(format!(
+        "inspect {x0:.3} {y0:.3} {z0:.3} {x1:.3} {y1:.3} {z1:.3} {:.3}",
+        command.param4
+    ))
+}
+
 /// The patrol's route as its waypoints arrive (roadmap item 47): the station sends each with its index and the
 /// route's number of points, then the patrol, which is passed once the route is whole.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -164,6 +201,7 @@ fn answer_int(command: &COMMAND_INT_DATA, frame: &Frame, route: &mut PatrolRoute
     match command.command {
         MavCmd::MAV_CMD_DO_REPOSITION => goal(command, frame),
         MavCmd::MAV_CMD_WAYPOINT_USER_1 => route.keep(command, frame),
+        MavCmd::MAV_CMD_SPATIAL_USER_2 => inspect(command, frame),
         _ => Answer::Unsupported,
     }
 }
@@ -581,6 +619,46 @@ mod tests {
                 first[0], first[1], first[2], second[0], second[1], second[2]
             )
         );
+    }
+
+    // The inspection: the box's corners in the map frame and the distance; a box without extent, a distance not
+    // above zero or another frame is denied.
+    #[test]
+    fn an_inspection_is_passed_as_its_boxs_corners_in_the_map_frame() {
+        let inspection = |frame: MavFrame, half: [f32; 3], distance_m: f32| {
+            let mut message = reposition(frame, 9.0, 3.0, -12.0);
+            if let MavMessage::COMMAND_INT(command) = &mut message {
+                command.command = MavCmd::MAV_CMD_SPATIAL_USER_2;
+                [command.param1, command.param2, command.param3] = half;
+                command.param4 = distance_m;
+            }
+            message
+        };
+        // Down is the map's up reversed: the box's top (down -14) is its greatest height.
+        let low = URBAN.local_ned_to_map(6.0, 2.25, -10.0);
+        let high = URBAN.local_ned_to_map(12.0, 3.75, -14.0);
+        assert_eq!(
+            answer_to(&inspection(
+                MavFrame::MAV_FRAME_LOCAL_NED,
+                [3.0, 0.75, 2.0],
+                1.5
+            )),
+            Answer::Accepted(format!(
+                "inspect {:.3} {:.3} {:.3} {:.3} {:.3} {:.3} 1.500",
+                low[0], low[1], low[2], high[0], high[1], high[2]
+            ))
+        );
+        for (frame, half, distance_m) in [
+            (MavFrame::MAV_FRAME_GLOBAL, [3.0, 0.75, 2.0], 1.5),
+            (MavFrame::MAV_FRAME_LOCAL_NED, [3.0, 0.0, 2.0], 1.5),
+            (MavFrame::MAV_FRAME_LOCAL_NED, [3.0, 0.75, 2.0], 0.0),
+            (MavFrame::MAV_FRAME_LOCAL_NED, [3.0, 0.75, f32::NAN], 1.5),
+        ] {
+            assert_eq!(
+                answer_to(&inspection(frame, half, distance_m)),
+                Answer::Denied
+            );
+        }
     }
 
     #[test]

@@ -19,7 +19,10 @@ namespace drone_city_nav {
 // goal in the map frame, "patrol LAPS PERIOD X Y Z ..." flies the route of
 // points LAPS times (0: until told otherwise), a lap's start no sooner than
 // PERIOD seconds of the vehicle's clock after the last one's (0: at once), and
-// lands after the last lap (roadmap item 47). The flight supervisor turns the
+// lands after the last lap (roadmap item 47), "inspect XMIN YMIN ZMIN XMAX YMAX
+// ZMAX DISTANCE" looks at the measured surfaces of the object in the box from
+// DISTANCE metres (roadmap item 47; the inspection mission's, which the
+// monitor holds for). The flight supervisor turns the
 // vehicle home on the same channel and names why: "home main_battery" (K32),
 // "home station_lost" (K104).
 enum class OperatorCommandKind : std::uint8_t {
@@ -27,7 +30,8 @@ enum class OperatorCommandKind : std::uint8_t {
   kLand,
   kHome,
   kGoal,
-  kPatrol
+  kPatrol,
+  kInspect
 };
 
 struct OperatorCommand {
@@ -39,6 +43,10 @@ struct OperatorCommand {
   std::vector<Point3> route{};
   unsigned laps{0U};
   double period_s{0.0};
+  // The inspection's object (its box) and the distance it is looked at from.
+  Point3 box_minimum{};
+  Point3 box_maximum{};
+  double distance_m{0.0};
 };
 
 [[nodiscard]] inline std::optional<OperatorCommand>
@@ -100,6 +108,22 @@ parseOperatorCommand(const std::string& text) {
                            .route = std::move(route),
                            .laps = static_cast<unsigned>(laps),
                            .period_s = period_s};
+  }
+  if (verb == "inspect") {
+    OperatorCommand inspect{.kind = OperatorCommandKind::kInspect};
+    Point3& low = inspect.box_minimum;
+    Point3& high = inspect.box_maximum;
+    std::string rest;
+    if (!(words >> low.x >> low.y >> low.z >> high.x >> high.y >> high.z >>
+          inspect.distance_m) ||
+        (words >> rest) || !std::isfinite(low.x) || !std::isfinite(low.y) ||
+        !std::isfinite(low.z) || !std::isfinite(high.x) || !std::isfinite(high.y) ||
+        !std::isfinite(high.z) || !(low.x < high.x) || !(low.y < high.y) ||
+        !(low.z < high.z) || !std::isfinite(inspect.distance_m) ||
+        !(inspect.distance_m > 0.0)) {
+      return std::nullopt;
+    }
+    return inspect;
   }
   return std::nullopt;
 }

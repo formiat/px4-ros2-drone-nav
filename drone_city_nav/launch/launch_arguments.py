@@ -94,6 +94,12 @@ def city_nav_launch_arguments(default_params_file, default_rviz_config):
                         "inside the scenario's volume, handed to the monitor on the operator's channel.",
         ),
         DeclareLaunchArgument(
+            "enable_inspection_mission",
+            default_value="false",
+            description="Start the survey mission's node in its inspection mode (roadmap item 47): it waits "
+                        "for the operator's `inspect` command, then looks at the object's measured surfaces.",
+        ),
+        DeclareLaunchArgument(
             "gnss_topic",
             default_value="",
             description="The satellite fixes the estimator reads on the hybrid profile (item 39).",

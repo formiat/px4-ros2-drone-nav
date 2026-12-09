@@ -1,26 +1,35 @@
 #include "drone_city_nav/autopilot_state.hpp"
 #include "drone_city_nav/autopilot_state_source.hpp"
 #include "drone_city_nav/footprint_geometry_3d.hpp"
+#include "drone_city_nav/msg/latest_sensor_obstacle_scan.hpp"
 #include "drone_city_nav/msg/navigation_progress.hpp"
 #include "drone_city_nav/msg/raw_obstacle_delta3_d.hpp"
 #include "drone_city_nav/msg/raw_obstacle_snapshot3_d.hpp"
+#include "drone_city_nav/operator_command.hpp"
+#include "drone_city_nav/point_plane_map_3d.hpp"
 #include "drone_city_nav/px4_map_frame_transform.hpp"
 
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/string.hpp>
 
+#include <Eigen/Core>
 #include <array>
 #include <chrono>
+#include <cinttypes>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <future>
+#include <limits>
 #include <memory>
+#include <numbers>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "inspection_passes.hpp"
 #include "survey_mission.hpp"
 
 namespace drone_city_nav {
@@ -31,6 +40,16 @@ namespace drone_city_nav {
 // monitor stays the one publisher of objectives (item 12). A command is sent
 // until the monitor's event echoes it. The survey stops commanding once the
 // monitor reports a result or gives the goal up for home itself (K32).
+//
+// The inspection (roadmap item 47) is its mode: no volume at the launch; the
+// operator's `inspect` command, once the monitor echoes it, names the object's
+// box and the distance. The survey of the box grown by the distance comes
+// first, so that a face the sensor has not seen is looked at, not guessed;
+// then the passes: the viewpoints of the object's measured surface
+// (inspection_passes.hpp), each flown to by its approach, a frame logged at
+// each with the pose and the time; then home. The surface's planes are the
+// mission's own map of the depth points the memory takes, as the memory placed
+// them (its latest scan: the points in the body's frame and the body's pose).
 class SurveyMissionNode final : public rclcpp::Node {
 public:
   SurveyMissionNode()
@@ -46,20 +65,24 @@ public:
     };
     px4_map_transform_.validate();
     SurveyConfig config;
-    const std::vector<double> volume = declare_parameter<std::vector<double>>(
-        "survey_volume_m", std::vector<double>{});
-    if (volume.size() != 6U) {
-      throw std::invalid_argument{"survey_volume_m must hold six values"};
-    }
-    for (const double value : volume) {
-      if (!std::isfinite(value)) {
-        throw std::invalid_argument{"survey_volume_m must be finite"};
+    // The inspection's volume is its command's.
+    inspection_ = declare_parameter<bool>("inspection_mission", false);
+    if (!inspection_) {
+      const std::vector<double> volume = declare_parameter<std::vector<double>>(
+          "survey_volume_m", std::vector<double>{});
+      if (volume.size() != 6U) {
+        throw std::invalid_argument{"survey_volume_m must hold six values"};
       }
-    }
-    config.volume_minimum = Point3{volume[0], volume[1], volume[2]};
-    config.volume_maximum = Point3{volume[3], volume[4], volume[5]};
-    if (volume[0] >= volume[3] || volume[1] >= volume[4] || volume[2] >= volume[5]) {
-      throw std::invalid_argument{"survey_volume_m must be a box"};
+      for (const double value : volume) {
+        if (!std::isfinite(value)) {
+          throw std::invalid_argument{"survey_volume_m must be finite"};
+        }
+      }
+      config.volume_minimum = Point3{volume[0], volume[1], volume[2]};
+      config.volume_maximum = Point3{volume[3], volume[4], volume[5]};
+      if (volume[0] >= volume[3] || volume[1] >= volume[4] || volume[2] >= volume[5]) {
+        throw std::invalid_argument{"survey_volume_m must be a box"};
+      }
     }
     config.envelope = FlightEnvelopeConfig{
         .minimum_target_z_m = declare_parameter<double>("minimum_target_z_m", 1.0),
@@ -84,14 +107,28 @@ public:
     config.cluster_minimum_cells = static_cast<std::size_t>(minimum_cells);
     config.flood_voxel_budget = static_cast<std::size_t>(budget);
     reading_period_s_ = declare_parameter<double>("reading_period_s", 2.0);
-    mission_ = std::make_unique<SurveyMission>(config);
+    survey_config_ = config;
+    passes_.camera_horizontal_fov_rad =
+        declare_parameter<double>("inspection_camera_horizontal_fov_rad", 2.0944);
+    passes_.camera_vertical_fov_rad =
+        declare_parameter<double>("inspection_camera_vertical_fov_rad", 1.8326);
+    passes_.clearance_m = SweptFootprintConfig{}.radius_m;
+    // The approach starts beyond the capture radius (inspection_passes.hpp).
+    passes_.approach_m = config.capture_radius_m + 0.5;
+    if (!inspection_) {
+      mission_ = std::make_unique<SurveyMission>(config);
+    }
     RCLCPP_INFO(get_logger(),
-                "SURVEY_CONFIG volume=(%.1f,%.1f,%.1f)..(%.1f,%.1f,%.1f) reach_m=%.1f "
-                "fov_rad=(%.2f,%.2f) cluster_minimum_cells=%zu budget=%zu",
-                volume[0], volume[1], volume[2], volume[3], volume[4], volume[5],
-                config.sensor_reach_m, config.sensor_horizontal_fov_rad,
-                config.sensor_vertical_fov_rad, config.cluster_minimum_cells,
-                config.flood_voxel_budget);
+                "SURVEY_CONFIG inspection=%s volume=(%.1f,%.1f,%.1f)..(%.1f,%.1f,%.1f) "
+                "reach_m=%.1f fov_rad=(%.2f,%.2f) camera_fov_rad=(%.2f,%.2f) "
+                "cluster_minimum_cells=%zu budget=%zu",
+                inspection_ ? "true" : "false", config.volume_minimum.x,
+                config.volume_minimum.y, config.volume_minimum.z,
+                config.volume_maximum.x, config.volume_maximum.y,
+                config.volume_maximum.z, config.sensor_reach_m,
+                config.sensor_horizontal_fov_rad, config.sensor_vertical_fov_rad,
+                passes_.camera_horizontal_fov_rad, passes_.camera_vertical_fov_rad,
+                config.cluster_minimum_cells, config.flood_voxel_budget);
 
     const auto px4_qos =
         rclcpp::QoS{rclcpp::KeepLast{10}}.best_effort().durability_volatile();
@@ -140,11 +177,20 @@ public:
                                        "/drone_city_nav/mppi/navigation_progress"),
         rclcpp::QoS{1}.reliable(),
         [this](const msg::NavigationProgress::SharedPtr progress) {
-          if (!pending_) {
+          if (!pending_ && mission_ != nullptr) {
             mission_->recordRoute(std::isfinite(progress->route_remaining_m),
                                   progress->route_remaining_m, now().nanoseconds());
           }
         });
+    if (inspection_) {
+      scan_sub_ = create_subscription<msg::LatestSensorObstacleScan>(
+          declare_parameter<std::string>("latest_sensor_obstacle_scan_topic",
+                                         "/drone_city_nav/latest_sensor_obstacle_scan"),
+          rclcpp::SensorDataQoS{},
+          [this](const msg::LatestSensorObstacleScan::SharedPtr scan) {
+            onScan(*scan);
+          });
+    }
     timer_ = create_timer(std::chrono::milliseconds{500}, [this] { tick(); });
   }
 
@@ -183,7 +229,9 @@ private:
     memory_ = std::move(grid);
     memory_producer_instance_id_ = snapshot.producer_instance_id;
     memory_base_revision_ = snapshot.obstacle_snapshot_revision;
-    mission_->setMemory(memory_);
+    if (mission_ != nullptr) {
+      mission_->setMemory(memory_);
+    }
   }
 
   void onMemoryDelta(const msg::RawObstacleDelta3D& delta) {
@@ -197,7 +245,9 @@ private:
     auto grid = std::make_shared<ObservedOccupancyGrid3D>(*memory_);
     applyMemoryChunks(*grid, delta.chunks);
     memory_ = std::move(grid);
-    mission_->setMemory(memory_);
+    if (mission_ != nullptr) {
+      mission_->setMemory(memory_);
+    }
   }
 
   void onLocalState(const AutopilotLocalState& message) {
@@ -208,24 +258,81 @@ private:
     }
     position_ = message.position;
     position_valid_ = true;
-    mission_->recordPose(message.position, message.yaw_rad,
-                         message.heading_valid && std::isfinite(message.yaw_rad),
-                         now().nanoseconds());
+    yaw_rad_ = message.yaw_rad;
+    heading_valid_ = message.heading_valid && std::isfinite(message.yaw_rad);
+    speed_mps_ =
+        message.velocity_valid
+            ? std::hypot(message.velocity.x, message.velocity.y, message.velocity.z)
+            : std::numeric_limits<double>::infinity();
+    if (mission_ != nullptr) {
+      mission_->recordPose(message.position, message.yaw_rad, heading_valid_,
+                           now().nanoseconds());
+    }
+  }
+
+  // The depth points of the memory's latest scan inside the object's box and a
+  // metre round it, where the memory placed them, into the mission's planes.
+  void onScan(const msg::LatestSensorObstacleScan& scan) {
+    if (!inspecting_ || passive_) {
+      return;
+    }
+    const auto& o = scan.frame_origin_map;
+    const auto& ax = scan.body_x_axis_map;
+    const auto& ay = scan.body_y_axis_map;
+    const auto& az = scan.body_z_axis_map;
+    std::vector<Eigen::Vector3d> points;
+    for (const geometry_msgs::msg::Point32& body : scan.hit_points_body_frd) {
+      const Eigen::Vector3d point{o.x + body.x * ax.x + body.y * ay.x + body.z * az.x,
+                                  o.y + body.x * ax.y + body.y * ay.y + body.z * az.y,
+                                  o.z + body.x * ax.z + body.y * ay.z + body.z * az.z};
+      if (point.x() >= box_minimum_.x - 1.0 && point.x() <= box_maximum_.x + 1.0 &&
+          point.y() >= box_minimum_.y - 1.0 && point.y() <= box_maximum_.y + 1.0 &&
+          point.z() >= box_minimum_.z - 1.0 && point.z() <= box_maximum_.z + 1.0) {
+        points.push_back(point);
+      }
+    }
+    planes_.insert(points, scan.sequence,
+                   rclcpp::Time{scan.header.stamp}.nanoseconds());
   }
 
   void onMissionEvent(const std::string& event) {
     // The survey starts with the mission: before it the monitor takes no
     // command, and a survey that read and looked on the pad ended there
     // (r2826: SURVEY_DONE at 12 s, before the takeoff's goal was reached).
-    if (!ready_ && (event.starts_with("MISSION_READINESS ready=true") ||
-                    event.starts_with("SURVEY_GOAL_REACHED"))) {
+    if (!inspection_ && !ready_ &&
+        (event.starts_with("MISSION_READINESS ready=true") ||
+         event.starts_with("SURVEY_GOAL_REACHED"))) {
       ready_ = true;
       RCLCPP_INFO(get_logger(), "SURVEY_STARTED event='%s'", event.c_str());
+    }
+    // The inspection starts with its command, as the monitor took it.
+    if (inspection_ && !inspecting_ && !passive_ &&
+        event.starts_with("OPERATOR_COMMAND inspect ")) {
+      startInspection(event.substr(std::string{"OPERATOR_COMMAND "}.size()));
+      return;
     }
     if (pending_ && event == "OPERATOR_COMMAND " + pending_text_) {
       pending_ = false;
       RCLCPP_INFO(get_logger(), "SURVEY_COMMAND accepted='%s'", pending_text_.c_str());
       return;
+    }
+    if (inspecting_ && !passive_) {
+      // The monitor's word that the planner rested at the goal; the vehicle
+      // within the capture radius of the goal sent last says it is that one's.
+      if (event == "SURVEY_GOAL_REACHED" && !pending_ && position_valid_ &&
+          std::hypot(position_.x - goal_.x, position_.y - goal_.y,
+                     position_.z - goal_.z) <= survey_config_.capture_radius_m + 0.5) {
+        goal_reached_ = true;
+      }
+      // Another command than the mission's: the operator has taken the
+      // vehicle back, and the inspection gives it up.
+      if (event.starts_with("OPERATOR_COMMAND ") &&
+          event != "OPERATOR_COMMAND " + pending_text_) {
+        passive_ = true;
+        pending_ = false;
+        RCLCPP_WARN(get_logger(), "INSPECTION_STOPPED event='%s'", event.c_str());
+        return;
+      }
     }
     if (!passive_ && (event.starts_with("MISSION_RESULT") ||
                       event.starts_with("GOAL_UNREACHABLE"))) {
@@ -233,6 +340,177 @@ private:
       pending_ = false;
       RCLCPP_WARN(get_logger(), "SURVEY_STOPPED event='%s'", event.c_str());
     }
+  }
+
+  void startInspection(const std::string& text) {
+    const std::optional<OperatorCommand> command = parseOperatorCommand(text);
+    if (!command.has_value() || command->kind != OperatorCommandKind::kInspect) {
+      return;
+    }
+    box_minimum_ = command->box_minimum;
+    box_maximum_ = command->box_maximum;
+    passes_.distance_m = command->distance_m;
+    // The box grown by the distance: every face's side, where its viewpoints stand.
+    SurveyConfig config = survey_config_;
+    const double grow = command->distance_m;
+    config.volume_minimum =
+        Point3{box_minimum_.x - grow, box_minimum_.y - grow, box_minimum_.z - grow};
+    config.volume_maximum =
+        Point3{box_maximum_.x + grow, box_maximum_.y + grow, box_maximum_.z + grow};
+    mission_ = std::make_unique<SurveyMission>(config);
+    if (memory_ != nullptr) {
+      mission_->setMemory(memory_);
+    }
+    if (position_valid_) {
+      mission_->recordPose(position_, yaw_rad_, heading_valid_, now().nanoseconds());
+    }
+    inspecting_ = true;
+    ready_ = true;
+    RCLCPP_INFO(
+        get_logger(),
+        "INSPECTION_STARTED box=(%.2f,%.2f,%.2f)..(%.2f,%.2f,%.2f) distance_m=%.2f "
+        "survey_volume=(%.2f,%.2f,%.2f)..(%.2f,%.2f,%.2f)",
+        box_minimum_.x, box_minimum_.y, box_minimum_.z, box_maximum_.x, box_maximum_.y,
+        box_maximum_.z, passes_.distance_m, config.volume_minimum.x,
+        config.volume_minimum.y, config.volume_minimum.z, config.volume_maximum.x,
+        config.volume_maximum.y, config.volume_maximum.z);
+  }
+
+  // The survey of the box is done: the passes, planned on the memory's
+  // surface in the box and the mission's planes of it.
+  void beginPasses() {
+    passing_ = true;
+    std::vector<InspectionSurfacePoint> surface;
+    std::size_t cells{0U};
+    std::size_t without_plane{0U};
+    if (memory_ != nullptr) {
+      for (const InspectionSurfaceCell& cell :
+           inspectionSurfaceCells(*memory_, box_minimum_, box_maximum_)) {
+        ++cells;
+        const Eigen::Vector3d center{cell.center.x, cell.center.y, cell.center.z};
+        Eigen::Vector3d point;
+        Eigen::Vector3d normal;
+        if (!planes_.nearest(center, kPlaneReachM,
+                             std::numeric_limits<std::int64_t>::max(), 1, point,
+                             normal) ||
+            !(normal.norm() > 0.0)) {
+          ++without_plane;
+          continue;
+        }
+        normal.normalize();
+        if (normal.dot(Eigen::Vector3d{cell.open_side.x, cell.open_side.y,
+                                       cell.open_side.z}) < 0.0) {
+          normal = -normal;
+        }
+        // The cell's place on its plane.
+        const Eigen::Vector3d on_plane = center - (center - point).dot(normal) * normal;
+        surface.push_back(InspectionSurfacePoint{
+            .point = Point3{on_plane.x(), on_plane.y(), on_plane.z()},
+            .normal = Vec3{normal.x(), normal.y(), normal.z()}});
+      }
+      plan_ = planInspection(*memory_, surface, position_, passes_);
+    }
+    RCLCPP_INFO(get_logger(),
+                "INSPECTION_PLAN surface_cells=%zu without_plane=%zu plane_points=%zu "
+                "surface_points=%zu uncovered_points=%zu viewpoints=%zu",
+                cells, without_plane, planes_.pointCount(), plan_.surface_points,
+                plan_.uncovered_points, plan_.viewpoints.size());
+    for (std::size_t index = 0U; index < plan_.viewpoints.size(); ++index) {
+      const InspectionViewpoint& viewpoint = plan_.viewpoints[index];
+      RCLCPP_INFO(get_logger(),
+                  "INSPECTION_VIEWPOINT index=%zu position=(%.3f,%.3f,%.3f) "
+                  "approach=(%.3f,%.3f,%.3f) normal=(%.3f,%.3f,%.3f)",
+                  index, viewpoint.position.x, viewpoint.position.y,
+                  viewpoint.position.z, viewpoint.approach.x, viewpoint.approach.y,
+                  viewpoint.approach.z, viewpoint.normal.x, viewpoint.normal.y,
+                  viewpoint.normal.z);
+    }
+    stage_ = PassStage::kApproach;
+    sendPassGoal();
+  }
+
+  void sendPassGoal() {
+    if (viewpoint_index_ >= plan_.viewpoints.size()) {
+      RCLCPP_INFO(get_logger(), "INSPECTION_DONE viewpoints=%zu frames=%zu skipped=%zu",
+                  plan_.viewpoints.size(), frames_, skipped_);
+      passes_done_ = true;
+      send("home");
+      return;
+    }
+    const InspectionViewpoint& viewpoint = plan_.viewpoints[viewpoint_index_];
+    goal_ = stage_ == PassStage::kApproach ? viewpoint.approach : viewpoint.position;
+    goal_reached_ = false;
+    goal_sent_ns_ = now().nanoseconds();
+    sendGoal(goal_);
+  }
+
+  void tickPasses(const std::int64_t now_ns) {
+    if (pending_ && static_cast<double>(now_ns - sent_ns_) * 1.0e-9 >= kResendS) {
+      send(pending_text_);
+      return;
+    }
+    if (passes_done_) {
+      return;
+    }
+    if (stage_ != PassStage::kSettle &&
+        static_cast<double>(now_ns - goal_sent_ns_) * 1.0e-9 >= kPassGoalTimeoutS) {
+      RCLCPP_WARN(get_logger(), "INSPECTION_VIEWPOINT_SKIPPED index=%zu stage=%s",
+                  viewpoint_index_,
+                  stage_ == PassStage::kApproach ? "approach" : "viewpoint");
+      ++skipped_;
+      ++viewpoint_index_;
+      stage_ = PassStage::kApproach;
+      sendPassGoal();
+      return;
+    }
+    if (stage_ == PassStage::kApproach && goal_reached_) {
+      stage_ = PassStage::kViewpoint;
+      sendPassGoal();
+      return;
+    }
+    if (stage_ == PassStage::kViewpoint && goal_reached_) {
+      stage_ = PassStage::kSettle;
+      settle_since_ns_ = now_ns;
+      return;
+    }
+    const double settled_s = static_cast<double>(now_ns - settle_since_ns_) * 1.0e-9;
+    if (stage_ == PassStage::kSettle && settled_s >= kSettleMinimumS &&
+        (speed_mps_ <= kSettledSpeedMps || settled_s >= kSettleMaximumS)) {
+      logFrame(now_ns);
+      ++viewpoint_index_;
+      stage_ = PassStage::kApproach;
+      sendPassGoal();
+    }
+  }
+
+  // The frame: the pose and the time, the distance from the viewpoint's plane
+  // along its normal and the heading's error from facing it.
+  void logFrame(const std::int64_t now_ns) {
+    const InspectionViewpoint& viewpoint = plan_.viewpoints[viewpoint_index_];
+    const Vec3& normal = viewpoint.normal;
+    const double distance = (position_.x - viewpoint.surface.x) * normal.x +
+                            (position_.y - viewpoint.surface.y) * normal.y +
+                            (position_.z - viewpoint.surface.z) * normal.z;
+    const double error = std::remainder(yaw_rad_ - std::atan2(-normal.y, -normal.x),
+                                        2.0 * std::numbers::pi);
+    ++frames_;
+    RCLCPP_INFO(get_logger(),
+                "INSPECTION_FRAME index=%zu stamp_ns=%" PRId64
+                " position=(%.3f,%.3f,%.3f) yaw_deg=%.1f heading_valid=%s "
+                "heading_error_deg=%.1f distance_m=%.3f speed_mps=%.2f "
+                "surface=(%.3f,%.3f,%.3f) normal=(%.3f,%.3f,%.3f)",
+                viewpoint_index_, now_ns, position_.x, position_.y, position_.z,
+                yaw_rad_ * 180.0 / std::numbers::pi, heading_valid_ ? "true" : "false",
+                std::abs(error) * 180.0 / std::numbers::pi, distance, speed_mps_,
+                viewpoint.surface.x, viewpoint.surface.y, viewpoint.surface.z, normal.x,
+                normal.y, normal.z);
+  }
+
+  void sendGoal(const Point3& goal) {
+    std::array<char, 96U> text{};
+    std::snprintf(text.data(), text.size(), "goal %.3f %.3f %.3f", goal.x, goal.y,
+                  goal.z);
+    send(text.data());
   }
 
   void send(std::string text) {
@@ -273,15 +551,18 @@ private:
     if (passive_) {
       return;
     }
+    if (passing_) {
+      tickPasses(now_ns);
+      return;
+    }
     const SurveyStep step = mission_->step(now_ns);
     for (const std::string& event : step.events) {
       RCLCPP_INFO(get_logger(), "%s", event.c_str());
     }
     if (step.command == SurveyCommand::kGoal) {
-      std::array<char, 96U> text{};
-      std::snprintf(text.data(), text.size(), "goal %.3f %.3f %.3f", step.goal.x,
-                    step.goal.y, step.goal.z);
-      send(text.data());
+      sendGoal(step.goal);
+    } else if (step.command == SurveyCommand::kHome && inspecting_) {
+      beginPasses();
     } else if (step.command == SurveyCommand::kHome) {
       send("home");
     } else if (pending_ &&
@@ -292,6 +573,23 @@ private:
   }
 
   static constexpr double kResendS{2.0};
+  // A cell's plane: the nearest of the mission's planes within this of its
+  // centre (the reach the cell planes were measured at, inspection_plane.md).
+  static constexpr double kPlaneReachM{0.6};
+  // A pass's goal not reached in this long is given up: the planner's first
+  // route to a goal has waited up to 66 s (the register's slow search).
+  static constexpr double kPassGoalTimeoutS{120.0};
+  // The frame at a viewpoint: the vehicle rested a second, below this speed,
+  // or five seconds whatever its speed.
+  static constexpr double kSettleMinimumS{1.0};
+  static constexpr double kSettledSpeedMps{0.2};
+  static constexpr double kSettleMaximumS{5.0};
+
+  enum class PassStage : std::uint8_t {
+    kApproach,
+    kViewpoint,
+    kSettle
+  };
 
   Px4MapFrameTransform px4_map_transform_{};
   std::unique_ptr<SurveyMission> mission_;
@@ -310,6 +608,28 @@ private:
   std::int64_t last_reading_ns_{0};
   Point3 position_{};
   bool position_valid_{false};
+  double yaw_rad_{0.0};
+  bool heading_valid_{false};
+  double speed_mps_{std::numeric_limits<double>::infinity()};
+  bool inspection_{false};
+  bool inspecting_{false};
+  bool passing_{false};
+  bool passes_done_{false};
+  SurveyConfig survey_config_{};
+  InspectionPassConfig passes_{};
+  Point3 box_minimum_{};
+  Point3 box_maximum_{};
+  PointPlaneMap3D planes_{PointPlaneMapConfig3D{}};
+  rclcpp::Subscription<msg::LatestSensorObstacleScan>::SharedPtr scan_sub_;
+  InspectionPlan plan_{};
+  std::size_t viewpoint_index_{0U};
+  PassStage stage_{PassStage::kApproach};
+  Point3 goal_{};
+  bool goal_reached_{false};
+  std::int64_t goal_sent_ns_{0};
+  std::int64_t settle_since_ns_{0};
+  std::size_t frames_{0U};
+  std::size_t skipped_{0U};
   bool ready_{false};
   bool passive_{false};
   bool pending_{false};

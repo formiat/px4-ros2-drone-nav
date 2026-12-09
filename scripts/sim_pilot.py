@@ -35,6 +35,9 @@ simulation's, in lockstep):
               the route's waypoints, each acknowledged before the next, then
               the patrol of LAPS laps (0: until told otherwise), a lap's start
               PERIOD seconds after the last one's (0: at once)
+  station:inspect:N,E,D:HN,HE,HD:DIST@T  the inspection: the object's box,
+              its centre and half-extents north, east and down, and the
+              distance it is looked at from, metres
   fault:stop:NODE@T, fault:resume:NODE@T, fault:kill:NODE@T  an injected failure
               of an onboard process, for the failsafe ladder (specification K90):
               the flight's own process whose executable is NODE is stopped where
@@ -137,6 +140,11 @@ def parse_events(text: str) -> list[Event]:
                 if (int(laps) < 0 or float(period_s) < 0.0 or not points
                         or any(len([float(value) for value in point.split(",")]) != 3 for point in points)):
                     raise ValueError(f"a station's patrol needs LAPS:PERIOD:NORTH,EAST,DOWN[:...]: '{item}'")
+            elif command.startswith("inspect:"):
+                parts = command[8:].split(":")
+                if (len(parts) != 3 or any(len([float(value) for value in part.split(",")]) != 3
+                                           for part in parts[:2]) or float(parts[2]) <= 0.0):
+                    raise ValueError(f"a station's inspection needs NORTH,EAST,DOWN:HN,HE,HD:DISTANCE: '{item}'")
             elif command not in ("on", "off", *OPERATOR_COMMANDS):
                 raise ValueError(f"unknown station action '{command}'")
         elif action.startswith("fault:"):

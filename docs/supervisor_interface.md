@@ -91,9 +91,16 @@ lands after the last lap (K30); any other command ends it, and a return for
 the battery or the light turns it home as any mission. The station sends the
 route's waypoints first, each acknowledged when kept (a waypoint of a route of
 another length begins a new route), then the patrol. The stack's side of
-`survey` and `inspect` is the missions' (roadmap items 34 and 47); until a
-mission takes its command in flight the supervisor answers it
-`MAV_RESULT_UNSUPPORTED`.
+`survey` and `inspect` is the missions' (roadmap items 34 and 47). The
+inspection is the survey node's mode (launched with
+`enable_inspection_mission`): the monitor takes `inspect` as the start of a
+survey's kind of mission (its goals held when reached, its return home its
+end) and holds the vehicle; the node surveys the box grown by the distance,
+then flies the viewpoints of the object's measured surface, each by an
+approach along its normal so that the gaze faces it, logs a frame
+(`INSPECTION_FRAME`, the pose and the time) at each, and sends the vehicle
+home; another command of the operator ends it. The survey's volume is not
+taken in flight: the supervisor answers it `MAV_RESULT_UNSUPPORTED`.
 
 **Who may send.** Any system whose command reaches the supervisor addressed to
 it. The link is the trust boundary, as it is for the autopilot (MAVLink 2

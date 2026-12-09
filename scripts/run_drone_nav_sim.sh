@@ -780,6 +780,7 @@ else
     enable_gazebo_bridge:=true
     enable_mission_monitor:=true
     enable_survey_mission:="$([[ "${mission_type}" == survey ]] && echo true || echo false)"
+    enable_inspection_mission:="$(bool_is_true "${INSPECTION_MISSION:-false}" && echo true || echo false)"
     enable_simulation_heading_source:="${enable_simulation_heading_source}"
     localization_profile:="${localization_profile}"
     enable_lidar_debug:="${enable_lidar_debug}"

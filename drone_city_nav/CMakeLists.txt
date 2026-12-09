@@ -487,6 +487,7 @@ add_drone_city_nav_layer(
   src/goal_reachability_proof_3d.cpp
   src/survey_mission.cpp
   src/survey_reading.cpp
+  src/inspection_passes.cpp
   src/mission_waypoint_sequence.cpp
   src/offboard_session_admission.cpp
   src/pending_certified_route_3d.cpp
@@ -1136,7 +1137,8 @@ enable_project_warnings(mission_monitor_node)
 add_executable(survey_mission_node src/survey_mission_node.cpp)
 target_compile_features(survey_mission_node PRIVATE cxx_std_20)
 target_link_libraries(survey_mission_node drone_city_nav_core
-                      drone_city_nav_ros_adapters ${cpp_typesupport_target})
+                      drone_city_nav_localization drone_city_nav_ros_adapters
+                      ${cpp_typesupport_target})
 ament_target_dependencies(
   survey_mission_node
   rclcpp
@@ -1817,6 +1819,12 @@ if(BUILD_TESTING)
   target_include_directories(survey_mission_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
   target_link_libraries(survey_mission_test drone_city_nav_core)
   enable_project_warnings(survey_mission_test)
+
+  ament_add_gtest(inspection_passes_test tests/inspection_passes_test.cpp)
+  target_compile_features(inspection_passes_test PRIVATE cxx_std_20)
+  target_include_directories(inspection_passes_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  target_link_libraries(inspection_passes_test drone_city_nav_core)
+  enable_project_warnings(inspection_passes_test)
 
   ament_add_gtest(mission_waypoint_sequence_test
                   tests/mission_waypoint_sequence_test.cpp)

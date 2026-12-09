@@ -146,9 +146,9 @@ class FlightSupervisorProcessTest(unittest.TestCase):
             process.wait()
             link.close()
 
-    def test_a_patrol_reaches_the_operators_channel_once_its_route_is_whole(self) -> None:
-        # Roadmap item 47: the station's steps of a patrol, each waypoint kept and acknowledged, then
-        # the patrol, passed with the whole route.
+    def operators_channel_after(self, steps: list[str], commands: list[int]) -> str:
+        """The station's steps sent to a supervisor of its own until each of the commands is acknowledged as
+        accepted; what the operator's channel then holds."""
         environment = {**os.environ, "ROS_DOMAIN_ID": "99"}
         link = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         link.bind(("127.0.0.1", 0))
@@ -160,12 +160,10 @@ class FlightSupervisorProcessTest(unittest.TestCase):
             ["bash", "-c", f"source '{REPOSITORY}/install/setup.bash' && exec '{BINARY}' --ros-args "
                            f"-p mavlink_bind_address:=127.0.0.1:{port}"],
             env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        steps = station.steps("patrol:3:0:2.5,62.25,-4.75:0,0,-2")
-        self.assertEqual(steps, ["waypoint:0:2:2.5,62.25,-4.75", "waypoint:1:2:0,0,-2", "laps:3:0:2"])
         try:
             acknowledged: list[str] = []
             deadline = time.monotonic() + 30.0
-            while time.monotonic() < deadline and len(acknowledged) < 3:
+            while time.monotonic() < deadline and len(acknowledged) < len(steps):
                 for sequence, step in enumerate(steps):
                     link.sendto(station.command(sequence, 1, step), ("127.0.0.1", port))
                 try:
@@ -176,19 +174,35 @@ class FlightSupervisorProcessTest(unittest.TestCase):
                                 acknowledged.append(what[1])
                 except socket.timeout:
                     pass
-            self.assertIn(f"command={station.PATROL_WAYPOINT} result={ACCEPTED}", acknowledged)
-            self.assertIn(f"command={station.PATROL} result={ACCEPTED}", acknowledged)
+            for command in commands:
+                self.assertIn(f"command={command} result={ACCEPTED}", acknowledged)
             channel = subprocess.run(
                 ["bash", "-c", f"source '{REPOSITORY}/install/setup.bash' && exec timeout 20 ros2 topic echo "
                                "--no-daemon --once --qos-reliability reliable --qos-durability transient_local "
                                "--qos-depth 10 /drone_city_nav/operator_command std_msgs/msg/String"],
                 env=environment, capture_output=True, text=True, check=False)
-            self.assertIn("data: patrol 3 0.0", channel.stdout, channel.stderr)
+            return channel.stdout + channel.stderr
         finally:
             process.kill()
             process.wait()
             link.close()
 
+    def test_a_patrol_reaches_the_operators_channel_once_its_route_is_whole(self) -> None:
+        # Roadmap item 47: the station's steps of a patrol, each waypoint kept and acknowledged, then
+        # the patrol, passed with the whole route.
+        steps = station.steps("patrol:3:0:2.5,62.25,-4.75:0,0,-2")
+        self.assertEqual(steps, ["waypoint:0:2:2.5,62.25,-4.75", "waypoint:1:2:0,0,-2", "laps:3:0:2"])
+        channel = self.operators_channel_after(steps, [station.PATROL_WAYPOINT, station.PATROL])
+        self.assertIn("data: patrol 3 0.0", channel)
+
+    def test_an_inspection_reaches_the_operators_channel_as_its_boxs_corners(self) -> None:
+        # Roadmap item 47: the station's inspection, the box's centre and half-extents north, east and down,
+        # passed as its corners in the map frame (the supervisor's default frame: the origin at 54, 54, 0, north
+        # along the map's x) and the distance.
+        steps = station.steps("inspect:9,3,-12:3,0.75,2:1.5")
+        self.assertEqual(steps, ["inspect:9,3,-12:3,0.75,2:1.5"])
+        channel = self.operators_channel_after(steps, [station.INSPECT])
+        self.assertIn("data: inspect 60.000 56.250 10.000 66.000 57.750 14.000 1.500", channel)
 
 if __name__ == "__main__":
     unittest.main()
