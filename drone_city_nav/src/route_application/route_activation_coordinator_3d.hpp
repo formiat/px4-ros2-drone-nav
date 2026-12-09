@@ -49,23 +49,25 @@ struct PendingRoutePublicationCurrentness3D {
 [[nodiscard]] bool pendingRoutePublicationBaseCurrent3D(
     const PendingRoutePublicationCurrentness3D& currentness) noexcept;
 
-// The oldest resident world a holding vehicle's candidate may stand on, behind
-// the current one by the raw source's clock.
+// The oldest resident world the candidate of a vehicle at rest may stand on,
+// behind the current one by the raw source's clock.
 inline constexpr std::int64_t kHoldingResidentWorldLagNs{1'000'000'000};
 
 // Whether a candidate prepared on the resident world `captured` may commit
-// while the resident world is `current`: the same world, or, for a vehicle
-// whose execution plan owns no motion (`vehicle_holding`), a world of the same
-// source at most kHoldingResidentWorldLagNs newer. A holding vehicle flies
-// nothing an older world could mislead, and the route it is given is
-// recertified against the latest raw world before it flies (above), as an
-// active route is against each newer resident world. A long route's
-// preparation outlasts the resident world's publication period (r5024: 297 m
-// prepared in 256 ms, a world every 200 ms), and the identity alone refused
-// 998 commits in a row and held the vehicle 1200 s.
+// while the resident world is `current`: the same world, or, for a vehicle at
+// rest (`vehicle_at_rest`: within the stationary hold's speed tolerance), a
+// world of the same source at most kHoldingResidentWorldLagNs newer. A vehicle
+// at rest flies nothing an older world could mislead; the pending route is
+// assessed against the resident world again before the plan takes it (a
+// publication is compatible with any newer world of its lineage), and its
+// horizon is certified against the latest raw world before it flies. A long
+// route's preparation outlasts the resident world's publication period
+// (r5024: 297 m prepared in 256 ms, a world every 200 ms): the identity alone
+// refused 998 commits in a row and held r5024 1200 s with no route, and 1500
+// held r5025 stopped on a blocked route it still followed.
 [[nodiscard]] bool residentWorldAdmissibleForCommit3D(const WorldSnapshot3D& current,
                                                       const WorldSnapshot3D& captured,
-                                                      bool vehicle_holding) noexcept;
+                                                      bool vehicle_at_rest) noexcept;
 
 struct RouteActivationCoordinatorConfig3D {
   RouteTrajectoryCompilerConfig3D trajectory_compiler{};

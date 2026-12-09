@@ -344,7 +344,7 @@ TEST(RouteActivationCoordinator3DTest, RejectsSupersededWorldBeforePendingPublic
       prepare(coordinator, activationFixture(supervisor));
   ASSERT_TRUE(prepared.pending_draft.has_value());
   RouteActivationCommitContext3D context = commitContext(prepared);
-  // Newer than a holding vehicle's candidate may lag behind.
+  // Newer than the candidate of a vehicle at rest may lag behind.
   auto superseding = std::const_pointer_cast<WorldSnapshot3D>(staticWorld(4U));
   superseding->source_stamp_ns = kHoldingResidentWorldLagNs + 1;
   context.resident_world = std::move(superseding);
@@ -359,12 +359,13 @@ TEST(RouteActivationCoordinator3DTest, RejectsSupersededWorldBeforePendingPublic
   EXPECT_EQ(supervisor.pending(), nullptr);
 }
 
-// r5024 (roadmap item 47, the patrol's turn): a holding vehicle's candidate
-// commits on a resident world at most kHoldingResidentWorldLagNs older than the
-// current one, of the same source; a vehicle that is not holding never does,
-// and nothing older, from another source or after a full reset does.
+// r5024 and r5025 (roadmap item 47, the patrol's turns): the candidate of a
+// vehicle at rest commits on a resident world at most
+// kHoldingResidentWorldLagNs older than the current one, of the same source; a
+// moving vehicle's never does, and nothing older, from another source or after
+// a full reset does.
 TEST(RouteActivationCoordinator3DTest,
-     AHoldingVehicleAdmitsARecentlySupersededResidentWorld) {
+     AVehicleAtRestAdmitsARecentlySupersededResidentWorld) {
   const std::shared_ptr<const WorldSnapshot3D> captured = staticWorld(3U);
   const auto newer = [](const std::int64_t source_stamp_ns) {
     auto world = std::const_pointer_cast<WorldSnapshot3D>(staticWorld(4U));
@@ -389,19 +390,23 @@ TEST(RouteActivationCoordinator3DTest,
   EXPECT_FALSE(residentWorldAdmissibleForCommit3D(*reset, *captured, true));
 }
 
-TEST(RouteActivationCoordinator3DTest,
-     AVehicleWithNothingToFlyCommitsOnARecentlySupersededResidentWorld) {
-  ExecutionSupervisor3D supervisor;
-  ASSERT_NE(supervisor.plan(), nullptr);
-  ASSERT_EQ(supervisor.plan()->finiteExecution(), nullptr);
-  RouteActivationCoordinator3D coordinator{coordinatorConfig()};
-  PreparedRouteActivation3D prepared =
-      prepare(coordinator, activationFixture(supervisor));
-  ASSERT_TRUE(prepared.pending_draft.has_value());
+[[nodiscard]] RouteActivationCommitContext3D
+supersededContext(const PreparedRouteActivation3D& prepared) {
   RouteActivationCommitContext3D context = commitContext(prepared);
   auto superseding = std::const_pointer_cast<WorldSnapshot3D>(staticWorld(4U));
   superseding->source_stamp_ns = 256'000'000;
   context.resident_world = std::move(superseding);
+  return context;
+}
+
+TEST(RouteActivationCoordinator3DTest,
+     AVehicleAtRestWithNoRouteCommitsOnARecentlySupersededResidentWorld) {
+  ExecutionSupervisor3D supervisor;
+  RouteActivationCoordinator3D coordinator{coordinatorConfig()};
+  PreparedRouteActivation3D prepared =
+      prepare(coordinator, activationFixture(supervisor));
+  ASSERT_TRUE(prepared.pending_draft.has_value());
+  const RouteActivationCommitContext3D context = supersededContext(prepared);
 
   const RouteActivationCommitResult3D committed =
       coordinator.commit(std::move(prepared), context, supervisor);
@@ -412,7 +417,7 @@ TEST(RouteActivationCoordinator3DTest,
 }
 
 TEST(RouteActivationCoordinator3DTest,
-     AFollowingVehicleRefusesASupersededResidentWorld) {
+     AVehicleAtRestOnARouteItFollowsCommitsOnARecentlySupersededResidentWorld) {
   ExecutionSupervisor3D supervisor;
   RouteActivationCoordinator3D slow_coordinator{coordinatorConfig(0.5)};
   PreparedRouteActivation3D slow =
@@ -426,13 +431,26 @@ TEST(RouteActivationCoordinator3DTest,
   PreparedRouteActivation3D fast =
       prepare(fast_coordinator, activationFixture(supervisor));
   ASSERT_TRUE(fast.pending_draft.has_value());
-  RouteActivationCommitContext3D context = commitContext(fast);
-  auto superseding = std::const_pointer_cast<WorldSnapshot3D>(staticWorld(4U));
-  superseding->source_stamp_ns = 256'000'000;
-  context.resident_world = std::move(superseding);
+  const RouteActivationCommitContext3D context = supersededContext(fast);
 
   const RouteActivationCommitResult3D committed =
       fast_coordinator.commit(std::move(fast), context, supervisor);
+
+  EXPECT_TRUE(committed.result.admission.certified_pending);
+  EXPECT_NE(supervisor.pending(), nullptr);
+}
+
+TEST(RouteActivationCoordinator3DTest, AMovingVehicleRefusesASupersededResidentWorld) {
+  ExecutionSupervisor3D supervisor;
+  RouteActivationCoordinator3D coordinator{coordinatorConfig()};
+  ActivationFixture3D moving = activationFixture(supervisor);
+  moving.snapshot.navigation.state.vx = 1.0F;
+  PreparedRouteActivation3D prepared = prepare(coordinator, std::move(moving));
+  ASSERT_TRUE(prepared.pending_draft.has_value());
+  const RouteActivationCommitContext3D context = supersededContext(prepared);
+
+  const RouteActivationCommitResult3D committed =
+      coordinator.commit(std::move(prepared), context, supervisor);
 
   EXPECT_FALSE(committed.result.admission.certified_pending);
   EXPECT_EQ(committed.result.admission.activation_status,

@@ -1,5 +1,6 @@
 #include "route_activation_coordinator_3d.hpp"
 
+#include <cmath>
 #include <stdexcept>
 #include <utility>
 
@@ -20,11 +21,11 @@ namespace {
 
 bool residentWorldAdmissibleForCommit3D(const WorldSnapshot3D& current,
                                         const WorldSnapshot3D& captured,
-                                        const bool vehicle_holding) noexcept {
+                                        const bool vehicle_at_rest) noexcept {
   if (sameActivationWorld(current, captured)) {
     return true;
   }
-  return vehicle_holding && productionWorldGenerationCoherent(current) &&
+  return vehicle_at_rest && productionWorldGenerationCoherent(current) &&
          productionWorldGenerationCoherent(captured) &&
          current.producer_instance_id == captured.producer_instance_id &&
          !current.planner_full_reset &&
@@ -105,18 +106,19 @@ RouteActivationCommitResult3D RouteActivationCoordinator3D::commit(
   const bool resident_world_current =
       context.resident_world != nullptr && snapshot.resident_world != nullptr &&
       sameActivationWorld(*context.resident_world, *snapshot.resident_world);
-  // The vehicle holds when the plan owns no motion: a stationary hold, or no
-  // finite execution and no stop (revoked, or awaiting a successor without a
-  // continuation stop to fly).
-  const std::shared_ptr<const ExecutionPlan3D> plan = execution_supervisor.plan();
-  const bool vehicle_holding =
-      plan != nullptr &&
-      (plan->phase() == ExecutionRoutePhase3D::kStopped ||
-       (plan->finiteExecution() == nullptr && plan->stopExecution() == nullptr));
+  // At rest by the stationary hold's tolerance when the candidate's base was
+  // captured, whatever the plan: held with no route (r5024) or stopped on a
+  // blocked one it still follows (r5025).
+  const MotionState3D& motion = snapshot.navigation.state;
+  const bool vehicle_at_rest =
+      snapshot.navigation.valid &&
+      std::hypot(static_cast<double>(motion.vx), static_cast<double>(motion.vy),
+                 static_cast<double>(motion.vz)) <=
+          kStationaryExecutionHoldSpeedToleranceMps;
   const bool resident_world_admissible =
       context.resident_world != nullptr && snapshot.resident_world != nullptr &&
       residentWorldAdmissibleForCommit3D(*context.resident_world,
-                                         *snapshot.resident_world, vehicle_holding);
+                                         *snapshot.resident_world, vehicle_at_rest);
   const bool objective_current = context.objective == snapshot.objective &&
                                  context.minimum_tracking_route_mission_epoch ==
                                      snapshot.minimum_tracking_route_mission_epoch &&
@@ -124,7 +126,8 @@ RouteActivationCommitResult3D RouteActivationCoordinator3D::commit(
                                      snapshot.minimum_tracking_route_sample_sequence;
   const bool raw_world_current =
       !raw_validation_required || context.raw_world == snapshot.raw_world;
-  bool execution_base_current = sameExecutionRouteBase3D(prepared.execution_base, plan);
+  bool execution_base_current =
+      sameExecutionRouteBase3D(prepared.execution_base, execution_supervisor.plan());
   bool pending_current = snapshot.pending_route == execution_supervisor.pending();
   const bool candidate_world_coherent =
       productionWorldGenerationCoherent(*candidate.world);
