@@ -53,13 +53,9 @@ def verdict(profile: str, real_time_factor_p50: float | None, largest_gap_s: flo
     return reasons
 
 
-def inspect(run: str) -> list[str]:
-    manifest = json.load(open(f"log/runs/{run}/manifest.json"))
-    # The autopilot's process ended before the flight did (specification A15, scripts/runtime_manifest.py): whatever
-    # the host's load was, the vehicle fell under frozen actuator outputs and the flight is flown again.
-    exit_record = manifest.get("autopilot_exit")
-    if isinstance(exit_record, dict) and exit_record.get("phase") == "in_flight":
-        return ["the autopilot exited in flight"]
+def figures(manifest: dict, run: str) -> tuple[str, float | None, float, float, float, float]:
+    """What the verdict reads of a flight: the set, the real-time factor at the median, the sampler's largest gap
+    (s), the factor asked for, the poses' age at the 95th percentile and the oldest past the estimator's start (ms)."""
     overrides = manifest.get("effective_overrides", {})
     profile = "lidar" if overrides.get("NAVIGATION_SENSOR_PROFILE") == "lidar" else "stereo_tof"
     rows = list(csv.DictReader(open(f"log/runs/{run}/resources.csv")))
@@ -83,8 +79,18 @@ def inspect(run: str) -> list[str]:
     reported = [age for age in map(float, POSE_AGE_PATTERN.findall(log)) if age > 0.0]
     ages = sorted(reported)
     pose_age_p95_ms = ages[int(0.95 * (len(ages) - 1))] if ages else 0.0
-    return verdict(profile, median, gap, float(overrides.get("REAL_TIME_FACTOR", 1.0)),
-                   pose_age_p95_ms, max(reported[ESTIMATOR_START_REPORTS:], default=0.0))
+    return (profile, median, gap, float(overrides.get("REAL_TIME_FACTOR", 1.0)),
+            pose_age_p95_ms, max(reported[ESTIMATOR_START_REPORTS:], default=0.0))
+
+
+def inspect(run: str) -> list[str]:
+    manifest = json.load(open(f"log/runs/{run}/manifest.json"))
+    # The autopilot's process ended before the flight did (specification A15, scripts/runtime_manifest.py): whatever
+    # the host's load was, the vehicle fell under frozen actuator outputs and the flight is flown again.
+    exit_record = manifest.get("autopilot_exit")
+    if isinstance(exit_record, dict) and exit_record.get("phase") == "in_flight":
+        return ["the autopilot exited in flight"]
+    return verdict(*figures(manifest, run))
 
 
 def main() -> int:

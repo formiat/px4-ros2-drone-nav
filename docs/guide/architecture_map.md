@@ -133,7 +133,7 @@ list is [tools/README.md](../../tools/README.md).
 | Continuous integration | [ci.yml](../../.github/workflows/ci.yml) | A5 |
 | One flight that counts, and a series | [fly_until_valid.sh](../../tools/fly_until_valid.sh), [world_series.sh](../../tools/world_series.sh), [fix_series.sh](../../tools/fix_series.sh), [host_verdict.py](../../tools/host_verdict.py) | A1, A3, A4, A7, A14, A15 |
 | The mission check: what a flight must show | [validate_drone_nav_headless.py](../../scripts/validate_drone_nav_headless.py), [headless_runtime_evidence.py](../../scripts/headless_runtime_evidence.py) | R1, R2, R3, R4 |
-| Reading a flight: the sweep, the estimate against the truth, the budget | [flight_sweep.py](../../tools/flight_sweep.py), [estimate_error.py](../../tools/estimate_error.py), [node_budget.py](../../tools/node_budget.py) | K53 |
+| Reading a flight: the sweep, the estimate against the truth, the budget | [flight_sweep.py](../../tools/flight_sweep.py), [estimate_error.py](../../tools/estimate_error.py), [node_budget.py](../../tools/node_budget.py), [flight_measures.py](../../tools/flight_measures.py) | K53 |
 | A flight's bag and its replay | [replay_stack.sh](../../tools/replay_stack.sh), [stack_bag_topics.py](../../scripts/stack_bag_topics.py) | K62 |
 | A survey's map and its check against the world | [survey_map.py](../../tools/survey_map.py), [survey_map_check.py](../../tools/survey_map_check.py) | K67 |
 | The loop closures against the truth | [loop_closures.py](../../tools/loop_closures.py), [ideal_closure.py](../../tools/ideal_closure.py) | K92, K93 |
