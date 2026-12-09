@@ -18,6 +18,23 @@ namespace {
 
 } // namespace
 
+bool residentWorldAdmissibleForCommit3D(const WorldSnapshot3D& current,
+                                        const WorldSnapshot3D& captured,
+                                        const bool vehicle_holding) noexcept {
+  if (sameActivationWorld(current, captured)) {
+    return true;
+  }
+  return vehicle_holding && productionWorldGenerationCoherent(current) &&
+         productionWorldGenerationCoherent(captured) &&
+         current.producer_instance_id == captured.producer_instance_id &&
+         !current.planner_full_reset &&
+         current.local_world_generation.generation >
+             captured.local_world_generation.generation &&
+         current.source_stamp_ns >= captured.source_stamp_ns &&
+         current.source_stamp_ns - captured.source_stamp_ns <=
+             kHoldingResidentWorldLagNs;
+}
+
 bool RouteAdmissionReport3D::compiledTrajectoryValid() const noexcept {
   return trajectory_validation.valid() && decoration_validation.valid();
 }
@@ -88,6 +105,18 @@ RouteActivationCommitResult3D RouteActivationCoordinator3D::commit(
   const bool resident_world_current =
       context.resident_world != nullptr && snapshot.resident_world != nullptr &&
       sameActivationWorld(*context.resident_world, *snapshot.resident_world);
+  // The vehicle holds when the plan owns no motion: a stationary hold, or no
+  // finite execution and no stop (revoked, or awaiting a successor without a
+  // continuation stop to fly).
+  const std::shared_ptr<const ExecutionPlan3D> plan = execution_supervisor.plan();
+  const bool vehicle_holding =
+      plan != nullptr &&
+      (plan->phase() == ExecutionRoutePhase3D::kStopped ||
+       (plan->finiteExecution() == nullptr && plan->stopExecution() == nullptr));
+  const bool resident_world_admissible =
+      context.resident_world != nullptr && snapshot.resident_world != nullptr &&
+      residentWorldAdmissibleForCommit3D(*context.resident_world,
+                                         *snapshot.resident_world, vehicle_holding);
   const bool objective_current = context.objective == snapshot.objective &&
                                  context.minimum_tracking_route_mission_epoch ==
                                      snapshot.minimum_tracking_route_mission_epoch &&
@@ -95,8 +124,7 @@ RouteActivationCommitResult3D RouteActivationCoordinator3D::commit(
                                      snapshot.minimum_tracking_route_sample_sequence;
   const bool raw_world_current =
       !raw_validation_required || context.raw_world == snapshot.raw_world;
-  bool execution_base_current =
-      sameExecutionRouteBase3D(prepared.execution_base, execution_supervisor.plan());
+  bool execution_base_current = sameExecutionRouteBase3D(prepared.execution_base, plan);
   bool pending_current = snapshot.pending_route == execution_supervisor.pending();
   const bool candidate_world_coherent =
       productionWorldGenerationCoherent(*candidate.world);
@@ -108,7 +136,7 @@ RouteActivationCommitResult3D RouteActivationCoordinator3D::commit(
   report.candidate_world_coherent = candidate_world_coherent;
   report.snapshot_current =
       pendingRoutePublicationBaseCurrent3D(PendingRoutePublicationCurrentness3D{
-          .resident_world_current = resident_world_current,
+          .resident_world_current = resident_world_admissible,
           .objective_current = objective_current,
           .raw_world_current = raw_world_current,
           .execution_base_current = execution_base_current,
@@ -134,7 +162,7 @@ RouteActivationCommitResult3D RouteActivationCoordinator3D::commit(
     report.pending_snapshot_current = pending_current;
     report.snapshot_current =
         pendingRoutePublicationBaseCurrent3D(PendingRoutePublicationCurrentness3D{
-            .resident_world_current = resident_world_current,
+            .resident_world_current = resident_world_admissible,
             .objective_current = objective_current,
             .raw_world_current = raw_world_current,
             .execution_base_current = execution_base_current,
