@@ -480,8 +480,9 @@ private:
                   frames_ + skipped_,
                   stage_ == PassStage::kApproach ? "approach" : "viewpoint");
       ++skipped_;
-      // Given up unreached: flown for twice, its footprint is not planned again.
-      flown_.push_back(plan_.viewpoints.front());
+      // Given up unreached once, it may be planned once more (r5031: the first
+      // approach, from outside the hall, took the planner over 300 s, and its
+      // footprint, given up for good, was the wall's corner left unframed).
       flown_.push_back(plan_.viewpoints.front());
       planPasses();
       stage_ = PassStage::kApproach;

@@ -93,8 +93,8 @@ struct InspectionPlan {
   std::size_t uncovered_points{0U};
 };
 
-// `flown` holds the viewpoints already flown to, each once a frame was taken
-// at it and twice once it was given up unreached.
+// `flown` holds the viewpoints already flown for, each once for every frame
+// taken at it and every time it was given up unreached.
 [[nodiscard]] InspectionPlan
 planInspection(const ObservedOccupancyGrid3D& grid,
                std::span<const InspectionSurfacePoint> surface,
