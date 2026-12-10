@@ -95,6 +95,14 @@ struct LidarInertialOdometryConfig {
   // drag as its velocity (rotor_drag_1ps) is not the IMU alone and does not
   // count.
   double maximum_degenerate_dead_reckoning_s{10.0};
+  // How long a degenerate axis may be carried at all, the rotors' drag
+  // fused or not, before the estimate is no longer healthy. The drag's
+  // offset walks with the accelerometer's bias (0.017 m/s^2 in 30 s on
+  // r5004's record, 0.17 m/s of velocity) and nothing teaches it there: two
+  // vehicles stood 105 and 107 s on a tunnel's axis, healthy, and came out
+  // 11.9 and 9 m off, one against a ceiling (r5001, r5004). Every transit of
+  // such an axis on the records took 14 s or less.
+  double maximum_degenerate_drag_reckoning_s{20.0};
   // The rotors' drag: the accelerometer's reading across the rotor axis is
   // the body's velocity there times this, plus an offset the estimator
   // learns while the scans observe every axis (0.104 1/s and offsets of

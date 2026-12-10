@@ -102,7 +102,13 @@ Per scan:
    IMU alone, no drag fused, carries a degenerate axis for at most
    `maximum_degenerate_dead_reckoning_s` (10 s) of scans in a row, after
    which the estimate is unhealthy until a scan observes every axis or
-   takes the drag (99.5 m off after 43 s of a straight tunnel, r3176); an
+   takes the drag (99.5 m off after 43 s of a straight tunnel, r3176).
+   Whatever carries it, a degenerate axis is carried for at most
+   `maximum_degenerate_drag_reckoning_s` (20 s) of scans in a row: the
+   drag's offset walks with the accelerometer's bias, and two vehicles that
+   stood on a tunnel's axis for 105 and 107 s came out 11.9 and 9 m off
+   with the estimate healthy (r5001, r5004), while no transit on the kept
+   flights took more than 13.9 s (`tools/lio/degenerate_lines.py`). An
    axis
    whose registered position lies more than five standard deviations of
    the prior and the measurement from the prior is gated for that scan;

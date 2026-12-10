@@ -1053,6 +1053,12 @@ lidar_inertial_odometry_node:
     # in 43 s with healthy=true (r3176). A scan whose degenerate axis took the
     # rotors' drag as its velocity does not count.
     maximum_degenerate_dead_reckoning_s: 10.0
+    # How long a degenerate axis is carried at all, the drag fused or not
+    # (specification K70): the drag's offset walks with the accelerometer's
+    # bias, and a vehicle that stood 105 and 107 s on a tunnel's axis came out
+    # 11.9 and 9 m off, healthy (r5001, r5004); the records' transits took
+    # 14 s or less.
+    maximum_degenerate_drag_reckoning_s: 20.0
     # The rotors' drag fused as the velocity along a degenerate axis
     # (specification K70): the accelerometer's reading across the rotor axis
     # over the body's velocity there, 1/s, fitted on r3916's record (the

@@ -319,7 +319,10 @@ TEST(LidarInertialOdometryTest, AnUnobservedAxisRidesTheBiasTheScansTaught) {
 // m/s^2. On the IMU alone that offset is a velocity of 0.45 m/s and 6.7 m in
 // thirty seconds, and no estimate after ten (the corridor tests above). The
 // rotors' drag reads no motion in a body that stands, holds the velocity to
-// the offset's error over the drag (0.2 m/s) and the estimate stays healthy.
+// the offset's error over the drag (0.2 m/s) and the estimate stays healthy
+// for as long as a degenerate axis is carried at all: the offset's error is
+// a velocity nothing reads, and past twenty seconds of it the estimate no
+// longer vouches for its place (r5001 and r5004 stood 105 and 107 s so).
 TEST(LidarInertialOdometryTest, AStandOnAnUnobservedAxisRidesTheRotorsDrag) {
   std::vector<Eigen::Vector3d> corridor;
   std::vector<Eigen::Vector3d> end;
@@ -376,10 +379,14 @@ TEST(LidarInertialOdometryTest, AStandOnAnUnobservedAxisRidesTheRotorsDrag) {
       }
     }
     estimate = odometry.addScan(stamp, scan);
-    ASSERT_TRUE(estimate.healthy) << "scan " << k;
     degenerate_scans += estimate.degenerate_axes > 0U ? 1U : 0U;
+    // The first degenerate scan is carried for no time at all.
+    const double carried_s = 0.1 * (static_cast<double>(degenerate_scans) - 1.0);
+    ASSERT_EQ(estimate.healthy, carried_s <= config.maximum_degenerate_drag_reckoning_s)
+        << "scan " << k;
   }
   EXPECT_GE(degenerate_scans, 290U);
+  EXPECT_FALSE(estimate.healthy);
   EXPECT_LT(estimate.velocity_ned_mps.norm(), 0.3);
   EXPECT_LT((estimate.position_ned_m - position).norm(), 7.0);
 }
