@@ -2,7 +2,7 @@
 """flight_measures.py RUN...: one Markdown table row a flight with what the measurement of two flights at once
 compares (roadmap item 36): the set, free or stepped (`STEP_CONTROLLER`), the core set and the namespaces the flight
 was given (`FLIGHT_CPUSET`, `FLIGHT_NAMESPACES`), whether it counts (specification A7 by `host_verdict.py` for a free
-flight; for a stepped one the controller's steps, runaways and timeouts, `step_controller.csv`), the simulator's
+flight; for a stepped one the controller's steps, runaways, timeouts and sensor timeouts, `step_controller.csv`), the simulator's
 real-time factor at the median, the simulation seconds per wall second over the flight (the mean of the sampler's
 factor, or the controller's own speed over its steps), the sampler's largest gap, the age of the poses sent to the
 autopilot (95th percentile and the oldest past the estimator's start), the onboard budget (`node_budget.py`: the
@@ -42,7 +42,8 @@ def stepped(run: str) -> tuple[str, float | None]:
     held = last["runaways"] == "0" and last["timeouts"] == "0"
     # Every row is one window of as many steps: the flight's speed is the windows' harmonic mean.
     speeds = [float(row["wall_speed"]) for row in rows if float(row["wall_speed"]) > 0.0]
-    word = f"{'yes' if held else 'no'}: {last['steps']} steps, {last['runaways']} runaways, {last['timeouts']} timeouts"
+    word = (f"{'yes' if held else 'no'}: {last['steps']} steps, {last['runaways']} runaways, "
+            f"{last['timeouts']} timeouts, {last['sensor_timeouts']} sensor timeouts")
     return word, statistics.harmonic_mean(speeds) if speeds else None
 
 
@@ -85,7 +86,7 @@ def row(run: str) -> str:
         check = ""
     speed = SPEED.search(check)
     failures = re.findall(r"^FAIL: (.*)$", check, re.M)
-    if not check:
+    if not re.search(r"^(OK|FAIL): ", check, re.M):
         mission = "no check"
     elif failures:
         mission = f"{len(failures)} FAIL: {failures[0][:70]}"

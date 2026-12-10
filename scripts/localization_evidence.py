@@ -112,6 +112,10 @@ def validate_localization_profile(manifest_path: Path, ros_log: str, px4_log: st
     result = re.search(MISSION_SUCCESS_PATTERN, ros_log)
     if published is None:
         errors.append("FAIL: lidar_inertial profile publishes the estimator's odometry")
+    elif manifest.get("effective_overrides", {}).get("STEP_CONTROLLER") == "on":
+        # A flight under the step controller moves by steps, at no rate against the wall clock of the log.
+        print("OK: localization profile is lidar_inertial (the odometry rate is not measured in a flight "
+              "under the step controller)")
     elif readiness is not None and result is not None:
         span_s = (float(result.group(1)) - float(readiness.group(1))) * real_time_factor
         rate_hz = int(published.group(1)) / span_s if span_s > 0.0 else 0.0

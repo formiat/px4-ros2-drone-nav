@@ -14,7 +14,12 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parents[2] / "tools" / "flight_measures.py"
 
 
-def measured(overrides: dict[str, str], factor: float, step_rows: list[str] | None = None) -> list[str]:
+CHECKED = ("OK: mean flight speed is 2.100 m/s: 420.0 m in 200.0 s of simulation time\n"
+           "FAIL: the goal was not reached\n")
+
+
+def measured(overrides: dict[str, str], factor: float, step_rows: list[str] | None = None,
+             check: str = CHECKED) -> list[str]:
     """The cells of the row the tool prints for a flight of four seconds with these overrides."""
     with tempfile.TemporaryDirectory() as directory:
         run = Path(directory) / "log" / "runs" / "r1"
@@ -33,10 +38,8 @@ def measured(overrides: dict[str, str], factor: float, step_rows: list[str] | No
             json.dumps({"tick_total_ms": tick, "controller_ms": 10.0}) + "\n" for tick in (20.0, 30.0, 40.0)))
         if step_rows is not None:
             (run / "step_controller.csv").write_text("\n".join(
-                ["sim_s,steps,runaways,timeouts,wall_speed"] + step_rows) + "\n")
-        (Path(directory) / "log" / "tools" / "run_r1.log").write_text(
-            "OK: mean flight speed is 2.100 m/s: 420.0 m in 200.0 s of simulation time\n"
-            "FAIL: the goal was not reached\n")
+                ["sim_s,steps,sensor_timeouts,runaways,timeouts,wall_speed"] + step_rows) + "\n")
+        (Path(directory) / "log" / "tools" / "run_r1.log").write_text(check)
         output = subprocess.run([sys.executable, str(TOOL), "r1"], cwd=directory, capture_output=True, text=True,
                                 check=True).stdout
     return [cell.strip() for cell in output.splitlines()[2].split("|")[1:-1]]
@@ -55,15 +58,18 @@ class FlightMeasuresTest(unittest.TestCase):
         cells = measured({"NAVIGATION_SENSOR_PROFILE": "lidar"}, 0.6)
         self.assertEqual(cells[3:5], ["all", "host"])
         self.assertTrue(cells[5].startswith("no: real-time factor 0.60 at p50 under 0.97"), cells[5])
+        # A flight stopped before its mission check has a log and no verdict in it.
+        self.assertEqual(measured({"NAVIGATION_SENSOR_PROFILE": "lidar"}, 0.6, check="stopped\n")[15], "no check")
 
     def test_a_stepped_flight_is_judged_by_the_controllers_record(self) -> None:
         overrides = {"NAVIGATION_SENSOR_PROFILE": "lidar", "STEP_CONTROLLER": "on"}
-        cells = measured(overrides, 0.3, ["1.0,50,0,0,0.50", "2.0,100,0,0,0.25"])
+        cells = measured(overrides, 0.3, ["1.0,50,0,0,0,0.50", "2.0,100,3,0,0,0.25"])
         self.assertEqual(cells[2], "stepped")
-        self.assertEqual(cells[5], "yes: 100 steps, 0 runaways, 0 timeouts")
+        self.assertEqual(cells[5], "yes: 100 steps, 0 runaways, 0 timeouts, 3 sensor timeouts")
         # Two windows of one simulation second each, 2 and 4 wall seconds: 2 s in 6 s.
         self.assertEqual(cells[7], "0.33")
-        self.assertEqual(measured(overrides, 0.3, ["1.0,50,0,2,0.50"])[5], "no: 50 steps, 0 runaways, 2 timeouts")
+        self.assertEqual(measured(overrides, 0.3, ["1.0,50,0,0,2,0.50"])[5],
+                         "no: 50 steps, 0 runaways, 2 timeouts, 0 sensor timeouts")
         self.assertEqual(measured(overrides, 0.3)[5], "no: the step controller left no record")
 
 

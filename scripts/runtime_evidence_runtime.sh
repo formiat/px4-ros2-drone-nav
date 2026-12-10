@@ -248,15 +248,15 @@ start_runtime_evidence_capture() {
     # Roadmap item 36: the simulator waits for the onboard loop (the step controller, a simulation process).
     if [[ "${STEP_CONTROLLER:-off}" == on ]]; then
       local step_nodes=pilot,offboard,mission_monitor,memory,planner,visual_inertial,stereo_depth
-      # The step's sensor outputs the controller waits for before announcing the step: the pair's returns
-      # (7.5 Hz) or the lidar's sweeps (10 Hz), and the autopilot's stream through its bridge until a sample of
-      # the step is out (a period of the step's own, not the stream's 4 ms: the autopilot's clock is the
-      # simulation's, and with the world paused it keeps up to three of a step's five samples in its own
-      # pipeline until the next step; a wait for every sample timed out at every step, r5065 and r5066).
-      local step_sensors="/stereo_depth/points:133.333,/fmu/out/sensor_combined:${STEP_MS:-20}"
+      # The step's sensor output the controller waits for before announcing the step: the pair's returns
+      # (7.5 Hz) or the lidar's sweeps (10 Hz). The autopilot's stream through its bridge is not waited for:
+      # the autopilot's clock is the simulation's, and with the world paused it keeps a step's samples in its
+      # own pipeline until the next step, from none to all five by the race of its threads (a wait for every
+      # sample timed out at every step, r5065 and r5066; a wait for one of the step in bursts, r5068, r5069).
+      local step_sensors="/stereo_depth/points:133.333"
       if [[ "${NAVIGATION_SENSOR_PROFILE:-}" == lidar ]]; then
         step_nodes=pilot,offboard,mission_monitor,memory,planner,lidar_inertial
-        step_sensors="/lidar_3d/points:100,/fmu/out/sensor_combined:${STEP_MS:-20}"
+        step_sensors="/lidar_3d/points:100"
       fi
       python3 "${repo_root}/scripts/step_controller.py" --world "${world_name}" \
         --expected "${step_nodes}" --step-ms "${STEP_MS:-20}" --timeout-s 10 \

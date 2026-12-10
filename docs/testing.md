@@ -463,9 +463,9 @@ at a time, each step acknowledged by every onboard node and the pilot
 (`step_controller.csv`: the waits, the runaways, the timeouts, the slowest
 node, the wall speed); since 2026-11-04 the controller announces a step only
 after the step's sensor outputs are out (`--sensors`, the sensors' wait in the
-same record; of the autopilot's stream a sample of the step, since
-2026-12-09: a paused world leaves the step's last samples inside the
-autopilot until the next step); the host cannot slow such a flight, but two flights with the same
+same record; the autopilot's stream is not waited for since 2026-12-09: a
+paused world leaves the step's samples inside the autopilot until the next
+step); the host cannot slow such a flight, but two flights with the same
 seeds do not yet repeat (the register's row; `tools/flight_diff.py` measures how
 far they part: 13.10 s and 27 m on the lidar set, r2881 and r2883; 12.98 s after the
 second repair, r2884 and r2885; 12.99 s on the estimators' determinism of K62, r2902 and

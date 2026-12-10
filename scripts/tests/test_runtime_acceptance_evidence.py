@@ -748,6 +748,20 @@ class RuntimeManifestTest(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("5 Hz or more (2.0 Hz)", errors[0])
 
+        # Under the step controller the log's wall clock is not the flight's time: the rate is not judged
+        # (r5068: 10 Hz of simulation read as 2.5 Hz).
+        stepped = self._manifest("lidar_inertial")
+        stepped.write_text(json.dumps({"effective_overrides": {
+            "LOCALIZATION_PROFILE": "lidar_inertial", "STEP_CONTROLLER": "on"}}), encoding="utf-8")
+        errors = []
+        output = io.StringIO()
+        with redirect_stdout(output):
+            validator.validate_localization_profile(
+                stepped, log + health + estimator.replace("published_scans=1990", "published_scans=400"),
+                px4, errors)
+        self.assertEqual(errors, [])
+        self.assertIn("not measured in a flight under the step controller", output.getvalue())
+
     def test_every_flight_records_its_resources_before_the_capture_gate(self) -> None:
         # The resource record starts before the early return that keeps the
         # dynamics records to single-vehicle 3D flights, so a static-map or a

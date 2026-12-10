@@ -95,8 +95,7 @@ def main() -> int:
 
     def sensors_due(target: int) -> list[str]:
         """The sensors whose stream stands a period or more behind the step's end: a sensor's latest stamp plus
-        its period on or before the end means the step's output is still to come (a stream whose stamps are not
-        on the step's grid, the autopilot's at 250 Hz through its bridge, is a period behind at most)."""
+        its period on or before the end means the step's output is still to come."""
         return [topic for topic, period in sensors.items()
                 if (latest_ns[topic] if latest_ns[topic] >= 0 else 0) + period <= target]
 
