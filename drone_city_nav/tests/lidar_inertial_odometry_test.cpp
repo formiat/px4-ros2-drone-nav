@@ -384,6 +384,118 @@ TEST(LidarInertialOdometryTest, AStandOnAnUnobservedAxisRidesTheRotorsDrag) {
   EXPECT_LT((estimate.position_ned_m - position).norm(), 7.0);
 }
 
+// The corridor of the stand above, 80 m of it, climbing along x at `slope`
+// (NED: z falls as x grows), and its closed end at x = -10.
+struct Tunnel {
+  std::vector<Eigen::Vector3d> corridor;
+  std::vector<Eigen::Vector3d> end;
+};
+
+[[nodiscard]] Tunnel tunnelPoints(const double slope) {
+  Tunnel tunnel;
+  for (int k = -16; k <= 0; ++k) {
+    const double z = 0.25 * k;
+    for (int i = -160; i <= 160; ++i) {
+      tunnel.corridor.emplace_back(0.25 * i, 3.0, z - slope * 0.25 * i);
+      tunnel.corridor.emplace_back(0.25 * i, -3.0, z - slope * 0.25 * i);
+    }
+    for (int j = -12; j <= 12; ++j) {
+      tunnel.end.emplace_back(-10.0, 0.25 * j, z + slope * 10.0);
+    }
+  }
+  for (int i = -160; i <= 160; ++i) {
+    for (int j = -12; j <= 12; ++j) {
+      tunnel.corridor.emplace_back(0.25 * i, 0.25 * j, -slope * 0.25 * i);
+      tunnel.corridor.emplace_back(0.25 * i, 0.25 * j, -4.0 - slope * 0.25 * i);
+    }
+  }
+  return tunnel;
+}
+
+// Forty seconds of a stand in the tunnel with its end in the scans, then
+// thirty with the end out of them: the estimate after the last scan, every
+// scan healthy. The accelerometer reads `offset_mps2` more along x over the
+// second stretch, the outside level is `level_error_rad` off about y there,
+// and the barometer reads the stand's height throughout.
+[[nodiscard]] LidarInertialEstimate standInTunnel(const Tunnel& tunnel,
+                                                  const double offset_mps2,
+                                                  const double level_error_rad) {
+  LidarInertialOdometryConfig config = testConfig();
+  config.rotor_drag_1ps = LidarInertialOdometryConfig{}.rotor_drag_1ps;
+  LidarInertialOdometry odometry{config};
+  const Eigen::Vector3d position{0.0, 0.0, -2.0};
+  const Eigen::Quaterniond level = Eigen::Quaterniond::Identity();
+  const Eigen::Quaterniond tilted{
+      Eigen::AngleAxisd{level_error_rad, Eigen::Vector3d::UnitY()}};
+  odometry.initialize(0, position, 0.0);
+  for (int i = 1; i <= 100; ++i) {
+    odometry.addImu(restSample(i * kSecond / 100, level));
+    odometry.observeHeight(i * kSecond / 100, 100.0);
+  }
+  constexpr int kObservedScans{400};
+  constexpr int kStandScans{300};
+  LidarInertialEstimate estimate;
+  for (int k = 0; k <= kObservedScans + kStandScans; ++k) {
+    const std::int64_t stamp = kSecond + k * kSecond / 10;
+    const bool observed = k <= kObservedScans;
+    if (k > 0) {
+      for (int i = 1; i <= 10; ++i) {
+        const std::int64_t imu_stamp = stamp - kSecond / 10 + i * kSecond / 100;
+        LidarInertialImuSample sample = restSample(imu_stamp, level);
+        sample.accelerometer_mps2.x() += observed ? 0.05 : 0.05 + offset_mps2;
+        odometry.addImu(sample);
+        odometry.observeAttitude(imu_stamp, observed ? level : tilted);
+        odometry.observeHeight(imu_stamp, 100.0);
+      }
+    }
+    std::vector<Eigen::Vector3d> scan;
+    for (const Eigen::Vector3d& point : tunnel.corridor) {
+      if ((point - position).norm() <= 30.0) {
+        scan.emplace_back(point - position);
+      }
+    }
+    if (observed) {
+      for (const Eigen::Vector3d& point : tunnel.end) {
+        scan.emplace_back(point - position);
+      }
+    }
+    estimate = odometry.addScan(stamp, scan);
+    EXPECT_TRUE(estimate.healthy) << "scan " << k;
+    EXPECT_EQ(estimate.degenerate_axes > 0U, !observed) << "scan " << k;
+  }
+  estimate.position_ned_m -= position;
+  return estimate;
+}
+
+// The autopilot's level rests on the velocity this estimate gives it, so
+// along an axis the scans do not observe it follows the estimate's own
+// error (r5112: 2.4 degrees off along a tunnel, the estimate 5 m/s slow and
+// 84 m behind in 18 s). Taken as the outside level there, two degrees of it
+// left this stand's estimate at 1.0 m/s after thirty seconds, 4 m from
+// where the same stand ends without them. A carried axis takes no outside
+// level, and the scans hold the level against the map.
+TEST(LidarInertialOdometryTest, ACarriedAxisTakesNoOutsideLevel) {
+  const Tunnel tunnel = tunnelPoints(0.0);
+  const LidarInertialEstimate plain = standInTunnel(tunnel, 0.0, 0.0);
+  const LidarInertialEstimate tilted =
+      standInTunnel(tunnel, 0.0, 2.0 * std::numbers::pi / 180.0);
+  EXPECT_LT(tilted.velocity_ned_mps.norm(), 0.1);
+  EXPECT_LT((tilted.position_ned_m - plain.position_ned_m).norm(), 0.3);
+}
+
+// A sloped tunnel leaves its axis to the IMU as a level one does, and the
+// barometer observes it: a metre along a slope of one in eight is 0.125 m
+// of height. The accelerometer's offset that walked 0.015 m/s^2 takes the
+// stand's estimate 5.3 m along a level tunnel in thirty seconds; on the
+// slope the height that did not change holds the place (0.3 m).
+TEST(LidarInertialOdometryTest, ACarriedAxisThatClimbsTakesTheBarometersHeight) {
+  const LidarInertialEstimate level = standInTunnel(tunnelPoints(0.0), 0.015, 0.0);
+  EXPECT_GT(level.position_ned_m.norm(), 2.0);
+  const LidarInertialEstimate sloped = standInTunnel(tunnelPoints(0.125), 0.015, 0.0);
+  EXPECT_LT(sloped.velocity_ned_mps.norm(), 0.1);
+  EXPECT_LT(sloped.position_ned_m.norm(), 1.0);
+}
+
 // A scan that registers far from where the IMU carried the vehicle, beyond
 // the spread of both, is no measurement: a registration that slid into
 // another fit does not drag the estimate along.

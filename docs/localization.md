@@ -102,7 +102,25 @@ Per scan:
    IMU alone, no drag fused, carries a degenerate axis for at most
    `maximum_degenerate_dead_reckoning_s` (10 s) of scans in a row, after
    which the estimate is unhealthy until a scan observes every axis or
-   takes the drag (99.5 m off after 43 s of a straight tunnel, r3176); an
+   takes the drag (99.5 m off after 43 s of a straight tunnel, r3176). Two
+   more hold a carried axis since 2026-12-10. A scan after one that left
+   an axis to the IMU takes no outside level: the autopilot's level rests
+   on the velocity this estimate gives it, so along that axis it follows
+   the estimate's own error (r5112: 1 to 2.4 degrees off along a sloped
+   tunnel, the estimate 5 m/s slow and 80 m behind in 18 s;
+   `tools/lio/carried_axis_truth.py`), and the scans hold the level against
+   the map laid while every axis was observed. And a degenerate axis that
+   climbs takes the barometer's height along itself, a Kalman step a
+   direction with a deviation of 0.5 m at the slope's ratio (a metre along
+   a slope of one in eight is 0.125 m of height), against an offset of the
+   pose's height learned at the height prior's share while every axis is
+   observed: the barometer's change of height stayed within 0.1 m of the
+   truth's at a stand and 0.4 m at 5 m/s. Replayed with the closure acting
+   (`tools/lio/closure_replay_error.py`), r5112's record ends 4.8 m off at
+   the most where the flight's estimator ran 80.1 m, r5004's stand of 107 s
+   3.9 m against 8.3 (the 95th percentile 0.59 against 5.43), and the
+   records that carry no such axis come out the same. A level tunnel's
+   axis is still the drag's alone (r4254's 6 m). An
    axis
    whose registered position lies more than five standard deviations of
    the prior and the measurement from the prior is gated for that scan;

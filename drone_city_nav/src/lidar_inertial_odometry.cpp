@@ -25,6 +25,11 @@ constexpr double kUnobservedVarianceM2{1.0e6};
 // fifth: a body that rests on a surface reads the surface there (2.3 m/s^2
 // on a slope of 12 degrees, specification K13).
 constexpr double kMaximumRotorDragMps2{1.2};
+// The outside height's deviation as the measurement along a degenerate axis
+// that climbs, a scan's: the barometer's quarter of a metre a sample and
+// what stays for seconds (0.1 m at a stand, 0.2 to 0.4 at 4 to 5 m/s by the
+// truth of r5112's record).
+constexpr double kHeightDeviationM{0.5};
 
 struct CellKey {
   std::int32_t x{0};
@@ -267,6 +272,9 @@ struct LidarInertialOdometry::Impl {
   // What the accelerometer reads across the rotor axis beyond the rotors'
   // drag, learned while every axis is observed.
   Eigen::Vector2d rotor_drag_offset{Eigen::Vector2d::Zero()};
+  // What the pose's z stands beyond the outside height's, learned while
+  // every axis is observed.
+  double height_offset_m{0.0};
   // The outside level, when one is observed (observeAttitude).
   std::int64_t attitude_stamp_ns{0};
   // The outside height (observeHeight) and its datum: the mean of the
@@ -289,7 +297,8 @@ struct LidarInertialOdometry::Impl {
   Eigen::Vector3d registered_position{Eigen::Vector3d::Zero()};
   Eigen::Vector3d registered_velocity{Eigen::Vector3d::Zero()};
   // The flags: initialised, levelled; the outside level and height seen,
-  // the height's datum open; a keyframe, a registered scan, holding.
+  // the height's datum open; a keyframe, a registered scan, holding; the
+  // last registered scan left an axis to the IMU.
   bool initialized{false};
   bool attitude_levelled{false};
   bool has_attitude{false};
@@ -298,6 +307,7 @@ struct LidarInertialOdometry::Impl {
   bool has_keyframe{false};
   bool has_registered{false};
   bool holding{false};
+  bool axis_carried{false};
   // The stamp of the first scan of the run of scans with a degenerate axis
   // the estimate is in; zero outside one.
   std::int64_t degenerate_since_ns{0};
@@ -582,7 +592,13 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
         impl.has_attitude && impl.config.tilt_prior_share > 0.0 &&
         std::llabs(stamp_ns - impl.attitude_stamp_ns) <=
             static_cast<std::int64_t>(impl.config.maximum_attitude_age_s * 1.0e9);
-    const Eigen::Quaterniond* tilt_prior = level_fresh ? &impl.attitude : nullptr;
+    // While an axis rides the IMU the outside level is not taken: the
+    // autopilot's level rests on the velocity this estimate gives it, and
+    // along that axis the velocity is the level's own integral (r5112: the
+    // level 2.4 degrees off along a tunnel, the velocity 5 m/s). The scans
+    // hold the level against the map laid while every axis was observed.
+    const Eigen::Quaterniond* tilt_prior =
+        level_fresh && !impl.axis_carried ? &impl.attitude : nullptr;
     // The barometer's height against its datum, as the pose's z in NED (down).
     const bool height_datum_known = impl.height_datum_samples >= kHeightDatumSamples;
     const double height_prior_z =
@@ -590,12 +606,13 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
             ? impl.height_datum_sum_m / static_cast<double>(impl.height_datum_samples) -
                   impl.height_m
             : 0.0;
-    const bool height_fresh =
+    const bool height_read =
         impl.has_height && height_datum_known && impl.config.height_prior_share > 0.0 &&
         std::llabs(stamp_ns - impl.height_stamp_ns) <=
-            static_cast<std::int64_t>(impl.config.maximum_height_age_s * 1.0e9) &&
-        std::abs(height_prior_z - prior_position.z()) <=
-            impl.config.maximum_height_innovation_m;
+            static_cast<std::int64_t>(impl.config.maximum_height_age_s * 1.0e9);
+    const bool height_fresh =
+        height_read && std::abs(height_prior_z - prior_position.z()) <=
+                           impl.config.maximum_height_innovation_m;
     const double* height_prior = height_fresh ? &height_prior_z : nullptr;
     PointPlaneRegistration3D registration =
         registerScan(impl.submap, thinned, prior_position, prior_rotation, impl.config,
@@ -743,6 +760,37 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
           drag_fused = true;
         }
       }
+      // The outside height: with every axis observed the pose's z teaches
+      // its offset; a degenerate axis that climbs (a sloped tunnel, whose
+      // scans read the floor and not the place along it) takes the height
+      // along itself at the slope's ratio, a Kalman step a direction. The
+      // IMU and the drag leave that place to an outside level that itself
+      // rests on this estimate's position (r5112: 2.4 degrees off, 84 m).
+      if (height_read) {
+        if (estimate.degenerate_axes == 0U && estimate.gated_axes == 0U) {
+          impl.height_offset_m +=
+              impl.config.height_prior_share *
+              (corrected_position.z() - height_prior_z - impl.height_offset_m);
+        }
+        for (int axis = 0; axis < 3; ++axis) {
+          const Eigen::Vector3d direction = degenerate.col(axis);
+          if (direction.isZero()) {
+            continue;
+          }
+          const double slope = direction.z();
+          const Eigen::Matrix<double, 6, 1> cross =
+              impl.covariance.leftCols<3>() * direction;
+          const Eigen::Matrix<double, 6, 1> height_gain =
+              slope * cross /
+              (slope * slope * direction.dot(cross.head<3>()) +
+               kHeightDeviationM * kHeightDeviationM);
+          const double height_innovation =
+              height_prior_z + impl.height_offset_m - corrected_position.z();
+          corrected_position += height_gain.head<3>() * height_innovation;
+          corrected_velocity += height_gain.tail<3>() * height_innovation;
+          impl.covariance -= slope * height_gain * cross.transpose();
+        }
+      }
       keyframe_position =
           corrected_position + observed * (registration.position - corrected_position);
       impl.covariance = 0.5 * (impl.covariance + impl.covariance.transpose());
@@ -834,6 +882,7 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
     impl.registered_stamp_ns = stamp_ns;
     impl.registered_position = impl.position;
     impl.registered_velocity = impl.velocity;
+    impl.axis_carried = estimate.degenerate_axes > 0U;
   } else if (impl.has_registered) {
     // Hold at the carried pose: the attitude keeps following the gyroscope,
     // the position waits for a scan that registers.

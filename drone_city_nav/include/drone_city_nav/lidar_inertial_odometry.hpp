@@ -144,6 +144,9 @@ struct LidarInertialOdometryConfig {
   // 2026-10-25: an IMU mount error of 0.4 degrees seeded a map tilt of 0.16
   // to 0.30 degrees and a height 0.35 to 0.53 m off at share zero, and at
   // share one the tilt's median was nought and the height within 0.17 m.
+  // A scan after one that left an axis to the IMU takes no outside level
+  // (specification K70): the autopilot's level rests on this estimate's
+  // velocity, and along that axis it follows the estimate's own error.
   double tilt_prior_share{1.0};
   // An outside attitude older than this at the scan's stamp is not used.
   double maximum_attitude_age_s{0.2};
@@ -155,10 +158,15 @@ struct LidarInertialOdometryConfig {
   // a fiftieth of the barometer's noise a keyframe (the simulated barometer:
   // 50 Hz, 3 Pa, a quarter of a metre a sample, so 5 mm). The height is
   // taken raw: a smoothing of half a second lagged a climb by up to a metre
-  // (r2145), and the registrations are the smoother.
+  // (r2145), and the registrations are the smoother. A degenerate axis that
+  // climbs takes the height along itself in the filter (specification K70),
+  // against an offset of the pose's z learned at this share a scan while
+  // every axis is observed.
   double height_prior_share{0.02};
   // An outside height older than this at the scan's stamp is not used, and
-  // one farther than this from the pose is not believed.
+  // one farther than this from the pose is not believed as the
+  // registration's prior (along a climbing degenerate axis it is the pose
+  // that is off, and the height is taken at any distance).
   double maximum_height_age_s{0.5};
   double maximum_height_innovation_m{2.0};
   // The IMU samples the level and the gyroscope bias at rest are taken from

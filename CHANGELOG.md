@@ -6,6 +6,13 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- The lidar-inertial estimator holds an axis its scans do not observe by two more things (specification K70). A
+  scan after one that left an axis to the IMU takes no outside level: the autopilot's level rests on the velocity
+  the estimator gives it, and along a tunnel's axis it ran 1 to 2.4 degrees off, which left the estimate 5 m/s slow
+  and 80 m behind a vehicle running down a sloped tunnel (r5112, a contact). And a degenerate axis that climbs takes
+  the barometer's height along itself. Replayed, that flight's record ends 4.8 m off at the most and the stand of
+  107 s in the same tunnel (r5004) 3.9 m against 8.3; `tools/lio/carried_axis_truth.py` measures the level, the
+  barometer and the drag against the truth.
 - **Two more missions on the same core: a patrol and the inspection of an object** (roadmap item 47; specification
   F24, F25, R10, R11, K110; [docs/missions.md](docs/missions.md)), both ordered in flight through the flight
   supervisor's interface. The patrol flies the operator's route lap after lap as the mission monitor's goals: three
