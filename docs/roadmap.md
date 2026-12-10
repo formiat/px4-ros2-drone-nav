@@ -1335,6 +1335,41 @@ determinism is the replay's contract, met on both sets since 2026-11-06 (the goa
 are a figure without a threshold; the item stays open for the acceptance rules on the stepped footing (stage 3 of
 its order).
 
+**Measured on 2026-12-10: two flights at once on one host** (the goal of 2026-12-07, part 6, on 8b36feb2; a
+measurement, no acceptance rule changed and nothing accepted by it). Two stacks do not hear each other when each
+container has network and IPC namespaces of its own (`FLIGHT_NAMESPACES=private`: no network but loopback, a
+private `/dev/shm`; proven on the ground with both stacks up) and each flies from its own checkout; each was given
+a half of the series' cores (`FLIGHT_CPUSET=0-5` and `6-11`, three physical cores with both threads), the GPU is
+shared. Urban, the flight to the goal; ten single flights as the base, then ten pairs started in the same second
+(r5052 to r5093; `tools/flight_measures.py` prints every flight's row).
+
+| the pair, each flight on its half | counts | the pair's simulated s a wall s | one serial flight | tick p50 ms: in the pair / alone on a half / alone on `0-13` | speed m/s |
+| --- | --- | --- | --- | --- | --- |
+| two lidar flights, free | 1 of 4 by A7 (factor 0.91 to 0.94 in three) | 1.82, 1.82 | 1.0 | 46.9 to 49.0 / 42.3 to 43.9 / 27.6 | 1.98 to 2.14 |
+| two camera flights, free | 0 of 4 (factor 0.38 to 0.40 of the 0.8 asked for) | 0.78, 0.79 | 0.8 | 37.6 to 40.0 / 35.9 to 37.3, not counted either (0.43 to 0.46) / 22.8 | 1.32 to 1.38, one short of its goal in its window |
+| a lidar with a camera flight, free | 0 of 4 (lidar 0.96 and a pose 312 ms old; cameras 0.41, 0.45) | 1.32, 1.36 | 1.0 and 0.8 | lidar 48.5 to 48.7, cameras 35.8 to 38.6 | lidar 1.86 to 1.96, cameras 1.25 to 1.39 |
+| two lidar flights, stepped | 4 of 4 by the controller's record | 0.61, 0.62 | 1.0 (a stepped flight alone: 0.32) | 35.1 to 36.2 / 33.4 to 33.7 / not flown | 1.95 to 2.31 |
+| two camera flights, stepped | 4 of 4 by the controller's record | 0.40, 0.40 | 0.8 (a stepped flight alone: 0.19 to 0.22) | 27.1 to 27.8 / 27.2 to 27.5 / not flown | 1.34 to 1.44 |
+
+No contact in any of the thirty flights of the tables (the ten singles, the twenty of the pairs); two camera flights at once hold 4.7 to 4.9 of the GPU's 6 GiB and no
+allocation failed. **Two free flights on separate halves are not the same flight:** eleven of the twelve do not
+count by A7, and the half alone is already another flight than the series' (the lidar's tick 42 to 44 ms against
+27.6 at the median and 81 to 83 against 45.3 at the 95th percentile, its memory's integration 2.8 times longer,
+the flight 10 to 21 percent slower; the cameras do not hold their factor on six threads even alone). The lidar's
+pair would give 1.8 times the simulated seconds, of flights that do not count; the cameras' pair gives no more
+than one serial flight. Not fit for the series nor for acceptance. **Two stepped flights are the flights they are
+alone** by the controller's condition (eight of eight moved by its steps alone, the neighbour costs 0 to 6 percent
+of the speed; of the loop's figures the planner's 95th percentile is 2 to 7 ms longer on the shared GPU, which the
+world waits for), and a pair doubles the stepped footing's throughput, yet stays under one serial flight (0.61
+against 1.0, 0.40 against 0.8): fit for ladders and probes on the stepped footing, not for acceptance, a stepped
+flight being another flight than a series' one. A use would have to change A3 (two stacks at once, the quiet-host
+gate not counting the pair's other simulator) and A4 (the neighbour not foreign, a half as a flight's set, no
+comparison with a base on `0-13`); neither is changed. On the way the stepped footing was found not stepping
+(r5065, r5066 at 0.010 of real time) and repaired: the controller no longer waits for the autopilot's stream,
+which under a paused clock stands up to a whole step behind (K53; the register's row). The tables with every
+flight, the bands of "the same flight" and the ground proof of the isolation: `log/tools/scm/part6/parallel.md`,
+`base.md`, `isolation.md`.
+
 ## 37. Full Support Of The ModalAI VOXL 2
 
 **Type:** new capability, deferred; recorded on 2026-10-24 at the project

@@ -83,6 +83,15 @@ release names the asset tags it was validated with.
   without, against the airframe's 0.60. The position controller's change to its own estimate fell in the plan's
   first second and left its integrator charged downwards; a lidar vehicle sank from its takeoff onto the pad.
   `tools/hover_thrust_switch.py` reads the charge from PX4's log.
+- **Measured: two flights at once on one host** (roadmap item 36; a measurement, no acceptance rule changed). A
+  flight's container takes network and IPC namespaces of its own on request (`FLIGHT_NAMESPACES=private`), which
+  lets two stacks fly from two checkouts on separate halves of the cores without hearing each other. Two free
+  flights at once are not the flights they are alone (eleven of twelve do not count by A7); two flights under the
+  step controller are, and a pair doubles the stepped footing's throughput, which still stays under one serial
+  flight (0.61 simulated seconds a wall second against 1.0 on the lidar, 0.40 against 0.8 on the cameras).
+  `tools/flight_measures.py` prints a flight's row. The step controller no longer waits for the autopilot's IMU
+  stream, which under a paused clock stands up to a whole step behind (K53; the stepped footing had stopped
+  stepping).
 
 ## v0.9.0 (2026-12-06)
 
