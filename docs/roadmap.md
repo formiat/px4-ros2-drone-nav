@@ -2294,6 +2294,17 @@ were stopped by the watchdog of the real-time factor and flown again (r5038
 to r5040 and r5042): the host carried other work in those minutes. GitHub's
 run of the series' commit is green in both jobs.
 
+Flown again on 2026-12-10 on `858ce91e`, the goal's last flight code (since
+`6201a87a` the launching scripts alone: the step controller's wait and the
+container's namespaces of item 36, whose Urban series this is): r5096 to
+r5105, ten counted of ten at the first attempt, no contact, no check failed,
+every goal acknowledged within the radius by the truth (0.39 to 1.23 m), ten
+landings on the level floor (the tilt 0.0 degrees, the touchdown 0.49 to 0.55
+m/s), the stereo set 1.400 m/s (1.342 to 1.451), the lidar 2.247 (2.137 to
+2.291), `tools/flight_sweep.py` 0 of 10 with a problem; GitHub's run of the
+commit green in both jobs. Nothing of the stereo estimate changed between the
+two series: the register's row on its goal stands as it was.
+
 The item stays open: the search by heat, the following of a target, the
 relay and the dock are not begun.
 
