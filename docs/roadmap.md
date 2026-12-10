@@ -1352,11 +1352,16 @@ shared. Urban, the flight to the goal; ten single flights as the base, then ten 
 | two lidar flights, stepped | 4 of 4 by the controller's record | 0.61, 0.62 | 1.0 (a stepped flight alone: 0.32) | 35.1 to 36.2 / 33.4 to 33.7 / not flown | 1.95 to 2.31 |
 | two camera flights, stepped | 4 of 4 by the controller's record | 0.40, 0.40 | 0.8 (a stepped flight alone: 0.19 to 0.22) | 27.1 to 27.8 / 27.2 to 27.5 / not flown | 1.34 to 1.44 |
 
-No contact in any of the thirty flights of the tables (the ten singles, the twenty of the pairs); two camera flights at once hold 4.7 to 4.9 of the GPU's 6 GiB and no
+No contact in any of the thirty flights of the tables (the ten singles, the twenty of the pairs) nor in the two camera singles flown after them; two camera flights at once hold 4.7 to 4.9 of the GPU's 6 GiB and no
 allocation failed. **Two free flights on separate halves are not the same flight:** eleven of the twelve do not
 count by A7, and the half alone is already another flight than the series' (the lidar's tick 42 to 44 ms against
 27.6 at the median and 81 to 83 against 45.3 at the 95th percentile, its memory's integration 2.8 times longer,
-the flight 10 to 21 percent slower; the cameras do not hold their factor on six threads even alone). The lidar's
+the flight 10 to 21 percent slower; the cameras do not hold their factor of 0.8 on six threads even alone; asked
+for 0.4, the factor being the run's parameter (K25), the camera flight alone on a half counts: r5094 on `0-5` and
+r5095 on `6-11`, flown on 73a13d21, the factor 0.40 at the median in both, the tick 30.2 ms at the median and 57.0
+and 55.9 at the 95th percentile, the oldest pose 52 and 60 ms, 1.342 and 1.445 m/s, the mission check clean; a
+camera pair at that factor was not flown: the pair asked for 0.8 ran its halves full and gave 0.78 and 0.79
+together, which a lower asked factor does not raise). The lidar's
 pair would give 1.8 times the simulated seconds, of flights that do not count; the cameras' pair gives no more
 than one serial flight. Not fit for the series nor for acceptance. **Two stepped flights are the flights they are
 alone** by the controller's condition (eight of eight moved by its steps alone, the neighbour costs 0 to 6 percent
