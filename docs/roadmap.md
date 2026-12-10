@@ -53,7 +53,8 @@ reached when all of the following hold on one commit:
 3. **A bounded estimate.** Item 41 is done for the stereo set, where its
    stage 0 said the item goes on. For the lidar set the need is measured in
    the held-out worlds, and the closure is built only if that measurement
-   says a mission needs it.
+   says a mission needs it. (It did, K93; the lidar set's closure was built
+   and flown on 2026-12-08, K107, item 41's record.)
 4. **Missions.** Beyond "fly to a point" and the survey, two of item 47's
    modules exist. The patrol and the inspection of an object are proposed,
    being the nearest to the core as it is. They are commanded through item
@@ -1336,7 +1337,7 @@ are a figure without a threshold; the item stays open for the acceptance rules o
 its order).
 
 **Measured on 2026-12-10: two flights at once on one host** (the goal of 2026-12-07, part 6, on 8b36feb2; a
-measurement, no acceptance rule changed and nothing accepted by it). Two stacks do not hear each other when each
+measurement, no acceptance rule changed and nothing accepted by it). Not yet in a release (after v0.9.0). Two stacks do not hear each other when each
 container has network and IPC namespaces of its own (`FLIGHT_NAMESPACES=private`: no network but loopback, a
 private `/dev/shm`; proven on the ground with both stacks up) and each flies from its own checkout; each was given
 a half of the series' cores (`FLIGHT_CPUSET=0-5` and `6-11`, three physical cores with both threads), the GPU is
@@ -1347,7 +1348,7 @@ shared. Urban, the flight to the goal; ten single flights as the base, then ten 
 | --- | --- | --- | --- | --- | --- |
 | two lidar flights, free | 1 of 4 by A7 (factor 0.91 to 0.94 in three) | 1.82, 1.82 | 1.0 | 46.9 to 49.0 / 42.3 to 43.9 / 27.6 | 1.98 to 2.14 |
 | two camera flights, free | 0 of 4 (factor 0.38 to 0.40 of the 0.8 asked for) | 0.78, 0.79 | 0.8 | 37.6 to 40.0 / 35.9 to 37.3, not counted either (0.43 to 0.46) / 22.8 | 1.32 to 1.38, one short of its goal in its window |
-| a lidar with a camera flight, free | 0 of 4 (lidar 0.96 and a pose 312 ms old; cameras 0.41, 0.45) | 1.32, 1.36 | 1.0 and 0.8 | lidar 48.5 to 48.7, cameras 35.8 to 38.6 | lidar 1.86 to 1.96, cameras 1.25 to 1.39 |
+| a lidar with a camera flight, free (the camera flight outlasts the lidar's and flies about two thirds of its time alone) | 0 of 4 (lidar 0.96 and a pose 312 ms old; cameras 0.41, 0.45) | 1.32, 1.36 | 1.0 and 0.8 | lidar 48.5 to 48.7, cameras 35.8 to 38.6 | lidar 1.86 to 1.96, cameras 1.25 to 1.39 |
 | two lidar flights, stepped | 4 of 4 by the controller's record | 0.61, 0.62 | 1.0 (a stepped flight alone: 0.32) | 35.1 to 36.2 / 33.4 to 33.7 / not flown | 1.95 to 2.31 |
 | two camera flights, stepped | 4 of 4 by the controller's record | 0.40, 0.40 | 0.8 (a stepped flight alone: 0.19 to 0.22) | 27.1 to 27.8 / 27.2 to 27.5 / not flown | 1.34 to 1.44 |
 
@@ -2241,7 +2242,7 @@ charging, a takeoff on command), a fleet (item 48).
 **The patrol and the inspection of an object, built and flown** (2026-12-09;
 part 5 of the goal of 2026-12-07; specification F24, F25, R10, R11, K110;
 [missions.md](missions.md)). Both are ordered in flight through item 59's
-interface by its scripted station.
+interface by its scripted station. Not yet in a release (after v0.9.0).
 
 - **The patrol** (`393bde6c`) is the mission monitor's mode: the route's
   points as one goal at a time, lap after lap. Its first flights found a
