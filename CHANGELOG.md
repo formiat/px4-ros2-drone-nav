@@ -6,6 +6,12 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- A lattice node the planner places along the vertical keeps under and over the body the margin the envelope keeps
+  beside it, 0.27 m (specification K112). A node whose own point lay in a floor was moved to the nearest clear point,
+  the body 0.02 m over the floor's voxels, and a route through such nodes ran as cheap as one a level higher: a
+  vehicle followed its route down to the floor of a tunnel three metres high and a leg met it (r5111, a contact;
+  the dives of r4491 and r4496 ran at such heights too). No node is placed up off a floor any more.
+  `tools/memory_grid.py` writes a bag's obstacle memory as the planner probe's grid.
 - The lidar-inertial estimator holds an axis its scans do not observe by two more things (specification K70). A
   scan after one that left an axis to the IMU takes no outside level: the autopilot's level rests on the velocity
   the estimator gives it, and along a tunnel's axis it ran 1 to 2.4 degrees off, which left the estimate 5 m/s slow

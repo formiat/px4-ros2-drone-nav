@@ -258,6 +258,8 @@ public:
   // can: a passage narrower than two steps otherwise holds no node at all
   // and the lattice cannot pass it, whatever the sweeps say about the space
   // between. Placed once per node and forgotten where the world changes.
+  // Along the vertical a placed node keeps under and over the body the
+  // margin the envelope keeps beside it (specification K112).
   void placeNode(PersistentPlannerNode3D node) const;
   // Whether the node was placed off its canonical point.
   [[nodiscard]] bool nodeDisplaced(PersistentPlannerNode3D node) const noexcept;

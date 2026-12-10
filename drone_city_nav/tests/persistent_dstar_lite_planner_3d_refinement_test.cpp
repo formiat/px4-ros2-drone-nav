@@ -246,6 +246,52 @@ TEST(PersistentDStarLitePlanner3DTest,
   EXPECT_EQ(thin.edgeRefinementProbes(), 4U);
 }
 
+// Specification K112: a node placed along the vertical keeps under and over
+// the body the margin the envelope keeps beside it. A floor whose top is at a
+// level's height leaves the body 0.02 m a quarter of a step over it and
+// 0.22 m at 0.45 of one: neither stands, and the level has no node there. A
+// ceiling a cell over a level leaves 0.15 m a quarter of a step under it and
+// 0.35 m at 0.45 of one: the node stands there.
+TEST(PersistentDStarLitePlanner3DTest,
+     ANodePlacedAlongTheVerticalKeepsTheEnvelopesMargin) {
+  auto occupancy = std::make_shared<ObservedOccupancyGrid3D>(
+      GridBounds3D{0.0, 0.0, 0.0, 0.25, 32, 32, 32});
+  // The floor's top at 1.5 m, the ceiling's underside at 5.75 m.
+  for (int x = 0; x < 32; ++x) {
+    for (int y = 0; y < 32; ++y) {
+      for (int z = 0; z < 32; ++z) {
+        if ((z < 6 || z >= 23) &&
+            !occupancy->setState({x, y, z}, ObservedVoxelState::kOccupied)) {
+          throw std::logic_error{"fixture cell outside the grid"};
+        }
+      }
+    }
+  }
+  PersistentPlannerConfig3D config = testConfig();
+  config.minimum_horizontal_step_m = 2.0;
+  config.physical_footprint = SweptFootprintConfig{};
+  detail::PlannerLattice3D lattice{config};
+  const PersistentPlannerWorld3D resident = world(occupancy, 1U);
+  lattice.configureGridGeometry(*resident.bounds());
+  lattice.installWorld(resident);
+
+  const detail::PersistentPlannerNode3D over_the_floor{1, 1, 1};
+  lattice.placeNode(over_the_floor);
+  EXPECT_FALSE(lattice.nodeStands(over_the_floor))
+      << "a node stands at " << lattice.pointFor(over_the_floor).z
+      << " m over a floor whose top is at 1.5 m";
+
+  const detail::PersistentPlannerNode3D clear_of_both{1, 1, 3};
+  lattice.placeNode(clear_of_both);
+  EXPECT_TRUE(lattice.nodeStands(clear_of_both));
+  EXPECT_FALSE(lattice.nodeDisplaced(clear_of_both));
+
+  const detail::PersistentPlannerNode3D under_the_ceiling{1, 1, 5};
+  lattice.placeNode(under_the_ceiling);
+  EXPECT_TRUE(lattice.nodeStands(under_the_ceiling));
+  EXPECT_NEAR(lattice.pointFor(under_the_ceiling).z, 5.05, 1.0e-6);
+}
+
 // Roadmap item 43, point 3 (found by naipi11; the first two tests follow their
 // a690f87d): the probe budget is per update, and an edge it did not reach was
 // cached blocked like an edge whose every detour was refused, until an

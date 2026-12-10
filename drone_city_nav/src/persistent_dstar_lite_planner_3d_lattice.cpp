@@ -385,6 +385,21 @@ void PlannerLattice3D::placeNode(const PersistentPlannerNode3D node) const {
     return pointInsideFlightEnvelope(point) &&
            resident_collision_oracle_->validatePoint(point).clear();
   };
+  // Along the vertical the nearest clear point is the body a contact
+  // tolerance over a floor or under a ceiling: the envelope's extents are the
+  // body's, and the margin it keeps for a trajectory's tracking error it
+  // keeps beside the body only. A node placed along the vertical keeps that
+  // margin under and over the body (specification K112: three routes that
+  // ran on such nodes were followed down onto a floor).
+  const double vertical_margin_m =
+      std::max(0.0, config_->physical_footprint.radius_m -
+                        config_->physical_footprint.body_radius_m);
+  const auto unoccupied = [&](const Point3& point) {
+    const OccupiedCollisionResult3D result =
+        resident_collision_oracle_->validatePoint(point);
+    return result.clear() ||
+           result.status == OccupiedCollisionStatus3D::kOutsideFlightEnvelope;
+  };
   Vec3 offset{};
   bool placed{stands(canonical)};
   if (!placed) {
@@ -419,7 +434,10 @@ void PlannerLattice3D::placeNode(const PersistentPlannerNode3D node) const {
       }
       for (const double sign : {1.0, -1.0}) {
         const Vec3 candidate{0.0, 0.0, sign * fraction * vertical_m};
-        if (stands(Point3{canonical.x, canonical.y, canonical.z + candidate.z})) {
+        const Point3 point{canonical.x, canonical.y, canonical.z + candidate.z};
+        if (stands(point) &&
+            unoccupied(Point3{point.x, point.y, point.z - vertical_margin_m}) &&
+            unoccupied(Point3{point.x, point.y, point.z + vertical_margin_m})) {
           offset = candidate;
           placed = true;
           break;
