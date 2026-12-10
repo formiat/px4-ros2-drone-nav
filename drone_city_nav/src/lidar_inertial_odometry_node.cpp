@@ -80,9 +80,6 @@ public:
     config.maximum_degenerate_dead_reckoning_s =
         declare_parameter<double>("maximum_degenerate_dead_reckoning_s",
                                   config.maximum_degenerate_dead_reckoning_s);
-    config.maximum_degenerate_drag_reckoning_s =
-        declare_parameter<double>("maximum_degenerate_drag_reckoning_s",
-                                  config.maximum_degenerate_drag_reckoning_s);
     config.innovation_gate_sigma = declare_parameter<double>(
         "innovation_gate_sigma", config.innovation_gate_sigma);
     config.gyro_bias_gain =

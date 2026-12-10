@@ -6,11 +6,6 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
-- **The lidar set no longer stands on an axis its scans do not observe** (specification K70). A degenerate axis is
-  carried for at most twenty seconds of scans in a row, the rotors' drag fused or not; then the estimate is unhealthy
-  and the failsafe ladder lands the vehicle. Two flights had stood 105 and 107 s on a tunnel's axis with the estimate
-  healthy and came out 11.9 and 9 m off, one against a ceiling; no transit of such an axis on the kept flights took
-  more than fourteen seconds. The slip of those first twenty seconds stays as it was.
 - **Two more missions on the same core: a patrol and the inspection of an object** (roadmap item 47; specification
   F24, F25, R10, R11, K110; [docs/missions.md](docs/missions.md)), both ordered in flight through the flight
   supervisor's interface. The patrol flies the operator's route lap after lap as the mission monitor's goals: three

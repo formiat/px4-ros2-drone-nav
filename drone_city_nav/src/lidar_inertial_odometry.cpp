@@ -301,9 +301,6 @@ struct LidarInertialOdometry::Impl {
   // The stamp of the first scan of the run of scans with a degenerate axis
   // the estimate is in; zero outside one.
   std::int64_t degenerate_since_ns{0};
-  // The stamp of the first scan of the run of scans with a degenerate axis,
-  // whatever carried it; zero outside one.
-  std::int64_t carried_since_ns{0};
 
   struct Propagated {
     std::int64_t stamp_ns{0};
@@ -805,18 +802,6 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
               impl.config.maximum_degenerate_dead_reckoning_s;
   } else if (healthy) {
     impl.degenerate_since_ns = 0;
-  }
-  // Whatever carries it, a degenerate axis is carried only so long: the
-  // drag's offset walks with the accelerometer's bias and nothing teaches it
-  // there. This run ends with a scan that observes every axis.
-  if (healthy && estimate.degenerate_axes > 0U) {
-    if (impl.carried_since_ns == 0) {
-      impl.carried_since_ns = stamp_ns;
-    }
-    healthy = 1.0e-9 * static_cast<double>(stamp_ns - impl.carried_since_ns) <=
-              impl.config.maximum_degenerate_drag_reckoning_s;
-  } else if (healthy) {
-    impl.carried_since_ns = 0;
   }
   if (healthy) {
     impl.stamp_ns = stamp_ns;
