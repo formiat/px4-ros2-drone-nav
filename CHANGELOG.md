@@ -12,6 +12,12 @@ release names the asset tags it was validated with.
   vehicle followed its route down to the floor of a tunnel three metres high and a leg met it (r5111, a contact;
   the dives of r4491 and r4496 ran at such heights too). No node is placed up off a floor any more.
   `tools/memory_grid.py` writes a bag's obstacle memory as the planner probe's grid.
+- Flown with the rule above and the estimator's two below (`55b58954`, 2026-12-10): three surveys of the finals
+  world and two of the cave on the lidar with the loop closure acting, every one ended and home at its first
+  attempt, no contact, no closure wrong among 777, the estimate's 95th percentile 0.11 to 0.54 m (r5004's had been
+  3.44), one of them carrying the sloped tunnel's axis through runs of 44 and 15 s; the finals world's tunnels two
+  goals of three (the third on the lower level, the register's maze); Urban five and five, the stereo set 1.369 m/s
+  and the lidar 2.339.
 - The lidar-inertial estimator holds an axis its scans do not observe by two more things (specification K70). A
   scan after one that left an axis to the IMU takes no outside level: the autopilot's level rests on the velocity
   the estimator gives it, and along a tunnel's axis it ran 1 to 2.4 degrees off, which left the estimate 5 m/s slow

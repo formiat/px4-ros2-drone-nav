@@ -2007,6 +2007,31 @@ register's row on the maze of two levels), Urban five and five without a failed 
 the lidar 2.274; v0.9.0's 1.335 and 2.448), no contact; 89 closures in those flights, none wrong by the truth. Stage 3 (the references) is not done for the lidar set, and B and
 back is not flown.
 
+Flown again on 2026-12-10 after two repairs the surveys asked for (`55b58954`). r5004's slip was first bounded by
+time (a carried axis counted unhealthy after 20 s): its flights met a tile on a ladder's descent (r5108) and the
+bound was withdrawn the same day. The surveys on the code without it then met a surface twice: r5112 ran 80 m ahead
+of its estimate down the sloped tunnel (the autopilot's level, which rests on the estimate's own velocity, held the
+estimate at a stand; specification K70 since: no outside level on a carried axis, the barometer's height on one that
+climbs), and r5111 followed its route down onto a tunnel's floor (lattice nodes placed along the vertical stood the
+body 0.02 m over the floor; specification K112 since). With both:
+
+| Flight | World | Path, m | Closures (false) | Estimate's error p50 / p95 / end, m | Home by the truth, m | Vantages, the farthest by the truth, m |
+|---|---|---|---|---|---|---|
+| r5114 | finals | 1081 | 85 (0) | 0.20 / 0.29 / 0.02 | 0.51 | 52, 0.97 |
+| r5115 | finals | 1111 | 58 (0) | 0.28 / 0.46 / 0.04 | 0.10 | 42, 1.34 |
+| r5116 | finals | 1226 | 102 (0) | 0.24 / 0.54 / 0.04 | 0.14 | 19, 0.86 |
+| r5117 | cave | 2080 | 187 (0) | 0.23 / 0.49 / 0.02 | 0.25 | 70, 0.98 |
+| r5118 | cave | 2797 | 345 (0) | 0.04 / 0.11 / 0.03 | 0.38 | 55, 0.81 |
+
+Every survey ended and came home at its first attempt, with no contact and no failed check
+(`tools/lio/survey_closures.py`; the vantages are the mission check's acknowledgements). r5116 is the one that
+carried the sloped tunnel's axis, where r5004 slid (57 of its once-a-second lines with a degenerate axis, runs of
+44 and 15 s; `tools/lio/degenerate_lines.py`): healthy throughout, 2.45 m off at the most by the truth, closed at
+the return. The flights of the fix after them: the finals world's tunnels two
+goals of three (r5119 and r5121, 1.33 and 0.90 m; r5120 spent 70 percent of its 900 s on the lower level and ended
+70 m from its goal, the register's row on the maze of two levels), Urban five and five without a failed check (the
+stereo set 1.369 m/s, r5122 to r5126; the lidar 2.339, r5128 to r5132), no contact.
+
 This item is complete when, on routes that return over seen ground, the
 estimate's error at the return is bounded by the closure on both sensor
 sets (the figure measured against stage 0's), no closure is accepted
