@@ -46,10 +46,6 @@ public:
   }
 
   void reset() noexcept;
-  // reset() for a search that starts over. `flown_trail` is where the vehicle
-  // has been, newest last; an objective that lies on it is searched for along
-  // it first (see markWayBack).
-  void beginObjective(std::span<const Point3> flown_trail);
   [[nodiscard]] bool initialized() const noexcept;
   // The lattice node the labels were seeded from. A candidate departs from
   // the exact start straight to it, so the anchor stays valid while that
@@ -131,15 +127,6 @@ private:
   static constexpr std::size_t kMaximumChainWalk{1U << 20U};
 
   void initialize(const Endpoints3D& endpoints);
-  // Marks the lattice nodes beside the pending trail, from its newest point
-  // back to the first at the goal, with the time left along the trail from
-  // each; marks nothing when the trail does not lead to the goal.
-  void markWayBack(const Endpoints3D& endpoints);
-  // The time a node's queue entry adds to its cost: the lattice's estimate to
-  // the goal, or for a search with a marked way back the time left along the
-  // trail, an unmarked node ranking after every marked one.
-  [[nodiscard]] double remainingS(std::size_t index,
-                                  PersistentPlannerNode3D node) const;
   void ensureLabelStorage();
   // Adds every labelled node to the closed component.
   void markClosedComponent();
@@ -194,10 +181,6 @@ private:
   bool initialized_{false};
   PersistentPlannerNode3D anchor_{};
   PersistentPlannerNode3D goal_{};
-  // The flown trail a search was begun with, until its seeding marks the way
-  // back, and the marked nodes' time left along the trail, by linear index.
-  std::vector<Point3> flown_trail_;
-  std::unordered_map<std::size_t, double> way_back_s_;
   std::uint64_t queue_sequence_{0U};
   bool frontier_exhausted_{false};
   double closest_goal_distance_m_{std::numeric_limits<double>::infinity()};

@@ -20,8 +20,6 @@ struct RoutePlannerVehicleState3D {
   // Whether the executor is flying a route of its own; see
   // PersistentPlannerRequest3D::vehicle_route_available.
   bool route_available{true};
-  // See PersistentPlannerRequest3D::flown_trail.
-  std::vector<Point3> flown_trail{};
 };
 
 struct RoutePlannerConfig3D {

@@ -233,7 +233,6 @@ RoutePlannerUpdate3D RoutePlanner3D::update(
   result.planner_invoked = true;
   PersistentPlannerRequest3D planner_request = continuation_session->request;
   planner_request.vehicle_route_available = vehicle_state.route_available;
-  planner_request.flown_trail = vehicle_state.flown_trail;
   PlannerUpdate3D planner_update = planner_.plan(planner_request);
   result.planner_input_status = planner_update.input_status;
   result.planner_progress = planner_update.progress;

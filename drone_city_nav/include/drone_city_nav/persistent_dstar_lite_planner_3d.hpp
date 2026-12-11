@@ -253,20 +253,7 @@ struct PersistentPlannerRequest3D {
   // measured flights spent three to ten full-budget updates -- most of a
   // second -- in exactly that state.
   bool vehicle_route_available{true};
-  // Where the vehicle has been, newest last (see noteFlownPosition3D). The
-  // planner hears of the vehicle when a search starts, not as it flies, so
-  // the consumer keeps the trail. A new objective that lies on it is
-  // searched for along it first (specification K114); empty, the objective
-  // is searched for as any.
-  std::vector<Point3> flown_trail{};
 };
-
-// Extends a trail of flown positions, newest last, with `position` once the
-// vehicle is half a lattice step from the trail's last point. The trail keeps
-// its newest two thousand points, two kilometres of flight on the lattice
-// these flights use.
-void noteFlownPosition3D(std::vector<Point3>& trail, const Point3& position,
-                         const PersistentPlannerConfig3D& config);
 
 struct SpatialRouteCandidate3D {
   std::vector<Point3> points;

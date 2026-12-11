@@ -7,8 +7,6 @@
 #include <memory>
 #include <optional>
 #include <ranges>
-#include <span>
-#include <utility>
 #include <vector>
 
 #include "persistent_dstar_lite_planner_3d_internal.hpp"
@@ -224,7 +222,7 @@ void FeasiblePathSearch3D::push(const std::size_t index,
     queue_sequence_ = 1U;
   }
   open_.push(FeasibilityQueueEntry3D{
-      .estimated_total_s = cost_s_[index] + remainingS(index, node),
+      .estimated_total_s = cost_s_[index] + lattice_->heuristic(node, goal_),
       .cost_from_start_s = cost_s_[index],
       .depth = depth_[index],
       .node = node,
@@ -659,7 +657,6 @@ void FeasiblePathSearch3D::initialize(const Endpoints3D& endpoints) {
   anchor_ = endpoints.start;
   goal_ = endpoints.goal;
   queue_sequence_ = 1U;
-  markWayBack(endpoints);
   const std::size_t anchor_index = lattice_->linearIndex(anchor_);
   static_cast<void>(label(anchor_index, 0.0, kNoParent, 0U));
   push(anchor_index, anchor_);

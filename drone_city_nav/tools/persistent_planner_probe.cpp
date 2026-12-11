@@ -59,7 +59,7 @@ int main(int argc, char** argv) {
   if (args.size() < 9U) {
     std::fprintf(stderr,
                  "usage: persistent_planner_probe GRID sx sy sz gx gy gz UPDATES "
-                 "[LEGS [TRAIL]] --ros-args --params-file urban_mvp.yaml\n");
+                 "[LEGS] --ros-args --params-file urban_mvp.yaml\n");
     return 2;
   }
   auto node = std::make_shared<rclcpp::Node>("production_mppi_node");
@@ -114,28 +114,10 @@ int main(int argc, char** argv) {
   // planner, from the goal back to the start and so on, so the lattice it
   // searches is the one the legs before it priced.
   const int legs = args.size() > 9U ? std::stoi(args[9]) : 1;
-  // TRAIL after the legs: positions, x y z a line, the vehicle has flown
-  // before the second leg, which is planned from their end with them as its
-  // flown trail (a new objective that lies on the trail is searched for
-  // along it first).
-  std::vector<drone_city_nav::Point3> trail;
-  if (args.size() > 10U) {
-    std::ifstream in{args[10]};
-    for (drone_city_nav::Point3 point; in >> point.x >> point.y >> point.z;) {
-      drone_city_nav::noteFlownPosition3D(trail, point,
-                                          config.planning.persistent_planner);
-    }
-  }
   for (int update = 0; update < updates * legs; ++update) {
     if (update > 0 && update % updates == 0) {
       const drone_city_nav::Point3 origin = request.start;
-      if (update == updates && !trail.empty()) {
-        request.start = trail.back();
-        request.flown_trail = trail;
-        std::printf("flown %zu points\n", trail.size());
-      } else {
-        request.start = request.mission_goal;
-      }
+      request.start = request.mission_goal;
       request.mission_goal = origin;
       ++request.mission_epoch;
       std::printf("leg %d\n", update / updates + 1);
