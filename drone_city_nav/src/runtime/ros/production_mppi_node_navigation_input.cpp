@@ -313,6 +313,12 @@ void ProductionMppiNode::onLocalState(const AutopilotLocalState& message) {
     }
     navigation.revision = navigation_.revision + 1U;
     navigation_ = navigation;
+    if (navigation.world_state_authoritative) {
+      noteFlownPosition3D(
+          flown_trail_,
+          Point3{navigation.state.x, navigation.state.y, navigation.state.z},
+          config_.planning.persistent_planner);
+    }
     navigation_baseline_established_ = true;
     latest_prediction_error_ = {};
     if (execution_lineage_discontinuity) {

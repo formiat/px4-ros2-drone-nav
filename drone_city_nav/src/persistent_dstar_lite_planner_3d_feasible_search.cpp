@@ -7,6 +7,8 @@
 #include <memory>
 #include <optional>
 #include <ranges>
+#include <span>
+#include <utility>
 #include <vector>
 
 #include "persistent_dstar_lite_planner_3d_internal.hpp"
@@ -651,6 +653,9 @@ bool FeasiblePathSearch3D::labelled(const std::size_t index) const noexcept {
 }
 
 void FeasiblePathSearch3D::initialize(const Endpoints3D& endpoints) {
+  // The trail a new objective was begun with is read once: reset() drops it,
+  // and a restart seeds from the anchor alone.
+  const std::vector<Point3> trail = std::move(retrace_trail_);
   reset();
   ensureLabelStorage();
   initialized_ = true;
@@ -660,6 +665,7 @@ void FeasiblePathSearch3D::initialize(const Endpoints3D& endpoints) {
   const std::size_t anchor_index = lattice_->linearIndex(anchor_);
   static_cast<void>(label(anchor_index, 0.0, kNoParent, 0U));
   push(anchor_index, anchor_);
+  retrace(trail, endpoints);
 }
 
 std::optional<std::vector<Point3>>
@@ -677,6 +683,7 @@ FeasiblePathSearch3D::closestApproachPath(const Endpoints3D& endpoints) const {
 
 void FeasiblePathSearch3D::reset() noexcept {
   initialized_ = false;
+  retrace_trail_.clear();
   closest_goal_distance_m_ = std::numeric_limits<double>::infinity();
   closest_goal_node_available_ = false;
   frontier_exhausted_ = false;

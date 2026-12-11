@@ -59,7 +59,7 @@ int main(int argc, char** argv) {
   if (args.size() < 9U) {
     std::fprintf(stderr,
                  "usage: persistent_planner_probe GRID sx sy sz gx gy gz UPDATES "
-                 "--ros-args --params-file urban_mvp.yaml\n");
+                 "[LEGS [TRAIL]] --ros-args --params-file urban_mvp.yaml\n");
     return 2;
   }
   auto node = std::make_shared<rclcpp::Node>("production_mppi_node");
@@ -110,22 +110,59 @@ int main(int argc, char** argv) {
   }
   std::printf("grid known=%zu free=%zu occupied=%zu\n", grid->knownVoxelCount(),
               grid->freeVoxelCount(), grid->occupiedVoxelCount());
-  for (int update = 0; update < updates; ++update) {
+  // LEGS after the updates: each further leg is a new objective on the same
+  // planner, from the goal back to the start and so on, so the lattice it
+  // searches is the one the legs before it priced.
+  const int legs = args.size() > 9U ? std::stoi(args[9]) : 1;
+  // TRAIL after the legs: positions, x y z a line, the vehicle has flown
+  // before the second leg, which is planned from their end with them as its
+  // flown trail (a new objective that lies on the trail is answered by the
+  // way back along it).
+  std::vector<drone_city_nav::Point3> trail;
+  if (args.size() > 10U) {
+    std::ifstream in{args[10]};
+    for (drone_city_nav::Point3 point; in >> point.x >> point.y >> point.z;) {
+      drone_city_nav::noteFlownPosition3D(trail, point,
+                                          config.planning.persistent_planner);
+    }
+  }
+  for (int update = 0; update < updates * legs; ++update) {
+    if (update > 0 && update % updates == 0) {
+      const drone_city_nav::Point3 origin = request.start;
+      if (update == updates && !trail.empty()) {
+        request.start = trail.back();
+        request.flown_trail = trail;
+        std::printf("flown %zu points\n", trail.size());
+      } else {
+        request.start = request.mission_goal;
+      }
+      request.mission_goal = origin;
+      ++request.mission_epoch;
+      std::printf("leg %d\n", update / updates + 1);
+    }
     const drone_city_nav::PlannerUpdate3D result = planner.plan(request);
     const auto& t = result.telemetry;
-    std::printf("update %d input=%s progress=%s publishable=%d feas=%d/%d fexp=%zu "
-                "exhausted=%d "
-                "closed=%d closest=%.1f restarts=%zu records=%zu texp=%zu tobj=%.1f "
-                "search_ms=%.1f\n",
-                update, t.input_failure,
-                drone_city_nav::searchProgress3DName(result.progress),
-                result.publishable() ? 1 : 0, t.feasibility_attempted ? 1 : 0,
-                t.feasibility_route_found ? 1 : 0, t.feasibility_expansions,
-                t.feasibility_frontier_exhausted ? 1 : 0,
-                t.feasibility_anchor_in_closed_component ? 1 : 0,
-                t.feasibility_closest_goal_distance_m, t.feasibility_restarts,
-                t.records, t.execution_time_search_expansions,
-                t.execution_time_search_objective_s, t.search_ms);
+    std::printf(
+        "update %d input=%s progress=%s publishable=%d feas=%d/%d fexp=%zu "
+        "exhausted=%d "
+        "closed=%d closest=%.1f restarts=%zu records=%zu texp=%zu tobj=%.1f "
+        "search_ms=%.1f explored=%zu expansions=%zu repair=%zu/%zu "
+        "edge_queries=%zu raw_checks=%zu probes=%zu left=%zu late=%zu "
+        "ms=feasibility:%.1f,repair:%.1f,spatial:%.1f,refinement:%.1f,"
+        "sweep:%.1f,clearance:%.1f\n",
+        update, t.input_failure, drone_city_nav::searchProgress3DName(result.progress),
+        result.publishable() ? 1 : 0, t.feasibility_attempted ? 1 : 0,
+        t.feasibility_route_found ? 1 : 0, t.feasibility_expansions,
+        t.feasibility_frontier_exhausted ? 1 : 0,
+        t.feasibility_anchor_in_closed_component ? 1 : 0,
+        t.feasibility_closest_goal_distance_m, t.feasibility_restarts, t.records,
+        t.execution_time_search_expansions, t.execution_time_search_objective_s,
+        t.search_ms, t.feasibility_explored_nodes, t.expansions,
+        t.repair_lattice_states_processed, t.repair_lattice_states_pending,
+        t.lattice_edge_queries, t.raw_edge_validation_checks, t.edge_refinement_probes,
+        t.refinements_left_to_budget, t.edges_refined_late, t.feasibility_ms,
+        t.repair_ms, t.spatial_search_ms, t.refinement_ms, t.raw_sweep_ms,
+        t.clearance_derivation_ms);
     if (result.improved_incumbent.has_value()) {
       const auto& c = *result.improved_incumbent;
       std::printf("  candidate source=%s length=%.1f eta=%.1f ranked=%.1f points=%zu:",

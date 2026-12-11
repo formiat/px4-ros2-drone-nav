@@ -350,6 +350,7 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
                              !navigation_frame_reset_unresolved_,
                     .route_available =
                         execution != nullptr && execution->route() != nullptr,
+                    .flown_trail = flown_trail_,
                 };
               },
           .activation_snapshot_provider =

@@ -46,6 +46,10 @@ public:
   }
 
   void reset() noexcept;
+  // reset() for a search that starts over. `flown_trail` is where the vehicle
+  // has been, newest last; the first seeding of a mission epoch answers an
+  // objective that lies on it by the way back along it (see retrace).
+  void beginObjective(std::span<const Point3> flown_trail, std::uint64_t mission_epoch);
   [[nodiscard]] bool initialized() const noexcept;
   // The lattice node the labels were seeded from. A candidate departs from
   // the exact start straight to it, so the anchor stays valid while that
@@ -127,6 +131,11 @@ private:
   static constexpr std::size_t kMaximumChainWalk{1U << 20U};
 
   void initialize(const Endpoints3D& endpoints);
+  // Labels a lattice path from the anchor back through the trail's points to
+  // the goal anchor, or to a node within the goal tolerance, and puts that
+  // node at the head of the queue; labels nothing when the trail does not
+  // lead there.
+  void retrace(std::span<const Point3> trail, const Endpoints3D& endpoints);
   void ensureLabelStorage();
   // Adds every labelled node to the closed component.
   void markClosedComponent();
@@ -181,6 +190,10 @@ private:
   bool initialized_{false};
   PersistentPlannerNode3D anchor_{};
   PersistentPlannerNode3D goal_{};
+  // The flown trail a new objective was begun with, until the seeding reads
+  // it, and the mission epoch of that objective.
+  std::vector<Point3> retrace_trail_;
+  std::uint64_t retraced_mission_epoch_{0U};
   std::uint64_t queue_sequence_{0U};
   bool frontier_exhausted_{false};
   double closest_goal_distance_m_{std::numeric_limits<double>::infinity()};

@@ -6,6 +6,13 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- A new objective that lies on the trail the vehicle has flown is answered first by the way back along it
+  (specification K114). A goal behind a wall the straight line meets is entered from somewhere else, and the
+  search, ordered by the straight line, labelled 200 to 600 thousand nodes before it found the way round: a
+  patrolling vehicle stood 27 to 66 s at an end of its lap waiting for the route to the other end, which it had just
+  come from (r5026, r5027). The flight node keeps the flown trail and hands it to the planner with each request; the
+  way back is swept as any candidate, and an objective off the trail is searched as before. On r5026's bag the
+  routes of its two waits come in the first update (31.2 and 19.3 s before).
 - A lattice node that comes to stand elsewhere than it stood forgets the edges priced for the point it has left
   (specification K113). A node moved off its canonical point by evidence returned to it when the evidence left the
   memory, and its edges kept the prices of the old point until a candidate's sweep refused them one by one.

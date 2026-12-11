@@ -114,6 +114,21 @@ void PersistentDStarLitePlanner3D::reset() noexcept {
   implementation_->reset();
 }
 
+void noteFlownPosition3D(std::vector<Point3>& trail, const Point3& position,
+                         const PersistentPlannerConfig3D& config) {
+  constexpr std::size_t kMaximumTrailPoints{2048U};
+  if (!std::isfinite(position.x) || !std::isfinite(position.y) ||
+      !std::isfinite(position.z) ||
+      (!trail.empty() && distance3D(trail.back(), position) <
+                             std::max(0.25, 0.5 * config.minimum_horizontal_step_m))) {
+    return;
+  }
+  trail.push_back(position);
+  if (trail.size() > kMaximumTrailPoints) {
+    trail.erase(trail.begin());
+  }
+}
+
 const PersistentPlannerConfig3D& PersistentDStarLitePlanner3D::config() const noexcept {
   return implementation_->config();
 }

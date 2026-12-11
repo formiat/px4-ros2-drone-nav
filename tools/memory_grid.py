@@ -6,7 +6,7 @@ the deltas after it. The bag is a flight's or a replay's that recorded the memor
 Host, with the mcap library and its ROS 2 decoder (`/data/gazebo/tools/bagpy/bin/python -I`)."""
 import sys
 
-from mcap.reader import make_reader
+from mcap.reader import NonSeekingReader
 from mcap_ros2.decoder import DecoderFactory
 
 SNAPSHOT = "/drone_city_nav/raw_obstacle_snapshot_3d"
@@ -20,8 +20,9 @@ def main() -> int:
     bag, time_s, out = sys.argv[1], float(sys.argv[2]), sys.argv[3]
     chunks, head, snapshot_s, deltas, revision = {}, None, None, 0, 0
     with open(bag, "rb") as stream:
-        reader = make_reader(stream, decoder_factories=[DecoderFactory()])
-        for _, channel, _, message in reader.iter_decoded_messages(topics=[SNAPSHOT, DELTA]):
+        # Read as a stream, in the order of record: a bag of a replay stopped before its end has no summary to seek by.
+        reader = NonSeekingReader(stream, decoder_factories=[DecoderFactory()])
+        for _, channel, _, message in reader.iter_decoded_messages(topics=[SNAPSHOT, DELTA], log_time_order=False):
             stamp_s = message.header.stamp.sec + message.header.stamp.nanosec * 1e-9
             if stamp_s > time_s:
                 break

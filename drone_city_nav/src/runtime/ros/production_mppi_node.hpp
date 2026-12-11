@@ -451,6 +451,9 @@ private:
   // through this boundary, so the lock order lives in one ROS-free type.
   mutable ExecutionEvidenceBoundary3D evidence_boundary_;
   ProductionMppiNavigation navigation_{};
+  // Where the vehicle has been, kept with every navigation sample for the
+  // route search; see PersistentPlannerRequest3D::flown_trail.
+  std::vector<Point3> flown_trail_;
   bool navigation_revision_exhausted_{false};
   // Cleared only by node restart. Safe recovery needs one coordinated
   // planner/offboard/world transform handoff, not a callback-local correction.
