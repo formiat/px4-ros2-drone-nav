@@ -2292,6 +2292,34 @@ interface by its scripted station. Not yet in a release (after v0.9.0).
   off; four landings. Not met: a later lap not under the first, in r5027
   (4.7 percent) and r5028 (1.0 and 6.6 percent), by the planner's wait for a
   first route and its no-route holds at surfaces (the register).
+  Flown again on 2026-12-11 after a batch of repairs aimed at the wait: the
+  stale prices of a re-placed lattice node (K113, `7a0b850f`) stay; the way
+  back along the flown trail (K114, `c44898b5`, `766f8614`) removed the wait
+  on the lidar (r5134: no route waited for more than 2.1 s, three laps in
+  833 s against 1146 s), failed in flight in both its forms without a
+  contact (r5133 stood 1200 s, r5135 went back and forth for 900 s) and is
+  withdrawn (`0f5e3cc5`). The flights found a command lost when it came
+  before the mission was ready (r5140; K31, `75b15536`). Counted: on
+  `0f5e3cc5` r5136 on the lidar 1.817, 2.311 and 2.254 m/s, r5139 on the
+  cameras 1.362, 1.260 and 1.442, and from r5139's map r5141 1.445, 1.438
+  and 1.492; on `75b15536`, which differs by the command kept until
+  readiness (a branch the three before did not take), from r5136's map
+  r5143 2.062, 1.998 and 2.269, r5145 2.047, 2.096 and 2.164, r5146 2.195,
+  2.286 and 1.614. No contact; every goal within 1.41 m by the truth; the
+  estimate at a lap's end falling lap to lap; the first lap from a map over
+  the first lap without one; six landings. Not met: a later lap not under
+  the first, in r5139 (7.5 percent; a wait of 69.9 s for a route), r5143
+  (3.1 percent; 36.9 s), r5146 (26.5 percent and under the lidar's floor;
+  138.5 s) and r5141 (0.5 percent with no wait, the lap shorter in time and
+  in path): the planner's wait for a first route in three, the routes' own
+  difference in the fourth (the register). Two cameras flights were void
+  and flown again, r5137 with a contact 2.7 s after the host's stall of
+  2.56 s and r5138, by the stack's bag written to the flight's own
+  filesystem (the register; `tools/host_pressure.py`). Urban five and five
+  on `f648a6f1`: ten goals, no contact, the stereo set 1.341 m/s (r5147 to
+  r5151), the lidar 2.255 (r5152 to r5156). The goal's other flights were
+  not flown again (specification A14): since `55b58954` the flight code
+  differs by K113 and the kept command alone.
 - **The inspection** (`8a1347aa`, `af70df6a`, `000c4798`, `145ec791`) is the
   survey node's mode: the box grown by the distance surveyed, then
   viewpoints at the distance along the normals of the measured surface,
