@@ -2031,6 +2031,11 @@ the return. The flights of the fix after them: the finals world's tunnels two
 goals of three (r5119 and r5121, 1.33 and 0.90 m; r5120 spent 70 percent of its 900 s on the lower level and ended
 70 m from its goal, the register's row on the maze of two levels), Urban five and five without a failed check (the
 stereo set 1.369 m/s, r5122 to r5126; the lidar 2.339, r5128 to r5132), no contact.
+The goal's other flights were not flown again (specification A14): the patrols and the inspections of item 47
+(`393bde6c` to `6201a87a`) and the pairs of item 36 stand on their own commits, and since `6201a87a` the package's
+flight code differs by these two rules alone, the estimator's on an axis it carries and the planner's on a node
+placed along the vertical (`git diff 6201a87a 55b58954 -- drone_city_nav/src drone_city_nav/include
+drone_city_nav/config drone_city_nav/launch`: five files).
 
 This item is complete when, on routes that return over seen ground, the
 estimate's error at the return is bounded by the closure on both sensor
