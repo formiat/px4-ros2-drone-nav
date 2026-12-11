@@ -224,7 +224,7 @@ void FeasiblePathSearch3D::push(const std::size_t index,
     queue_sequence_ = 1U;
   }
   open_.push(FeasibilityQueueEntry3D{
-      .estimated_total_s = cost_s_[index] + lattice_->heuristic(node, goal_),
+      .estimated_total_s = cost_s_[index] + remainingS(index, node),
       .cost_from_start_s = cost_s_[index],
       .depth = depth_[index],
       .node = node,
@@ -279,7 +279,7 @@ bool FeasiblePathSearch3D::chainValid(const std::size_t index) {
       const std::size_t child = chain_[position];
       const std::uint32_t parent = parent_index_[child];
       bool intact = parent == kNoParent;
-      if (!intact && !(position + 1U == chain_.size() && parent_missing)) {
+      if (!intact && (position + 1U != chain_.size() || !parent_missing)) {
         const PersistentPlannerNode3D parent_node = lattice_->nodeAt(parent);
         const PersistentPlannerNode3D child_node = lattice_->nodeAt(child);
         intact = (rejected_edges_.empty() ||
@@ -308,19 +308,19 @@ bool FeasiblePathSearch3D::chainValid(const std::size_t index) {
   return false;
 }
 
-bool FeasiblePathSearch3D::descendsFrom(std::size_t index,
+bool FeasiblePathSearch3D::descendsFrom(std::size_t label,
                                         const std::size_t ancestor) const noexcept {
   // Parent links of dropped labels are followed too: a dropped label that is
   // re-labelled below one of its former descendants would close a cycle.
   for (std::size_t step = 0U; step < kMaximumChainWalk; ++step) {
-    if (index == ancestor) {
+    if (label == ancestor) {
       return true;
     }
-    const std::uint32_t parent = parent_index_[index];
+    const std::uint32_t parent = parent_index_[label];
     if (parent == kNoParent) {
       return false;
     }
-    index = parent;
+    label = parent;
   }
   return true;
 }
@@ -653,19 +653,16 @@ bool FeasiblePathSearch3D::labelled(const std::size_t index) const noexcept {
 }
 
 void FeasiblePathSearch3D::initialize(const Endpoints3D& endpoints) {
-  // The trail a new objective was begun with is read once: reset() drops it,
-  // and a restart seeds from the anchor alone.
-  const std::vector<Point3> trail = std::move(retrace_trail_);
   reset();
   ensureLabelStorage();
   initialized_ = true;
   anchor_ = endpoints.start;
   goal_ = endpoints.goal;
   queue_sequence_ = 1U;
+  markWayBack(endpoints);
   const std::size_t anchor_index = lattice_->linearIndex(anchor_);
   static_cast<void>(label(anchor_index, 0.0, kNoParent, 0U));
   push(anchor_index, anchor_);
-  retrace(trail, endpoints);
 }
 
 std::optional<std::vector<Point3>>
@@ -683,7 +680,6 @@ FeasiblePathSearch3D::closestApproachPath(const Endpoints3D& endpoints) const {
 
 void FeasiblePathSearch3D::reset() noexcept {
   initialized_ = false;
-  retrace_trail_.clear();
   closest_goal_distance_m_ = std::numeric_limits<double>::infinity();
   closest_goal_node_available_ = false;
   frontier_exhausted_ = false;

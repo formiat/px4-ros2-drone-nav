@@ -47,9 +47,9 @@ public:
 
   void reset() noexcept;
   // reset() for a search that starts over. `flown_trail` is where the vehicle
-  // has been, newest last; the first seeding of a mission epoch answers an
-  // objective that lies on it by the way back along it (see retrace).
-  void beginObjective(std::span<const Point3> flown_trail, std::uint64_t mission_epoch);
+  // has been, newest last; an objective that lies on it is searched for along
+  // it first (see markWayBack).
+  void beginObjective(std::span<const Point3> flown_trail);
   [[nodiscard]] bool initialized() const noexcept;
   // The lattice node the labels were seeded from. A candidate departs from
   // the exact start straight to it, so the anchor stays valid while that
@@ -131,11 +131,15 @@ private:
   static constexpr std::size_t kMaximumChainWalk{1U << 20U};
 
   void initialize(const Endpoints3D& endpoints);
-  // Labels a lattice path from the anchor back through the trail's points to
-  // the goal anchor, or to a node within the goal tolerance, and puts that
-  // node at the head of the queue; labels nothing when the trail does not
-  // lead there.
-  void retrace(std::span<const Point3> trail, const Endpoints3D& endpoints);
+  // Marks the lattice nodes beside the pending trail, from its newest point
+  // back to the first at the goal, with the time left along the trail from
+  // each; marks nothing when the trail does not lead to the goal.
+  void markWayBack(const Endpoints3D& endpoints);
+  // The time a node's queue entry adds to its cost: the lattice's estimate to
+  // the goal, or for a search with a marked way back the time left along the
+  // trail, an unmarked node ranking after every marked one.
+  [[nodiscard]] double remainingS(std::size_t index,
+                                  PersistentPlannerNode3D node) const;
   void ensureLabelStorage();
   // Adds every labelled node to the closed component.
   void markClosedComponent();
@@ -158,7 +162,7 @@ private:
   // parent's chain in turn.
   [[nodiscard]] bool adoptLabel(std::size_t index);
   // Whether the label's parent chain passes through the ancestor.
-  [[nodiscard]] bool descendsFrom(std::size_t index,
+  [[nodiscard]] bool descendsFrom(std::size_t label,
                                   std::size_t ancestor) const noexcept;
   // Starts a validation epoch: every chain is walked again when next touched.
   // An epoch starts with every occupied change and every rejected edge; both
@@ -190,10 +194,10 @@ private:
   bool initialized_{false};
   PersistentPlannerNode3D anchor_{};
   PersistentPlannerNode3D goal_{};
-  // The flown trail a new objective was begun with, until the seeding reads
-  // it, and the mission epoch of that objective.
-  std::vector<Point3> retrace_trail_;
-  std::uint64_t retraced_mission_epoch_{0U};
+  // The flown trail a search was begun with, until its seeding marks the way
+  // back, and the marked nodes' time left along the trail, by linear index.
+  std::vector<Point3> flown_trail_;
+  std::unordered_map<std::size_t, double> way_back_s_;
   std::uint64_t queue_sequence_{0U};
   bool frontier_exhausted_{false};
   double closest_goal_distance_m_{std::numeric_limits<double>::infinity()};

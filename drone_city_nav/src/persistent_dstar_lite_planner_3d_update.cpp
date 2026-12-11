@@ -55,7 +55,7 @@ void PersistentDStarLitePlanner3DImpl::initializeSearch(
   mission_goal_ = request.mission_goal;
   mission_epoch_ = request.mission_epoch;
   dstar_session_.begin(start, goal);
-  feasibility_search_.beginObjective(request.flown_trail, mission_epoch_);
+  feasibility_search_.beginObjective(request.flown_trail);
   execution_time_refiner_.reset();
 }
 

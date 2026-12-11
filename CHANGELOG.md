@@ -6,13 +6,16 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
-- A new objective that lies on the trail the vehicle has flown is answered first by the way back along it
+- A new objective that lies on the trail the vehicle has flown is searched for along the trail first
   (specification K114). A goal behind a wall the straight line meets is entered from somewhere else, and the
   search, ordered by the straight line, labelled 200 to 600 thousand nodes before it found the way round: a
   patrolling vehicle stood 27 to 66 s at an end of its lap waiting for the route to the other end, which it had just
   come from (r5026, r5027). The flight node keeps the flown trail and hands it to the planner with each request; the
-  way back is swept as any candidate, and an objective off the trail is searched as before. On r5026's bag the
-  routes of its two waits come in the first update (31.2 and 19.3 s before).
+  search marks the lattice nodes beside the trail with the time left along it and takes them first, so the route
+  is its own, ranked by clearance as every route is, and an objective off the trail is searched as before. The
+  first form of this, a chain of the trail points' nearest nodes entered as the route, left a vehicle standing
+  1200 s on a route its controller could certify no horizon along (r5133, no contact) and is withdrawn.
+  `tools/bag_head.py` writes the first seconds of a bag whose recorder was killed as a closed bag.
 - A lattice node that comes to stand elsewhere than it stood forgets the edges priced for the point it has left
   (specification K113). A node moved off its canonical point by evidence returned to it when the evidence left the
   memory, and its edges kept the prices of the old point until a candidate's sweep refused them one by one.

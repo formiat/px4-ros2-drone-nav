@@ -255,9 +255,9 @@ struct PersistentPlannerRequest3D {
   bool vehicle_route_available{true};
   // Where the vehicle has been, newest last (see noteFlownPosition3D). The
   // planner hears of the vehicle when a search starts, not as it flies, so
-  // the consumer keeps the trail. A new objective that lies on it is first
-  // answered by the way back along it (specification K114); empty, the
-  // objective is searched for.
+  // the consumer keeps the trail. A new objective that lies on it is
+  // searched for along it first (specification K114); empty, the objective
+  // is searched for as any.
   std::vector<Point3> flown_trail{};
 };
 

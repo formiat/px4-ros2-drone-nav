@@ -116,8 +116,8 @@ int main(int argc, char** argv) {
   const int legs = args.size() > 9U ? std::stoi(args[9]) : 1;
   // TRAIL after the legs: positions, x y z a line, the vehicle has flown
   // before the second leg, which is planned from their end with them as its
-  // flown trail (a new objective that lies on the trail is answered by the
-  // way back along it).
+  // flown trail (a new objective that lies on the trail is searched for
+  // along it first).
   std::vector<drone_city_nav::Point3> trail;
   if (args.size() > 10U) {
     std::ifstream in{args[10]};

@@ -991,14 +991,14 @@ TEST(PersistentDStarLitePlanner3DTest, AnExhaustedSearchOffersItsClosestApproach
   return trail;
 }
 
-// A new objective that lies on the flown trail is answered by the way back
-// along it before the frontier has searched for it (specification K114: a
-// patrolling vehicle stood 19 to 66 s at an end of its lap while the search
-// labelled 200 to 600 thousand nodes for the other end, 62 m away behind a
-// wall and entered from its far side; r5026, r5027). An objective the trail
-// does not lead to is searched as before.
+// A new objective that lies on the flown trail is searched for along the
+// trail first (specification K114: a patrolling vehicle stood 19 to 66 s at
+// an end of its lap while the search labelled 200 to 600 thousand nodes for
+// the other end, 62 m away behind a wall and entered from its far side;
+// r5026, r5027). The route is the search's own: no longer than the one it
+// finds unaided.
 TEST(PersistentDStarLitePlanner3DTest,
-     ANewObjectiveOnTheFlownTrailIsAnsweredByTheWayBackAlongIt) {
+     ANewObjectiveOnTheFlownTrailIsSearchedForAlongTheTrailFirst) {
   auto occupancy = std::make_shared<ObservedOccupancyGrid3D>(
       GridBounds3D{0.0, 0.0, 0.0, 1.0, 40, 24, 5});
   // A wall between the two ends, open only at its far end.
@@ -1013,41 +1013,48 @@ TEST(PersistentDStarLitePlanner3DTest,
   config.feasibility_first_enabled = true;
   config.maximum_feasibility_expansions_per_update = 16U;
   config.maximum_expansions_per_update = 1U;
-  PersistentDStarLitePlanner3D planner{config};
   const Point3 near_end{2.5, 4.5, 2.5};
   const Point3 far_end{37.5, 4.5, 2.5};
 
-  PlannerUpdate3D out;
-  std::size_t slices{0U};
-  for (; slices < 4096U && !out.telemetry.feasibility_route_found; ++slices) {
-    out = planner.plan(request(near_end, far_end, world(occupancy, 1U)));
-  }
-  ASSERT_TRUE(out.telemetry.feasibility_route_found);
-  // The way round the wall is not found in one update's expansions.
-  ASSERT_GT(slices, 4U);
-  const std::vector<Point3> trail = flownTrail(candidate(out).points, config);
-
-  // An objective off the trail: the first update has no route for it.
-  PersistentPlannerRequest3D aside_request =
-      request(far_end, Point3{2.5, 20.5, 2.5}, world(occupancy, 1U), 4U);
-  aside_request.flown_trail = trail;
-  const PlannerUpdate3D aside = planner.plan(aside_request);
-  EXPECT_FALSE(aside.telemetry.feasibility_route_found);
-
-  // The objective the vehicle came from: the first update has the way back.
-  PersistentPlannerRequest3D back_request =
-      request(far_end, near_end, world(occupancy, 1U), 5U);
-  back_request.flown_trail = trail;
-  const PlannerUpdate3D back = planner.plan(back_request);
-  ASSERT_TRUE(back.telemetry.feasibility_route_found)
-      << "explored=" << back.telemetry.feasibility_explored_nodes
-      << " closest=" << back.telemetry.feasibility_closest_goal_distance_m;
-  ASSERT_TRUE(back.publishable());
-  EXPECT_EQ(candidate(back).source, SpatialRouteCandidateSource3D::kFeasibilitySearch);
-  const std::vector<Point3>& points = candidate(back).points;
-  ASSERT_GE(points.size(), 2U);
-  EXPECT_LT(distance3D(points.back(), near_end), 1.0e-9);
-  expectRawValid(points, *occupancy, planner.config().physical_footprint);
+  // The updates a planner that has flown out needs for the route back, with
+  // the trail it flew or without one, and the route's length.
+  const auto way_back = [&](const bool with_trail) {
+    PersistentDStarLitePlanner3D planner{config};
+    PlannerUpdate3D out;
+    for (std::size_t slice = 0U;
+         slice < 4096U && !out.telemetry.feasibility_route_found; ++slice) {
+      out = planner.plan(request(near_end, far_end, world(occupancy, 1U)));
+    }
+    EXPECT_TRUE(out.telemetry.feasibility_route_found);
+    PersistentPlannerRequest3D back_request =
+        request(far_end, near_end, world(occupancy, 1U), 4U);
+    if (with_trail) {
+      back_request.flown_trail = flownTrail(candidate(out).points, config);
+    }
+    PlannerUpdate3D back;
+    std::size_t slices{0U};
+    for (; slices < 4096U && !back.telemetry.feasibility_route_found; ++slices) {
+      back = planner.plan(back_request);
+    }
+    EXPECT_TRUE(back.telemetry.feasibility_route_found);
+    EXPECT_TRUE(back.publishable());
+    double length_m{0.0};
+    if (back.publishable()) {
+      const std::vector<Point3>& points = candidate(back).points;
+      EXPECT_LT(distance3D(points.back(), near_end), 1.0e-9);
+      expectRawValid(points, *occupancy, planner.config().physical_footprint);
+      for (std::size_t index = 1U; index < points.size(); ++index) {
+        length_m += distance3D(points[index - 1U], points[index]);
+      }
+    }
+    return std::pair{slices, length_m};
+  };
+  const auto [searched_slices, searched_length_m] = way_back(false);
+  const auto [trail_slices, trail_length_m] = way_back(true);
+  // The way round the wall costs the unaided search many updates.
+  EXPECT_GT(searched_slices, 4U * trail_slices)
+      << "along the trail " << trail_slices << ", unaided " << searched_slices;
+  EXPECT_LE(trail_length_m, searched_length_m + 1.0e-6);
 }
 
 // The way back is a candidate like any other: where the memory has since
