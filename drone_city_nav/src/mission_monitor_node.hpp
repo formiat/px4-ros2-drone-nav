@@ -38,6 +38,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace drone_city_nav {
@@ -181,6 +182,9 @@ private:
   bool armed_seen_{false};
   bool result_reported_{false};
   bool navigation_mission_ready_{false};
+  // The newest operator's command that came before the mission was ready,
+  // until readiness takes it.
+  std::string held_operator_command_;
   bool shutdown_on_result_{false};
   // Roadmap item 34: the survey's goals come on the operator's channel one
   // after another; reaching one is not the mission's result, coming home is.

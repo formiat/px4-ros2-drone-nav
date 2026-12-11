@@ -10,7 +10,19 @@ using namespace mission_monitor_node_internal;
 
 void MissionMonitorNode::onOperatorCommand(const std::string& text) {
   const std::optional<OperatorCommand> command = parseOperatorCommand(text);
-  if (!command.has_value() || result_reported_ || !navigation_mission_ready_) {
+  if (!command.has_value() || result_reported_) {
+    return;
+  }
+  if (!navigation_mission_ready_) {
+    // The flight supervisor has answered the station for it already: the
+    // newest command that comes before the mission is ready is kept and
+    // taken at readiness (r5140: a patrol sent while the planner sought its
+    // first route for 42 s was dropped, and the vehicle flew the scenario's
+    // own goal and landed there).
+    held_operator_command_ = text;
+    RCLCPP_WARN(get_logger(),
+                "OPERATOR_COMMAND held=true reason=mission_not_ready command='%s'",
+                text.c_str());
     return;
   }
   RCLCPP_WARN(get_logger(), "OPERATOR_COMMAND accepted=true command='%s'",

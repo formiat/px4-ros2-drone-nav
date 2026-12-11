@@ -6,6 +6,10 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- An operator's command that reaches the mission monitor before the mission is ready is kept, the newest one, and
+  taken at readiness (specification K31). It was dropped without a line while the flight supervisor answered the
+  station that it was accepted: a patrol sent while the planner sought its first route flew the scenario's own goal
+  and landed there (r5140).
 - A lattice node that comes to stand elsewhere than it stood forgets the edges priced for the point it has left
   (specification K113). A node moved off its canonical point by evidence returned to it when the evidence left the
   memory, and its edges kept the prices of the old point until a candidate's sweep refused them one by one.

@@ -276,6 +276,9 @@ void MissionMonitorNode::onNavigationHealth(const msg::NavigationHealth& health)
   if (health.terminal) {
     report(false, navigationFailureReason(health.failure_reason));
   }
+  if (navigation_mission_ready_ && !held_operator_command_.empty()) {
+    onOperatorCommand(std::exchange(held_operator_command_, {}));
+  }
 }
 
 void MissionMonitorNode::onLocalState(const AutopilotLocalState& message) {
