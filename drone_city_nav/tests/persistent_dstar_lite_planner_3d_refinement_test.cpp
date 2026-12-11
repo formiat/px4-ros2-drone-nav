@@ -292,6 +292,82 @@ TEST(PersistentDStarLitePlanner3DTest,
   EXPECT_NEAR(lattice.pointFor(under_the_ceiling).z, 5.05, 1.0e-6);
 }
 
+// Specification K113. A node whose canonical point the body cannot occupy
+// stands off it, and its edges are priced from where it stands. When the
+// cells that moved it leave the memory the node returns to its canonical
+// point, and a removed cell forgets only the blocked edges it touched: the
+// edge swept clear from the old point stayed clear on a segment that now
+// runs through evidence, and the edge blocked from the old point stayed
+// blocked with nothing in its way (found reading r5026's waits at a patrol's
+// point; replayed on its bag, the stale prices were not what held its route).
+TEST(PersistentDStarLitePlanner3DTest,
+     ANodePlacedAgainElsewhereForgetsTheEdgesPricedForItsOldPoint) {
+  auto occupancy = std::make_shared<ObservedOccupancyGrid3D>(
+      GridBounds3D{0.0, 0.0, 0.0, 0.25, 64, 64, 32});
+  // Half a metre square and deep, round the node's level of 2.5 m.
+  const auto set_block = [](ObservedOccupancyGrid3D& grid, const int x, const int y,
+                            const ObservedVoxelState state) {
+    for (const GridIndex3D cell :
+         {GridIndex3D{x, y, 9}, GridIndex3D{x + 1, y, 9}, GridIndex3D{x, y + 1, 9},
+          GridIndex3D{x + 1, y + 1, 9}, GridIndex3D{x, y, 10},
+          GridIndex3D{x + 1, y, 10}, GridIndex3D{x, y + 1, 10},
+          GridIndex3D{x + 1, y + 1, 10}}) {
+      if (!grid.setState(cell, state)) {
+        throw std::logic_error{"fixture cell outside the grid"};
+      }
+    }
+  };
+  // The node {1, 1, 2} of a 4 m lattice, at (6, 6, 2.5): evidence on its
+  // point and on the first candidate's, a metre east, so it stands a metre
+  // west, at x = 5.
+  set_block(*occupancy, 23, 23, ObservedVoxelState::kOccupied);
+  set_block(*occupancy, 27, 23, ObservedVoxelState::kOccupied);
+  // On the canonical edge north (x = 6), 0.4 m clear of the edge from x = 5.
+  set_block(*occupancy, 23, 28, ObservedVoxelState::kOccupied);
+  // On the edge south from x = 5, half a metre clear of the canonical one.
+  set_block(*occupancy, 20, 20, ObservedVoxelState::kOccupied);
+  PersistentPlannerConfig3D config = testConfig();
+  config.minimum_horizontal_step_m = 4.0;
+  detail::PlannerLattice3D lattice{config};
+  const PersistentPlannerWorld3D resident = world(occupancy, 1U);
+  lattice.configureGridGeometry(*resident.bounds());
+  lattice.installWorld(resident);
+  lattice.beginEdgeRefinementBudget();
+  const detail::PersistentPlannerNode3D node{1, 1, 2};
+  const detail::PersistentPlannerNode3D north{1, 2, 2};
+  const detail::PersistentPlannerNode3D south{1, 0, 2};
+  ASSERT_TRUE(std::isfinite(lattice.rankedEdgeCost(node, north)));
+  ASSERT_NEAR(lattice.pointFor(node).x, 5.0, 1.0e-6);
+  ASSERT_FALSE(lattice.edgeWaypoint(node, north).has_value())
+      << "the edge north is not clear from where the node stands";
+  ASSERT_TRUE(!std::isfinite(lattice.rankedEdgeCost(node, south)) ||
+              lattice.edgeWaypoint(node, south).has_value())
+      << "the edge south is not blocked from where the node stands";
+  static_cast<void>(lattice.takeMovedClearances());
+
+  auto cleared = std::make_shared<ObservedOccupancyGrid3D>(*occupancy);
+  set_block(*cleared, 23, 23, ObservedVoxelState::kFree);
+  set_block(*cleared, 27, 23, ObservedVoxelState::kFree);
+  const OccupancyChunkIndex3D chunk =
+      ObservedOccupancyGrid3D::chunkIndex(GridIndex3D{23, 23, 9});
+  lattice.installWorld(world(cleared, 2U, {chunk}));
+  lattice.noteChangedChunks({chunk});
+  lattice.beginEdgeRefinementBudget();
+
+  const double north_cost_s = lattice.rankedEdgeCost(node, north);
+  EXPECT_FALSE(lattice.nodeDisplaced(node));
+  EXPECT_TRUE(!std::isfinite(north_cost_s) ||
+              lattice.edgeWaypoint(node, north).has_value())
+      << "the edge north is priced clear through evidence";
+  EXPECT_TRUE(std::isfinite(lattice.rankedEdgeCost(node, south)));
+  EXPECT_FALSE(lattice.edgeWaypoint(node, south).has_value())
+      << "the edge south kept the price of the point the node has left";
+  const std::vector<detail::PersistentPlannerNode3D> repaired =
+      lattice.takeMovedClearances();
+  EXPECT_TRUE(std::ranges::find(repaired, node) != repaired.end())
+      << "the moved node is not handed to the search";
+}
+
 // Roadmap item 43, point 3 (found by naipi11; the first two tests follow their
 // a690f87d): the probe budget is per update, and an edge it did not reach was
 // cached blocked like an edge whose every detour was refused, until an

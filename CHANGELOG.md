@@ -6,6 +6,10 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- A lattice node that comes to stand elsewhere than it stood forgets the edges priced for the point it has left
+  (specification K113). A node moved off its canonical point by evidence returned to it when the evidence left the
+  memory, and its edges kept the prices of the old point until a candidate's sweep refused them one by one.
+  `tools/route_waits.py` reads the wait for a first route, objective by objective, from a flight's or a replay's log.
 - A lattice node the planner places along the vertical keeps under and over the body the margin the envelope keeps
   beside it, 0.27 m (specification K112). A node whose own point lay in a floor was moved to the nearest clear point,
   the body 0.02 m over the floor's voxels, and a route through such nodes ran as cheap as one a level higher: a

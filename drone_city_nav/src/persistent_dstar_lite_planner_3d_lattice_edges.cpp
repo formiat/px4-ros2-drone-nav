@@ -296,6 +296,18 @@ double PlannerLattice3D::rawEdgeCost(const PersistentPlannerNode3D first,
   }
   placeNode(first);
   placeNode(second);
+  // The edges of a node the world's change has moved are forgotten before any
+  // of them is read, and the node is handed to the search with the nodes
+  // whose ranking moved: a removed cell forgets only the blocked edges it
+  // touched, so a node that returned to its canonical point kept, as clear,
+  // edges swept from where it had stood, and as blocked those that were
+  // blocked only from there.
+  for (const PersistentPlannerNode3D moved : std::exchange(moved_placements_, {})) {
+    forEachAdjacentNode(moved, [&](const PersistentPlannerNode3D neighbor) {
+      static_cast<void>(forgetEdgeCost(canonicalEdge(moved, neighbor)));
+    });
+    moved_clearances_.push_back(moved);
+  }
   const std::size_t queried_level = level(first, second);
   const PersistentPlannerEdge3D edge = canonicalEdge(first, second);
   if (queried_level == 0U) {
@@ -708,6 +720,7 @@ void PlannerLattice3D::resetEdgeEvidence() noexcept {
   adaptive_edge_cost_cache_.clear();
   resetNodeClearances();
   node_placements_.clear();
+  moved_placements_.clear();
   adaptive_edges_by_chunk_.clear();
   resetEdgeStatistics();
 }

@@ -602,8 +602,8 @@ public:
       const std::unordered_set<OccupancyChunkIndex3D, OccupancyChunkIndex3DHash>&
           changed_chunks);
   // Nodes whose lazily re-derived clearance moved their ranking factor past
-  // the repair tolerance since the last call; the search repairs the labelled
-  // ones among them.
+  // the repair tolerance since the last call, and nodes placed again at
+  // another point; the search repairs the labelled ones among them.
   [[nodiscard]] std::vector<PersistentPlannerNode3D> takeMovedClearances();
   [[nodiscard]] std::size_t clearancesRederived() const noexcept;
   [[nodiscard]] double clearanceDerivationMs() const noexcept;
@@ -736,17 +736,22 @@ private:
           changed_chunks) const;
 
   // Placement of every node, dense over the lattice: the offset from the
-  // canonical position, whether it has been derived on this world, and
-  // whether the body can occupy the position it derived.
+  // canonical position, whether it has been derived on this world, whether
+  // the body can occupy the position it derived, and whether it was ever
+  // derived (a change nearby clears `placed` and leaves where the node stood).
   struct NodePlacement {
     float x{0.0F};
     float y{0.0F};
     float z{0.0F};
     bool placed{false};
     bool stands{true};
+    bool known{false};
   };
 
   mutable std::vector<NodePlacement> node_placements_;
+  // Nodes whose placement, derived again after a change, differs from the
+  // one their edges were priced for; the next edge query forgets those edges.
+  mutable std::vector<PersistentPlannerNode3D> moved_placements_;
   // Change epoch of the last occupied change per raw chunk, dense over the
   // chunk grid so a staleness check reads its reach box without hashing; the
   // epoch advances with every noted change set.

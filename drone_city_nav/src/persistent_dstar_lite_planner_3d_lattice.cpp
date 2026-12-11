@@ -448,11 +448,21 @@ void PlannerLattice3D::placeNode(const PersistentPlannerNode3D node) const {
       }
     }
   }
-  placement = NodePlacement{.x = static_cast<float>(offset.x),
-                            .y = static_cast<float>(offset.y),
-                            .z = static_cast<float>(offset.z),
-                            .placed = true,
-                            .stands = placed};
+  const NodePlacement derived{.x = static_cast<float>(offset.x),
+                              .y = static_cast<float>(offset.y),
+                              .z = static_cast<float>(offset.z),
+                              .placed = true,
+                              .stands = placed,
+                              .known = true};
+  // A node that comes to stand elsewhere than it stood, or to stand where it
+  // did not: every edge it ends was priced for the point it has left
+  // (specification K113). A node placed for the first time has none.
+  if (placement.known &&
+      (derived.x != placement.x || derived.y != placement.y ||
+       derived.z != placement.z || derived.stands != placement.stands)) {
+    moved_placements_.push_back(node);
+  }
+  placement = derived;
 }
 
 void PlannerLattice3D::forgetPlacementsNear(
