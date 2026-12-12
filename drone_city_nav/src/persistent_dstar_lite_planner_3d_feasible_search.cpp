@@ -109,6 +109,45 @@ FeasiblePathSearch3D::pathFromNodes(const Endpoints3D& endpoints,
                            : std::nullopt;
 }
 
+std::optional<std::vector<Point3>> FeasiblePathSearch3D::meetingPath(
+    const Endpoints3D& endpoints, const PersistentPlannerNode3D node,
+    const std::chrono::steady_clock::time_point deadline) {
+  std::vector<PersistentPlannerNode3D> nodes = reconstructNodes(node);
+  if (nodes.empty()) {
+    return std::nullopt;
+  }
+  const std::vector<PersistentPlannerNode3D> descent = session_->descent(node);
+  if (descent.empty()) {
+    return std::nullopt;
+  }
+  nodes.insert(nodes.end(), std::next(descent.begin()), descent.end());
+  std::optional<std::vector<Point3>> candidate = pathFromNodes(endpoints, nodes);
+  if (!candidate.has_value()) {
+    return std::nullopt;
+  }
+  const std::optional<std::size_t> invalid_segment =
+      lattice_->firstInvalidSegment(*candidate);
+  if (!invalid_segment.has_value()) {
+    ++meeting_count_;
+    return candidate;
+  }
+  if (const std::optional<PlannerLattice3D::PathSegmentEdge3D> priced =
+          lattice_->pricedEdgeForSegment(*candidate, *invalid_segment);
+      priced.has_value()) {
+    const PersistentPlannerEdge3D edge = canonicalEdge(priced->from, priced->to);
+    static_cast<void>(lattice_->rejectEdgeBySweep(edge));
+    rejected_edges_.insert(edge);
+    advanceValidationEpoch();
+    // Only a label this search reached through the edge is behind it.
+    if (const std::size_t to = lattice_->linearIndex(priced->to);
+        labelled(to) && parent_index_[to] == lattice_->linearIndex(priced->from)) {
+      invalidateLabel(to);
+      drainInvalidations(deadline);
+    }
+  }
+  return std::nullopt;
+}
+
 void FeasiblePathSearch3D::noteWorldChanged(
     const std::span<const GridIndex3D> changed_cells) noexcept {
   // The sweep's verdict on an edge rests on the evidence around it alone, so
@@ -445,6 +484,15 @@ std::optional<std::vector<Point3>> FeasiblePathSearch3D::advanceFrontier(
   // the search on the resident world from the current start anchor once per
   // call.
   bool restarted{false};
+  // One meeting with the backward search a call from the anchor, where that
+  // search has come the whole way, and one from the frontier.
+  if (session_->startResolved(anchor_)) {
+    if (std::optional<std::vector<Point3>> met =
+            meetingPath(endpoints, anchor_, deadline)) {
+      return met;
+    }
+  }
+  bool frontier_met{false};
   while (expansions < maximum_expansions &&
          std::chrono::steady_clock::now() < deadline) {
     if (!invalidation_queue_.empty()) {
@@ -628,6 +676,14 @@ std::optional<std::vector<Point3>> FeasiblePathSearch3D::advanceFrontier(
           push(neighbor_index, neighbor);
         });
     drainInvalidations(deadline);
+    if (!frontier_met && !current.goal_connector && current.node != anchor_ &&
+        session_->startResolved(current.node)) {
+      frontier_met = true;
+      if (std::optional<std::vector<Point3>> met =
+              meetingPath(endpoints, current.node, deadline)) {
+        return met;
+      }
+    }
   }
   return std::nullopt;
 }
@@ -757,6 +813,10 @@ std::size_t FeasiblePathSearch3D::invalidatedLabelCount() const noexcept {
 
 std::size_t FeasiblePathSearch3D::adoptedLabelCount() const noexcept {
   return adopted_label_count_;
+}
+
+std::size_t FeasiblePathSearch3D::meetingCount() const noexcept {
+  return meeting_count_;
 }
 
 const FeasiblePathSearch3D::InvalidSegment3D&

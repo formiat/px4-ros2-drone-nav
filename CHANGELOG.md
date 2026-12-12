@@ -6,6 +6,14 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- A vehicle without a route takes its first one where the planner's forward and backward searches meet
+  (specification K115). Each search is best-first by the straight line and opened everything cheaper by it before
+  the nodes beside its far end, which the other search had labelled long before: a patrol's vehicle stood 37 to
+  138 s at a lap's end before a route came (r5139, r5143, r5146), and the lap fell under the first one. The
+  feasibility search now joins its chain to the D* session's descent from the first node both have labelled, and
+  that descent goes round a label a change left stale, where the walk down the labels circled while the session
+  reported its search complete. Replayed on two flights' bags every objective has its route within 4.0 s (61.9,
+  62.0 and 65.7 s in the flight). The planner's line counts the joined routes (`feasibility_meetings`).
 - An operator's command that reaches the mission monitor before the mission is ready is kept, the newest one, and
   taken at readiness (specification K31). It was dropped without a line while the flight supervisor answered the
   station that it was accepted: a patrol sent while the planner sought its first route flew the scenario's own goal

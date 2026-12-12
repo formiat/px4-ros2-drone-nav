@@ -37,7 +37,7 @@ PersistentDStarLitePlanner3DImpl::PersistentDStarLitePlanner3DImpl(
     : config_{config},
       lattice_{config_},
       dstar_session_{config_, lattice_},
-      feasibility_search_{config_, lattice_},
+      feasibility_search_{config_, lattice_, dstar_session_},
       execution_time_refiner_{config_, lattice_, dstar_session_},
       escape_search_{config_, lattice_},
       coordinator_{config_.continuity_improvement_margin_s} {
@@ -635,6 +635,7 @@ PersistentDStarLitePlanner3DImpl::plan(const PersistentPlannerRequest3D& request
         feasibility_search_.invalidatedLabelCount();
     telemetry.feasibility_rejected_edges = feasibility_search_.rejectedEdgeCount();
     telemetry.feasibility_adopted_labels = feasibility_search_.adoptedLabelCount();
+    telemetry.feasibility_meetings = feasibility_search_.meetingCount();
     const auto& invalid_segment = feasibility_search_.lastInvalidSegment();
     telemetry.feasibility_last_invalid_segment = invalid_segment.index;
     telemetry.feasibility_invalid_from = invalid_segment.from;

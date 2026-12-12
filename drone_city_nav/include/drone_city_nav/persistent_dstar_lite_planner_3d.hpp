@@ -409,6 +409,9 @@ struct PlannerTelemetry3D {
   // The edges the raw sweep rejected that the feasibility search withholds.
   std::size_t feasibility_rejected_edges{0U};
   std::size_t feasibility_adopted_labels{0U};
+  // Routes the feasibility search joined to the backward search's descent
+  // where the two fronts met, since the planner was built.
+  std::size_t feasibility_meetings{0U};
   std::size_t feasibility_last_invalid_segment{0U};
   // Its ends, and whether it was a lattice edge the search withheld; an
   // unpriced one restarts the search.

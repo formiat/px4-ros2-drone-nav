@@ -921,6 +921,65 @@ TEST(PersistentDStarLitePlanner3DTest,
 // reached instead of nothing: standing still observes nothing new, and the
 // exhausted component stops the search from running again until the world
 // changes.
+TEST(PersistentDStarLitePlanner3DTest,
+     TheFirstRouteJoinsTheForwardSearchToTheBackwardOneWhereTheirFrontsMeet) {
+  // The start stands in a cup whose mouth faces away from the goal, and the
+  // goal in a cup whose mouth faces away from the start. A best-first search
+  // with the straight line for its estimate floods against the back of the
+  // far cup: the forward search round the goal's, the backward one round the
+  // start's, and each has the other's far end labelled long before. The first
+  // route is the forward search's chain to a node the backward search has
+  // labelled and that search's descent from it.
+  auto occupancy = std::make_shared<ObservedOccupancyGrid3D>(
+      GridBounds3D{0.0, 0.0, 0.0, 1.0, 40, 21, 3});
+  const auto wall = [&occupancy](const int x_first, const int x_last, const int y_first,
+                                 const int y_last) {
+    for (int x = x_first; x <= x_last; ++x) {
+      for (int y = y_first; y <= y_last; ++y) {
+        for (int z = 0; z < 3; ++z) {
+          if (!occupancy->setState({x, y, z}, ObservedVoxelState::kOccupied)) {
+            throw std::logic_error{"fixture cell outside the grid"};
+          }
+        }
+      }
+    }
+  };
+  wall(12, 12, 7, 14);
+  wall(5, 11, 7, 7);
+  wall(5, 11, 14, 14);
+  wall(27, 27, 7, 14);
+  wall(28, 34, 7, 7);
+  wall(28, 34, 14, 14);
+  PersistentPlannerConfig3D config = testConfig();
+  config.feasibility_first_enabled = true;
+  // Neither search crosses the world inside one update.
+  config.maximum_expansions_per_update = 40U;
+  config.maximum_feasibility_expansions_per_update = 40U;
+  // A short goal connector: the forward search ends only beside the goal.
+  config.feasibility_goal_connector_reach_m = 2.0;
+  PersistentDStarLitePlanner3D planner{config};
+  const Point3 start{8.5, 10.5, 1.5};
+  const Point3 goal{31.5, 10.5, 1.5};
+
+  PlannerUpdate3D update = planner.plan(request(start, goal, world(occupancy, 1U)));
+  int updates = 1;
+  for (; updates < 400 && !update.telemetry.feasibility_route_found; ++updates) {
+    update = planner.plan(request(start, goal, world(occupancy, 1U)));
+  }
+  ASSERT_TRUE(update.telemetry.feasibility_route_found)
+      << "closest_goal_m=" << update.telemetry.feasibility_closest_goal_distance_m;
+  EXPECT_EQ(update.telemetry.feasibility_meetings, 1U)
+      << "the first route did not come by a meeting";
+  // The forward search had not yet come round the goal's cup to its mouth.
+  EXPECT_GT(update.telemetry.feasibility_closest_goal_distance_m, 4.5)
+      << "updates=" << updates
+      << " explored=" << update.telemetry.feasibility_explored_nodes;
+  const std::vector<Point3>& points = candidate(update).points;
+  ASSERT_GE(points.size(), 2U);
+  EXPECT_NEAR(distance3D(points.back(), goal), 0.0, 1.0e-6);
+  expectRawValid(points, *occupancy, planner.config().physical_footprint);
+}
+
 TEST(PersistentDStarLitePlanner3DTest, AnExhaustedSearchOffersItsClosestApproach) {
   auto occupancy = std::make_shared<ObservedOccupancyGrid3D>(
       GridBounds3D{0.0, 0.0, 0.0, 0.25, 96, 40, 24});

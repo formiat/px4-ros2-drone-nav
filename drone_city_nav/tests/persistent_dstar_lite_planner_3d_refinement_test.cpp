@@ -596,6 +596,62 @@ TEST(PersistentDStarLitePlanner3DTest,
 }
 
 TEST(PersistentDStarLitePlanner3DTest,
+     ADescentGoesRoundALabelAChangeLeftStaleAndRepairsIt) {
+  // An open floor, the goal up and across from the start: every way of four
+  // diagonal steps and four straight ones costs the same, and the backward
+  // search labels the whole band of them. Then a cell closes the node before
+  // the goal on the way the descent takes, and the change is scheduled but
+  // not repaired: the nodes behind the cell still promise the closed way and
+  // the session still reports its search complete, as it did in flight under
+  // a backlog of a thousand repairs.
+  const auto occupancy = std::make_shared<ObservedOccupancyGrid3D>(
+      GridBounds3D{0.0, 0.0, 0.0, 1.0, 12, 8, 3});
+  const PersistentPlannerConfig3D config = testConfig();
+  detail::PlannerLattice3D lattice{config};
+  const PersistentPlannerWorld3D initial = world(occupancy, 1U);
+  lattice.configureGridGeometry(*initial.bounds());
+  lattice.installWorld(initial);
+  detail::DStarLiteSession3D session{config, lattice};
+  const detail::PersistentPlannerNode3D start = lattice.nearestNode({1.5, 1.5, 1.5});
+  const detail::PersistentPlannerNode3D goal = lattice.nearestNode({9.5, 5.5, 1.5});
+  session.begin(start, goal);
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{10};
+  std::size_t expansions = 0U;
+  ASSERT_TRUE(session.computeShortestPath(deadline, 100000U, expansions));
+  const std::vector<detail::PersistentPlannerNode3D> before = session.descent(start);
+  ASSERT_GE(before.size(), 3U);
+  EXPECT_EQ(before.front(), start);
+  EXPECT_EQ(before.back(), goal);
+
+  const detail::PersistentPlannerNode3D closed = before[before.size() - 2U];
+  const std::optional<GridIndex3D> cell =
+      occupancy->worldToCell(lattice.pointFor(closed));
+  ASSERT_TRUE(cell.has_value());
+  const std::vector<GridIndex3D> cells{cell.value_or(GridIndex3D{})};
+  const PersistentPlannerWorld3D after =
+      world(RefinedDoorwayFixture::withCells(*occupancy, cells), 2U,
+            RefinedDoorwayFixture::chunksOf(cells));
+  lattice.installWorld(after);
+  std::size_t affected_states = 0U;
+  session.scheduleAffectedVertices(after, cells, affected_states);
+  ASSERT_TRUE(session.shortestPathComplete())
+      << "the search has work already: the labels are not stale behind a complete "
+         "search";
+
+  const std::vector<detail::PersistentPlannerNode3D> round = session.descent(start);
+  ASSERT_GE(round.size(), 2U) << "no way round the closed node over the labelled band";
+  EXPECT_EQ(round.front(), start);
+  EXPECT_EQ(round.back(), goal);
+  for (std::size_t index = 1U; index < round.size(); ++index) {
+    EXPECT_FALSE(round[index] == closed);
+    EXPECT_TRUE(std::isfinite(lattice.rankedEdgeCost(round[index - 1U], round[index])))
+        << "the descent crosses an edge the lattice prices closed, at " << index;
+  }
+  EXPECT_FALSE(session.shortestPathComplete())
+      << "the stale label the descent stepped on was not handed to the search";
+}
+
+TEST(PersistentDStarLitePlanner3DTest,
      AChangeBesideTheWaypointReroutesWithoutRestartingTheFeasibilitySearch) {
   // The doorway is refined on both lattice levels. Cells that block the upper
   // level's waypoint leave the lower one: the searches have to re-route

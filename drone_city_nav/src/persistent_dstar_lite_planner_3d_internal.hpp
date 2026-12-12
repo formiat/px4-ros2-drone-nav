@@ -40,9 +40,10 @@ public:
   };
 
   FeasiblePathSearch3D(const PersistentPlannerConfig3D& config,
-                       PlannerLattice3D& lattice) noexcept
+                       PlannerLattice3D& lattice, DStarLiteSession3D& session) noexcept
       : config_{std::addressof(config)},
-        lattice_{std::addressof(lattice)} {
+        lattice_{std::addressof(lattice)},
+        session_{std::addressof(session)} {
   }
 
   void reset() noexcept;
@@ -92,6 +93,8 @@ public:
   // Labels whose chain broke and that were re-parented through an intact
   // neighbour instead of being dropped.
   [[nodiscard]] std::size_t adoptedLabelCount() const noexcept;
+  // Routes joined with the backward search's descent that cleared the sweep.
+  [[nodiscard]] std::size_t meetingCount() const noexcept;
 
   // The last candidate segment the raw sweep refused: its index, its ends,
   // and whether it was a lattice edge the search could withhold, or the
@@ -127,6 +130,14 @@ private:
   static constexpr std::size_t kMaximumChainWalk{1U << 20U};
 
   void initialize(const Endpoints3D& endpoints);
+  // The route through a label the backward search has reached from the goal:
+  // this search's chain to the label, then the backward search's descent from
+  // it. Each search floods where its straight line to the far end is walled
+  // off, and the other has that end already. A lattice edge of the joined
+  // route the sweep rejects is withheld as a candidate's is.
+  [[nodiscard]] std::optional<std::vector<Point3>>
+  meetingPath(const Endpoints3D& endpoints, PersistentPlannerNode3D node,
+              std::chrono::steady_clock::time_point deadline);
   void ensureLabelStorage();
   // Adds every labelled node to the closed component.
   void markClosedComponent();
@@ -178,6 +189,7 @@ private:
 
   const PersistentPlannerConfig3D* config_{nullptr};
   PlannerLattice3D* lattice_{nullptr};
+  DStarLiteSession3D* session_{nullptr};
   bool initialized_{false};
   PersistentPlannerNode3D anchor_{};
   PersistentPlannerNode3D goal_{};
@@ -211,6 +223,7 @@ private:
   std::size_t restart_count_{0U};
   std::size_t invalidated_label_count_{0U};
   std::size_t adopted_label_count_{0U};
+  std::size_t meeting_count_{0U};
   InvalidSegment3D last_invalid_segment_{};
   // Raw sweeps spent on straight goal connectors; the counterpart of the
   // connectors priced from clearances alone.
