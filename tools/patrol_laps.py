@@ -4,8 +4,11 @@
 acknowledgements, against `log/runs/RUN/gz_pose.csv` (the true pose, both clocks) and `mppi/mppi_track.jsonl` (the
 estimate the planner flies by, on the simulation clock). For each lap: its simulation time, the true path, the mean
 speed by the truth on the simulation clock, every acknowledged goal's distance from the true position (R2: within
-2.0 m), and the estimate's horizontal error at the lap's end (the median over the last second of the planner's records before it; the vertical
-rest offset of 0.24 m removed, K22, as tools/estimate_error.py does). Then whether the mission landed and disarmed.
+2.0 m), the estimate's horizontal error at the lap's end (the median over the last second of the planner's records before it; the vertical
+rest offset of 0.24 m removed, K22, as tools/estimate_error.py does), the seconds the vehicle stood (the true speed
+under 0.3 m/s over half a second or more) and the seconds its controller had no route or horizon to execute (the ticks
+whose `execution_reason` is `no_executable_route` or `no_executable_horizon`, each to the next tick and half a second
+at the most). Then whether the mission landed and disarmed.
 """
 from __future__ import annotations
 
@@ -22,6 +25,9 @@ LAP = re.compile(STAMP + r" \[mission_monitor_node\]: PATROL_LAP (started|done)=
 ACKNOWLEDGED = re.compile(STAMP + r" \[production_mppi_node\]: MISSION_WAYPOINT_ACKNOWLEDGED [^\n]*? "
                           r"goal=\(([-+0-9.eE]+),([-+0-9.eE]+),([-+0-9.eE]+)\)")
 REST_OFFSET_M = 0.24
+STANDING_SPEED_MPS = 0.3
+STANDING_STEP_S = 0.5
+NOTHING_TO_EXECUTE = ("no_executable_route", "no_executable_horizon")
 
 
 def read(run: str) -> str:
@@ -67,10 +73,20 @@ def read(run: str) -> str:
         vertical = sorted(track[k]["p"][2] - true_at(track_stamps[k])[2] - REST_OFFSET_M for k in range(k0, k1))
         error = errors[len(errors) // 2] if errors else float("nan")
         height = vertical[len(vertical) // 2] if vertical else float("nan")
+        stood, i = 0.0, a
+        for j in range(a + 1, b):
+            if truth[j][0] - truth[i][0] >= STANDING_STEP_S:
+                if math.dist(truth[j][1:4], truth[i][1:4]) < STANDING_SPEED_MPS * (truth[j][0] - truth[i][0]):
+                    stood += truth[j][0] - truth[i][0]
+                i = j
+        t0, t1 = bisect.bisect_left(track_stamps, begin), bisect.bisect_right(track_stamps, end)
+        nothing = sum(min(track_stamps[k + 1] - track_stamps[k], STANDING_STEP_S) for k in range(t0, min(t1, len(track) - 1))
+                      if track[k].get("execution_reason") in NOTHING_TO_EXECUTE)
         lines.append(f"  lap {lap}: {begin:.1f} to {end:.1f} s ({end - begin:.1f} s), true path {path:.1f} m, "
                      f"mean {path / (end - begin):.3f} m/s; goals by the truth "
                      + " ".join(f"{g:.2f}" for g in goals) + f" m (worst {max(goals, default=float('nan')):.2f}); "
-                     f"the estimate at the lap's end {error:.2f} m horizontal, {height:+.2f} m vertical")
+                     f"the estimate at the lap's end {error:.2f} m horizontal, {height:+.2f} m vertical; "
+                     f"stood {stood:.1f} s, nothing to execute {nothing:.1f} s")
     landed = re.search(r"MISSION_LANDED disarmed=true", log) is not None
     contact = re.search(r"CRASH_EVENT|cause=physical_collision|VEHICLE_DESTROYED", log) is not None
     lines.append(f"  landed and disarmed: {landed}; a contact reported: {contact}")

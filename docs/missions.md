@@ -130,7 +130,8 @@ home as they turn any mission.
 
 **The result.** The flight's record; `tools/patrol_laps.py` reads it lap by
 lap: the time, the true path and the mean speed, each goal by the truth, the
-estimate's error at each lap's end.
+estimate's error at each lap's end, the seconds the vehicle stood and the
+seconds its controller had nothing to execute.
 
 **Done** (R10) when every point of every lap is acknowledged within the
 capture radius by the truth, the estimate's error at a lap's end grows by no
@@ -159,6 +160,34 @@ back against 8.0 s in the first (holds with no route beside surfaces), and
 the second differs by the route's own variation from lap to lap, with no
 wait and no stop added. The patrol sends the same two goals every lap; the
 wait and the holds are the planner's and stand in the technical debt.
+
+**Measured again** (2026-12-12, commit ec3fc4bf: the wait for a first route
+repaired, specification K115; the same route and command; eight flights
+that count; `tools/patrol_laps.py`, `tools/route_waits.py`):
+
+| Sensors | The memory's first content | Flight | Mean speed of laps 1, 2, 3, m/s | Stood in laps 1, 2, 3, s | Nothing to execute in laps 1, 2, 3, s | Longest wait for a lap's first route, s | Worst goal by the truth, m | Estimate's error at the laps' ends, m |
+|---|---|---|---|---|---|---|---|---|
+| 3D lidar | nothing | r5157 | 2.150, 2.193, 2.106 | 15.8, 34.1, 37.1 | 7.1, 4.5, 8.1 | 2.8 | 0.83 | 0.05, 0.05, 0.05 |
+| cameras | nothing | r5160 | 1.416, 1.450, 1.433 | 46.5, 20.2, 17.7 | 12.7, 8.6, 11.5 | 0.7 | 1.07 | 0.14, 0.14, 0.06 |
+| 3D lidar | r5157's map | r5161 | 2.083, 2.368, 2.300 | 22.4, 28.5, 24.4 | 6.7, 6.8, 10.5 | 8.7 | 0.63 | 0.09, 0.03, 0.07 |
+| cameras | r5160's map | r5162 | 1.459, 1.490, 1.531 | 19.7, 12.6, 14.1 | 9.9, 7.0, 5.2 | 4.0 | 1.05 | 0.19, 0.09, 0.10 |
+| 3D lidar | r5157's map | r5163 | 2.034, 2.171, 2.200 | 33.1, 34.1, 32.6 | 8.1, 2.6, 6.1 | 8.5 | 0.60 | 0.09, 0.03, 0.06 |
+| 3D lidar | r5157's map | r5164 | 2.281, 2.101, 2.393 | 32.1, 38.2, 16.2 | 7.2, 14.9, 7.7 | 7.6 | 0.64 | 0.06, 0.05, 0.10 |
+| cameras | nothing | r5165 | 1.427, 1.503, 1.508 | 34.4, 21.7, 15.2 | 7.0, 8.3, 8.0 | 1.7 | 1.41 | 0.15, 0.05, 0.13 |
+| cameras | nothing | r5168 | 1.400, 1.485, 1.359 | 50.1, 17.2, 37.9 | 13.9, 9.9, 22.3 | 1.2 | 0.82 | 0.34, 0.05, 0.34 |
+
+Every flight landed and disarmed with no contact. No lap waits for a route
+any more (36.9 to 138.5 s in three flights of 2026-12-11). Three later laps
+of sixteen still read under their first: r5157's third by 2.0 percent,
+r5164's second by 7.9 and r5168's third by 2.9. Each is the vehicle
+standing where its route was revoked beside a surface, the holds of the
+technical debt; a lap's mean speed scatters by as much on one way under one
+code (r5164's three laps flew 2.281, 2.101 and 2.393 m/s). A first lap from a map
+is flown on the known way: r5161's closed the route in 313.0 s against the
+373.5 s of r5157's first lap without a map, over 652 m against 803 m, and
+reads 3.1 percent slower by the mean speed. The first objective of a flight
+from a map, given before the patrol, waits 40 s for its route on the lidar
+and 11 s on the cameras (the technical debt).
 
 **To fly it in the simulator** (the scripted station's steps: the link at
 40 s, the patrol at 45 s, three laps, no period, the points north, east and

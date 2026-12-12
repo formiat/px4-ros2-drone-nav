@@ -14,6 +14,11 @@ release names the asset tags it was validated with.
   that descent goes round a label a change left stale, where the walk down the labels circled while the session
   reported its search complete. Replayed on two flights' bags every objective has its route within 4.0 s (61.9,
   62.0 and 65.7 s in the flight). The planner's line counts the joined routes (`feasibility_meetings`).
+  Flown (`ec3fc4bf`, 2026-12-12): the patrol on both sensor sets, without a map and from one, eight flights that
+  count, no contact, no lap waiting more than 8.7 s for a route; three later laps of sixteen still read under their
+  first by 2.0 to 7.9 percent, on the vehicle's stands beside surfaces. Urban five and five: ten goals, no contact,
+  the stereo set 1.372 m/s and the lidar 2.396. A flight that starts from a map still waits for its first route,
+  40 s on the lidar. `tools/patrol_laps.py` prints the seconds a lap stood and had nothing to execute.
 - An operator's command that reaches the mission monitor before the mission is ready is kept, the newest one, and
   taken at readiness (specification K31). It was dropped without a line while the flight supervisor answered the
   station that it was accepted: a patrol sent while the planner sought its first route flew the scenario's own goal

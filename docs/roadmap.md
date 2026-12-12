@@ -2320,6 +2320,30 @@ interface by its scripted station. Not yet in a release (after v0.9.0).
   r5151), the lidar 2.255 (r5152 to r5156). The goal's other flights were
   not flown again (specification A14): since `55b58954` the flight code
   differs by K113 and the kept command alone.
+  Flown a third time on 2026-12-12 after the repair of the wait itself: a
+  vehicle without a route takes its first one where the planner's forward
+  and backward searches meet (K115, `54ea880f`; on the flights' bags every
+  objective's route within 4.0 s against 46.4 to 65.7 s). Eight counted
+  flights on `ec3fc4bf`, laps 1, 2 and 3 in m/s: on the lidar r5157 2.150,
+  2.193, 2.106 and from its map r5161 2.083, 2.368, 2.300, r5163 2.034,
+  2.171, 2.200, r5164 2.281, 2.101, 2.393; on the cameras r5160 1.416,
+  1.450, 1.433, r5165 1.427, 1.503, 1.508, r5168 1.400, 1.485, 1.359 and
+  from r5160's map r5162 1.459, 1.490, 1.531. No contact; every goal within
+  1.41 m by the truth; the estimate at a lap's end 0.03 to 0.34 m off; eight
+  landings; the floors kept; no objective of a lap waited more than 8.7 s
+  for its route (36.9 to 138.5 s before). Not met by the letter: three later
+  laps of sixteen under their first, r5157's third by 2.0 percent, r5164's
+  second by 7.9 and r5168's third by 2.9, each on the vehicle's stands
+  where a route is revoked beside a surface (the register's no-route holds),
+  none on a wait; and r5161's first lap from the map reads 3.1 percent
+  under r5157's first without one by the mean speed while it closed the
+  route 60 s sooner. Four cameras flights did not count by the host
+  (r5158 the simulator's factor, r5159 and r5167 a pose 399 and 305 ms old,
+  r5166 a freeze of 2.08 s); the three flown whole had both later laps over
+  their first. The first objective of a flight from a map still waits 40 s
+  on the lidar (the register). Urban five and five on `ec3fc4bf`: ten goals
+  at the first attempt, no contact, the stereo set 1.372 m/s (r5169 to
+  r5173), the lidar 2.396 (r5174 to r5178).
 - **The inspection** (`8a1347aa`, `af70df6a`, `000c4798`, `145ec791`) is the
   survey node's mode: the box grown by the distance surveyed, then
   viewpoints at the distance along the normals of the measured surface,
