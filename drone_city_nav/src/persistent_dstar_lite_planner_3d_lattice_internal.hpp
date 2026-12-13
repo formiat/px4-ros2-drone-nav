@@ -859,10 +859,12 @@ public:
   [[nodiscard]] bool startResolved(PersistentPlannerNode3D start) const noexcept;
   // The nodes from `from` down the labels to the goal, both included; empty
   // where the labelled nodes do not lead there on the edges as they are
-  // priced now. The forward search joins its own chain to this one where the
-  // two fronts meet.
+  // priced now, and where the clock passes `deadline` first (over labels a
+  // backlog of repairs has left stale the way round them runs to the node
+  // budget). The forward search joins its own chain to this one where the two
+  // fronts meet.
   [[nodiscard]] std::vector<PersistentPlannerNode3D>
-  descent(PersistentPlannerNode3D from);
+  descent(PersistentPlannerNode3D from, std::chrono::steady_clock::time_point deadline);
 
   struct ScheduleStatistics {
     double total_ms{0.0};

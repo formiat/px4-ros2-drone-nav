@@ -31,7 +31,8 @@ constexpr double kCostTolerance{1.0e-12};
 } // namespace
 
 std::vector<PersistentPlannerNode3D>
-DStarLiteSession3D::descent(const PersistentPlannerNode3D from) {
+DStarLiteSession3D::descent(const PersistentPlannerNode3D from,
+                            const std::chrono::steady_clock::time_point deadline) {
   const auto costToGoalOf =
       [this](const PersistentPlannerNode3D node) -> std::optional<double> {
     const auto record = records_.find(node);
@@ -80,7 +81,9 @@ DStarLiteSession3D::descent(const PersistentPlannerNode3D from) {
                   .goal_heuristic = lattice_->heuristic(from, goal_),
                   .node = from});
   for (std::size_t expanded = 0U;
-       !open.empty() && expanded < config_->maximum_extracted_path_nodes; ++expanded) {
+       !open.empty() && expanded < config_->maximum_extracted_path_nodes &&
+       std::chrono::steady_clock::now() < deadline;
+       ++expanded) {
     const Entry current = open.top();
     open.pop();
     const double cost = reached.at(current.node).cost;
@@ -133,7 +136,8 @@ std::vector<Point3>
 DStarLiteSession3D::extractPath(const Point3& exact_start, const Point3& exact_goal,
                                 const std::span<const Point3> departure_waypoints,
                                 std::size_t& adaptive_edges) {
-  const std::vector<PersistentPlannerNode3D> nodes = descent(start_);
+  const std::vector<PersistentPlannerNode3D> nodes =
+      descent(start_, std::chrono::steady_clock::time_point::max());
   if (nodes.empty()) {
     return {};
   }

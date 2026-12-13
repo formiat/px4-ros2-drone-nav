@@ -618,7 +618,8 @@ TEST(PersistentDStarLitePlanner3DTest,
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{10};
   std::size_t expansions = 0U;
   ASSERT_TRUE(session.computeShortestPath(deadline, 100000U, expansions));
-  const std::vector<detail::PersistentPlannerNode3D> before = session.descent(start);
+  const std::vector<detail::PersistentPlannerNode3D> before =
+      session.descent(start, deadline);
   ASSERT_GE(before.size(), 3U);
   EXPECT_EQ(before.front(), start);
   EXPECT_EQ(before.back(), goal);
@@ -638,7 +639,11 @@ TEST(PersistentDStarLitePlanner3DTest,
       << "the search has work already: the labels are not stale behind a complete "
          "search";
 
-  const std::vector<detail::PersistentPlannerNode3D> round = session.descent(start);
+  // A descent whose time is up returns nothing and leaves the update to the
+  // searches: unbounded, it took the session's reserve every call (r5179).
+  EXPECT_TRUE(session.descent(start, std::chrono::steady_clock::now()).empty());
+  const std::vector<detail::PersistentPlannerNode3D> round =
+      session.descent(start, deadline);
   ASSERT_GE(round.size(), 2U) << "no way round the closed node over the labelled band";
   EXPECT_EQ(round.front(), start);
   EXPECT_EQ(round.back(), goal);

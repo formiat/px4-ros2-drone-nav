@@ -116,7 +116,8 @@ std::optional<std::vector<Point3>> FeasiblePathSearch3D::meetingPath(
   if (nodes.empty()) {
     return std::nullopt;
   }
-  const std::vector<PersistentPlannerNode3D> descent = session_->descent(node);
+  const std::vector<PersistentPlannerNode3D> descent =
+      session_->descent(node, deadline);
   if (descent.empty()) {
     return std::nullopt;
   }
@@ -485,10 +486,17 @@ std::optional<std::vector<Point3>> FeasiblePathSearch3D::advanceFrontier(
   // call.
   bool restarted{false};
   // One meeting with the backward search a call from the anchor, where that
-  // search has come the whole way, and one from the frontier.
+  // search has come the whole way, and one from the frontier; the two in half
+  // the call at the most. Over labels a backlog of repairs has left stale a
+  // descent goes round them to its node budget and returns nothing: without a
+  // bound it spent the call and the session's reserve after it, the session
+  // repaired nothing, and the next call met the same labels (r5179: a vehicle
+  // stood 209 s with this search 3.3 m from its goal).
+  const auto meeting_deadline = std::chrono::steady_clock::now() +
+                                (deadline - std::chrono::steady_clock::now()) / 2;
   if (session_->startResolved(anchor_)) {
     if (std::optional<std::vector<Point3>> met =
-            meetingPath(endpoints, anchor_, deadline)) {
+            meetingPath(endpoints, anchor_, meeting_deadline)) {
       return met;
     }
   }
@@ -677,10 +685,11 @@ std::optional<std::vector<Point3>> FeasiblePathSearch3D::advanceFrontier(
         });
     drainInvalidations(deadline);
     if (!frontier_met && !current.goal_connector && current.node != anchor_ &&
+        std::chrono::steady_clock::now() < meeting_deadline &&
         session_->startResolved(current.node)) {
       frontier_met = true;
       if (std::optional<std::vector<Point3>> met =
-              meetingPath(endpoints, current.node, deadline)) {
+              meetingPath(endpoints, current.node, meeting_deadline)) {
         return met;
       }
     }
