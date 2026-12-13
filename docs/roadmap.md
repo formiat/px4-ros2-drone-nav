@@ -2037,6 +2037,27 @@ flight code differs by these two rules alone, the estimator's on an axis it carr
 placed along the vertical (`git diff 6201a87a 55b58954 -- drone_city_nav/src drone_city_nav/include
 drone_city_nav/config drone_city_nav/launch`: five files).
 
+Flown again on 2026-12-13 with the published frame sent where the obstacle memory has the place (specification
+K116, `968b9a05`), the same four surveys:
+
+| Flight | World | Path, m | Closures (false) | Estimate's error p50 / p95 / end, m | Home by the truth, m | Vantages, the farthest by the truth, m |
+|---|---|---|---|---|---|---|
+| r5191 | finals | 2368 | 155 (0) | 1.26 / 1.84 / 0.02 | 0.06 | 19, 0.81 |
+| r5193 | finals | 1283 | 47 (0) | 0.08 / 0.23 / 0.00 | 0.35 | 31, 0.87 |
+| r5194 | cave | 2033 | 233 (0) | 0.07 / 0.15 / 0.01 | 0.17 | 47, 1.01 |
+| r5196 | cave | 1813 | 138 (0) | 0.18 / 0.28 / 0.02 | 0.54 | 44, 0.80 |
+
+Every survey ended and came home with no contact and no failed check (three attempts beside them did not count by
+the host: r5190 a freeze of 3.8 s, r5192 the simulator's factor, r5195 a pose 1052 ms old). r5191 is the first of
+these surveys to go down to the finals world's lower level (49 percent of its flight under 20 m of height; r5114
+to r5116 and r5193 stayed above), and it is over the bound of 1.5 m at the 95th percentile: on its way down the
+sloped tunnel the scans did not observe the tunnel's axis for 20 s (42 lines with a degenerate axis,
+`tools/lio/degenerate_lines.py`), the estimate slid 1.7 m along it, and nothing on the lower level was laid before
+the slide for a closure to meet; no vantage was acknowledged there, and at the return the closures took the error
+back to 0.11 m. Its record replayed reads 4.06 m at the 95th percentile and 3.00 m at the end without the closure
+and 1.29 m and 0.02 m with it, the slide in both: a closure corrects at a return and not before, and the axis is
+the register's row.
+
 This item is complete when, on routes that return over seen ground, the
 estimate's error at the return is bounded by the closure on both sensor
 sets (the figure measured against stage 0's), no closure is accepted
@@ -2344,6 +2365,27 @@ interface by its scripted station. Not yet in a release (after v0.9.0).
   on the lidar (the register). Urban five and five on `ec3fc4bf`: ten goals
   at the first attempt, no contact, the stereo set 1.372 m/s (r5169 to
   r5173), the lidar 2.396 (r5174 to r5178).
+  Flown a fourth time on 2026-12-13 after the repair of the laying: on the
+  lidar an accepted loop closure sends the published frame where the first
+  keyframe near was laid (K116, `448a361e`; on the stereo set the same rule
+  was flown twice, r5180 and r5182, doubled the error against the truth
+  and was taken off, `32638770`), and the meeting of K115 is bounded
+  (`5e5095ca`: r5179 on `448a361e` stood 208.9 s at its second lap's start
+  on a descent with no deadline). Eight counted flights on `968b9a05`,
+  each at its first attempt, laps 1, 2 and 3 in m/s: on the lidar r5181
+  2.150, 2.150, 2.196 and from its map r5184 2.208, 2.273, 2.245, r5185
+  2.204, 2.337, 2.234, r5186 2.180, 2.351, 2.182; on the cameras r5183
+  1.445, 1.474, 1.505, r5188 1.409, 1.470, 1.544, r5189 1.387, 1.479, 1.483
+  and from r5183's map r5187 1.441, 1.478, 1.495. No contact; every goal
+  within 1.50 m by the truth; the estimate at a lap's end 0.02 to 0.54 m
+  off and growing 0.05 m at most; eight landings; the floors kept; no
+  objective of a lap waited more than 12.0 s for its route; sixteen later
+  laps of sixteen not under their first. The first lap from a map: on the
+  lidar 2.208 m/s and 310.7 s against 2.150 and 397.0 s; on the cameras
+  474.5 s against 678.0 s and 1.441 against 1.445 m/s. The lidar surveys of
+  item 41 flown after the change are in that item; Urban five and five on
+  `968b9a05`: ten goals, no contact, the stereo set 1.428 m/s (r5197, r5199
+  to r5202), the lidar 2.235 (r5203 to r5207).
 - **The inspection** (`8a1347aa`, `af70df6a`, `000c4798`, `145ec791`) is the
   survey node's mode: the box grown by the distance surveyed, then
   viewpoints at the distance along the normals of the measured surface,
@@ -7253,7 +7295,9 @@ verified here before anything is taken.
    was withdrawn by its authors the same day: the autopilot had exited
    ([forks.md](forks.md)). What stands is measured here: over the 1099
    flights kept on 2026-11-17, 7850 refused stop lines against 14 024 stops
-   published, 221 flights with five or more refused in a row, and 8133
+   published, 221 flights with five or more refused in a row (refused lines
+   with no published stop between them, at rest or moving, as the tool
+   counted until 2026-12-13), and 8133
    revocations of a moving vehicle, at up to 15.1 m/s on the open sky
    (`tools/flight_sweep.py`); a refused stop that is not answered by the
    resident trajectory or a rest hold hands the moving vehicle to the

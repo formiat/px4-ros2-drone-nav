@@ -189,6 +189,37 @@ reads 3.1 percent slower by the mean speed. The first objective of a flight
 from a map, given before the patrol, waits 40 s for its route on the lidar
 and 11 s on the cameras (the technical debt).
 
+**Measured a third time** (2026-12-13, commit 968b9a05: on the lidar the
+published estimate's frame held to where the obstacle memory was laid,
+specification K116, and the meeting of the planner's searches bounded, K115;
+the same route and command; eight flights that count, each at its first
+attempt; `tools/patrol_laps.py`, `tools/route_waits.py`):
+
+| Sensors | The memory's first content | Flight | Mean speed of laps 1, 2, 3, m/s | Stood in laps 1, 2, 3, s | Nothing to execute in laps 1, 2, 3, s | Longest wait for a lap's first route, s | Worst goal by the truth, m | Estimate's error at the laps' ends, m |
+|---|---|---|---|---|---|---|---|---|
+| 3D lidar | nothing | r5181 | 2.150, 2.150, 2.196 | 34.7, 19.9, 33.6 | 15.2, 9.4, 12.5 | 12.0 | 0.54 | 0.08, 0.04, 0.05 |
+| cameras | nothing | r5183 | 1.445, 1.474, 1.505 | 20.2, 19.7, 11.1 | 6.0, 8.0, 7.1 | 1.7 | 0.74 | 0.36, 0.33, 0.06 |
+| 3D lidar | r5181's map | r5184 | 2.208, 2.273, 2.245 | 24.0, 23.0, 23.9 | 11.1, 12.4, 14.8 | 4.9 | 0.63 | 0.07, 0.02, 0.07 |
+| 3D lidar | r5181's map | r5185 | 2.204, 2.337, 2.234 | 23.5, 23.9, 24.4 | 6.3, 2.8, 8.2 | 2.4 | 0.58 | 0.08, 0.09, 0.07 |
+| 3D lidar | r5181's map | r5186 | 2.180, 2.351, 2.182 | 30.9, 25.4, 27.5 | 7.0, 8.9, 6.7 | 2.9 | 0.58 | 0.04, 0.07, 0.04 |
+| cameras | r5183's map | r5187 | 1.441, 1.478, 1.495 | 26.3, 10.6, 16.7 | 10.3, 11.3, 8.2 | 1.2 | 1.09 | 0.54, 0.13, 0.09 |
+| cameras | nothing | r5188 | 1.409, 1.470, 1.544 | 31.9, 24.8, 13.6 | 9.0, 11.9, 8.2 | 0.9 | 0.97 | 0.15, 0.08, 0.04 |
+| cameras | nothing | r5189 | 1.387, 1.479, 1.483 | 30.4, 18.7, 21.2 | 10.4, 8.2, 7.8 | 1.1 | 1.50 | 0.49, 0.35, 0.14 |
+
+Every flight landed and disarmed with no contact, and no later lap of the
+sixteen reads under its first. The nearest are r5181's second (2.15010
+against 2.15007 m/s) and r5186's third. On the lidar a later lap is now
+published where the first lap laid the place (0.04 to 0.07 m from it at the
+median against 0.06 to 0.29 m, `tools/lap_shift.py`), and the memory holds
+its walls once. On the cameras the same rule was flown twice and taken off:
+it doubled the estimate's error against the truth and laid the laps no
+nearer (K116); the cameras' laps rest on the scatter of a lap's mean speed.
+The first lap from a map: r5184's closed the route in 310.7 s against the
+397.0 s of r5181's and reads 2.208 against 2.150 m/s; r5187's in 474.5 s
+against the 678.0 s of r5183's, over 684 m against 979 m, and reads 1.441
+against 1.445 m/s. The first objective of a flight from a map waits 28 s on
+the lidar and 16 s on the cameras (the technical debt).
+
 **To fly it in the simulator** (the scripted station's steps: the link at
 40 s, the patrol at 45 s, three laps, no period, the points north, east and
 down of the autopilot's origin, which is the start):

@@ -12,7 +12,10 @@ times for single repairs). One row a flight, from its own records (`log/tools/ru
 - the stops: published, refused, the longest row of refused ones, the horizon commits refused, and the revocations
   of a moving vehicle with the fastest of them (roadmap item 43: a refused stop hands a moving vehicle to the
   offboard's blind brake). The node writes a refused stop and a revocation at most once a second, so a row of N
-  refused lines is N seconds or more without a stop, not N attempts;
+  refused lines is N seconds or more without a stop, not N attempts. A row is of a moving vehicle and of lines no
+  more than two seconds apart: a stop refused to a vehicle at rest hands nothing over, and refusals minutes apart
+  with no stop asked for between them are no row (a survey that stands at its vantages read as rows of 5 to 11
+  before);
 - the bodies the memory read: the scans with a body, with two bodies on one place and two apart; a body read in a
   flight that carried none is a false one;
 - with a walking body: the stopping margin, the stale trace cells, the contact.
@@ -34,6 +37,8 @@ import time
 from pathlib import Path
 
 REFUSED_IN_A_ROW = 5
+REST_SPEED_MPS = 0.05
+ROW_GAP_S = 2.0
 SNAPSHOT_LINE = "raw snapshot artifact matches the constrained route volume"
 BODY = re.compile(r"\[([\d.\-]+) ([\d.\-]+) [\d.\-]+ r[\d.]+ h[\d.]+ v\S+ n\d+ a[\d.]+ d[\d.]+ (?:warm|size) ")
 
@@ -51,14 +56,21 @@ def stops(lines) -> tuple[int, int, int, int, int, float]:
     """Stops published and refused, the longest row of refused ones, the horizon commits refused, the revocations of
     a moving vehicle and the fastest of them."""
     published = refused = row = longest = commits = revoked = 0
-    fastest = 0.0
+    fastest = last_s = 0.0
     for line in lines:
         if "STOP_EXECUTION published=true" in line:
             published += 1
             row = 0
         elif "STOP_EXECUTION published=false" in line:
             refused += 1
-            row += 1
+            speed = re.search(r"speed_mps=([\d.]+)", line)
+            cycle = re.search(r"cycle_ns=(\d+)", line)
+            at_s = float(cycle.group(1)) / 1.0e9 if cycle else last_s
+            if speed and float(speed.group(1)) <= REST_SPEED_MPS:
+                row = 0
+            else:
+                row = row + 1 if at_s - last_s <= ROW_GAP_S else 1
+            last_s = at_s
             longest = max(longest, row)
         elif "EXECUTION_HORIZON_COMMIT committed=false" in line:
             commits += 1

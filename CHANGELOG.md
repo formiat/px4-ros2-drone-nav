@@ -6,6 +6,9 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- `tools/flight_sweep.py` counts a row of refused stops over a moving vehicle's refusals no more than two seconds
+  apart: stops refused to a vehicle at rest, minutes apart, read as rows of 5 to 11 in surveys that stand at their
+  vantages.
 - The meeting of the planner's two searches is bounded (specification K115): the session's descent ends at a
   deadline and a feasibility call gives its meetings half of the call at the most. Over labels a backlog of repairs
   had left stale the descent ran to its node budget twice a call and returned nothing; the call took the update and
