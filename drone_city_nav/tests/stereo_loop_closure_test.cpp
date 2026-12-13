@@ -199,65 +199,6 @@ TEST(StereoLoopClosureTest, APlaceSeenAgainIsRecognisedAndTheFrameIsMovedToIt) {
   EXPECT_EQ(report.keyframes, 37U);
 }
 
-// A place seen on the way round a loop is laid in the obstacle memory with
-// the drift the filter had there (0.6 m of the round's 1.2), and the loop's
-// closure at home moves its node most of that drift back. The second time at
-// the place the frame is sent where the place was laid: where the graph has
-// the place since, the memory would hold its surfaces twice.
-TEST(StereoLoopClosureTest, APlaceSeenASecondTimeIsPublishedWhereItWasLaid) {
-  const Eigen::Vector3d far{-40.0, 0.0, 0.0};
-  std::vector<Surface> far_room = room();
-  for (Surface& item : far_room) {
-    for (Eigen::Vector3d& corner : item.corners) {
-      corner += far;
-    }
-  }
-  const std::vector<Surface> home_room = room();
-  const cv::Mat blank(kHeight, kWidth, CV_8U, cv::Scalar{128});
-  StereoLoopClosure closure{config()};
-  MapFrameOffset frame;
-  // The filter drifts east on the first round and holds what it drifted.
-  const auto drift = [](const int step) {
-    return Eigen::Vector3d{0.0, 0.015 * std::min(step, 80), 0.0};
-  };
-  const auto observe = [&](const int step, const std::vector<Surface>* scene,
-                           const VisualInertialClonePose& truth) {
-    VisualInertialClonePose believed = truth;
-    believed.position_ned_m += drift(step);
-    const StereoLoopClosureReport report =
-        scene != nullptr
-            ? closure.observe(step * kSecond, render(*scene, truth, 0.0),
-                              render(*scene, truth, kBaselineM), believed, frame, true)
-            : closure.observe(step * kSecond, blank, blank, believed, frame, true);
-    if (report.accepted) {
-      frame = report.target;
-    }
-    return report;
-  };
-  const auto between = [](const int step) {
-    return pose({-1.0 * (step <= 40 ? step : 80 - step), 0.0, 0.0}, 0.0);
-  };
-  (void)observe(0, &home_room, pose(Eigen::Vector3d::Zero(), 0.0));
-  for (int step = 1; step < 80; ++step) {
-    (void)observe(step, step == 40 ? &far_room : nullptr, between(step));
-  }
-  const StereoLoopClosureReport home = observe(80, &home_room, kTruth);
-  ASSERT_STREQ(home.outcome, "accepted") << StereoLoopClosure::summary(home);
-  for (int step = 81; step < 120; ++step) {
-    (void)observe(step, nullptr, between(step - 80));
-  }
-  const VisualInertialClonePose again =
-      pose(far + kTruth.position_ned_m, 8.0 * kDegree);
-  const StereoLoopClosureReport second = observe(120, &far_room, again);
-  ASSERT_STREQ(second.outcome, "accepted") << StereoLoopClosure::summary(second);
-  EXPECT_EQ(second.matched_stamp_ns, 40 * kSecond);
-  const Eigen::Vector3d published =
-      second.target.apply(again.position_ned_m + drift(120));
-  EXPECT_LT((published - again.position_ned_m - drift(40)).norm(), 0.1)
-      << "published " << (published - again.position_ned_m).transpose()
-      << " m from the truth where the place was laid " << drift(40).transpose();
-}
-
 TEST(StereoLoopClosureTest, TheMeasuringModeReadsTheClosureAndMovesNothing) {
   const VisualInertialClonePose believed = pose({0.9, 0.2, -0.05}, 8.5 * kDegree);
   const StereoLoopClosureReport report = comeBack(room(), kTruth, believed, false);

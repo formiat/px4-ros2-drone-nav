@@ -99,9 +99,6 @@ struct StereoLoopClosure::Impl {
   Eigen::Matrix3d camera_to_body_;
   std::vector<Keyframe> keyframes_;
   PoseGraph4Dof graph_;
-  // Where the published frame was sent for the newest keyframe: where it put
-  // the keyframe, or where the keyframe's closure put it.
-  PoseGraphPose published_;
   double path_m_{0.0};
   bool restarted_{false};
   std::uint64_t closures_{0U};
@@ -371,39 +368,28 @@ StereoLoopClosure::observe(const std::int64_t stamp_ns, const cv::Mat& left,
                     .points = {}};
   impl.extract(left, right, keyframe);
   report.features = keyframe.points.size();
-  // The keyframe as the published frame puts it: where what it sees is laid
-  // in the obstacle memory. Its edge from the keyframe before: what lay
-  // between the two in that frame, the filter's motion with the
-  // registration's corrections of item 40 (a closure's own jump is in where
-  // the frame was sent for the keyframe before already and not in the
-  // edge), and its node that far on from the node before.
+  // The keyframe's node where the published frame puts it, and its edge from
+  // the keyframe before: what lay between the two in that frame, the filter's
+  // motion with the registration's corrections of item 40 (a closure's own
+  // jump is in the node before already and not in the edge).
   const double yaw = yawOf(pose.body_to_ned.toRotationMatrix());
   const PoseGraphPose placed{frame.apply(pose.position_ned_m),
                              wrapped(frame.yaw_rad + yaw)};
-  PoseGraphPose node = placed;
-  PoseGraphEdge odometry;
-  if (impl.graph_.nodeCount() > 0U) {
-    const PoseGraphPose& before = impl.graph_.node(impl.graph_.nodeCount() - 1U);
-    const Eigen::Vector3d step = aboutVertical(-impl.published_.yaw_rad) *
-                                 (placed.position - impl.published_.position);
-    odometry = PoseGraphEdge{
-        .from = impl.graph_.nodeCount() - 1U,
-        .to = impl.graph_.nodeCount(),
+  const std::size_t index = impl.graph_.addNode(placed, placed);
+  if (index > 0U) {
+    const PoseGraphPose& before = impl.graph_.node(index - 1U);
+    const Eigen::Vector3d step =
+        aboutVertical(-before.yaw_rad) * (placed.position - before.position);
+    impl.graph_.addEdge(PoseGraphEdge{
+        .from = index - 1U,
+        .to = index,
         .shift = step,
-        .turn_rad = wrapped(placed.yaw_rad - impl.published_.yaw_rad),
+        .turn_rad = wrapped(placed.yaw_rad - before.yaw_rad),
         .shift_sigma_m = impl.restarted_ ? kLoopRestartSigmaM
                                          : kLoopOdometryBaseSigmaM +
                                                kLoopOdometryStepSigma * step.norm(),
         .turn_sigma_rad =
-            impl.restarted_ ? kLoopRestartTurnSigmaRad : kLoopOdometryTurnSigmaRad,
-        .blind = impl.restarted_};
-    node = PoseGraphPose{before.position + aboutVertical(before.yaw_rad) * step,
-                         wrapped(before.yaw_rad + odometry.turn_rad)};
-  }
-  const std::size_t index = impl.graph_.addNode(node, placed);
-  impl.published_ = placed;
-  if (index > 0U) {
-    impl.graph_.addEdge(odometry);
+            impl.restarted_ ? kLoopRestartTurnSigmaRad : kLoopOdometryTurnSigmaRad});
     impl.restarted_ = false;
   }
   Reading best;
@@ -416,10 +402,11 @@ StereoLoopClosure::observe(const std::int64_t stamp_ns, const cv::Mat& left,
           keyframe.path_m - old.path_m < kLoopCandidatePathM) {
         continue;
       }
-      const PoseGraphPose& other = impl.graph_.node(i);
-      const double distance = (other.position - node.position).norm();
+      const PoseGraphPose& node = impl.graph_.node(i);
+      const double distance = (node.position - placed.position).norm();
       if (distance <= kLoopCandidateRadiusM + kLoopInnovationM &&
-          std::abs(wrapped(other.yaw_rad - node.yaw_rad)) <= kLoopCandidateHeadingRad) {
+          std::abs(wrapped(node.yaw_rad - placed.yaw_rad)) <=
+              kLoopCandidateHeadingRad) {
         near.emplace_back(distance, i);
       }
     }
@@ -433,9 +420,9 @@ StereoLoopClosure::observe(const std::int64_t stamp_ns, const cv::Mat& left,
       const Reading reading =
           impl.read(impl.keyframes_[old_index], old_index, keyframe, index);
       if (reading.accepted) {
-        const PoseGraphPose& other = impl.graph_.node(old_index);
-        places.emplace_back(other.position +
-                            aboutVertical(other.yaw_rad) * reading.edge.shift);
+        const PoseGraphPose& node = impl.graph_.node(old_index);
+        places.emplace_back(node.position +
+                            aboutVertical(node.yaw_rad) * reading.edge.shift);
       }
       // The closure with the most inliers; without one, the reading with the most.
       if (first || (reading.accepted && !best.accepted) ||
@@ -473,15 +460,11 @@ StereoLoopClosure::observe(const std::int64_t stamp_ns, const cv::Mat& left,
     if (act) {
       impl.graph_.addEdge(best.edge);
       impl.graph_.optimise(kLoopGraphIterations);
-      // The offset that puts the filter's pose where the obstacle memory has
-      // the keyframe's place: beside the first keyframe laid where a closure
-      // may pair with this one.
-      const PoseGraphPose solved =
-          impl.graph_.laid(index, best_index, kLoopCandidateRadiusM);
+      // The offset that puts the filter's pose where the graph puts the keyframe.
+      const PoseGraphPose& solved = impl.graph_.node(index);
       report.target.yaw_rad = wrapped(solved.yaw_rad - yaw);
       report.target.translation =
           solved.position - report.target.rotation() * pose.position_ned_m;
-      impl.published_ = solved;
     }
   }
   report.keyframes = impl.keyframes_.size();

@@ -653,18 +653,15 @@ image. A closure is one measurement, taken or dropped each time anew:
 | the closures of one keyframe within half a metre of one place | a place that answers from two keyframes is two places that look alike |
 
 A pose graph over the keyframes (four degrees of freedom, a small solver of
-our own on Eigen's sparse Cholesky) takes the closure: a node for each
-keyframe, the node before carried on by the published motion between the two,
-that motion as its edge, the closure's edge. Nothing moves before the keyframe
-the closure returns to; the route since is brought to agree. The published
-pose then follows, at the registration's bounded rate (0.2 m/s), the frame
-offset that puts the newest keyframe where the obstacle memory has its place
-(K116): against the first keyframe laid within 5 m of it, as the graph has the
-two, that one where it was laid. The graph moves keyframes whose depth the
-memory already holds, and a frame on its newest node published a later pass
-beside the first one's laying: a shaft of a patrol was laid eight times from
-(+0.70, +0.62) to (-0.37, -0.31) m off the truth (r5168), and its free section
-closed in from both sides. The closure moves the
+our own on Eigen's sparse Cholesky) takes the closure: a node where the
+published frame put its keyframe, an edge from the keyframe before as the two
+were laid, the closure's edge. Nothing moves before the keyframe the closure
+returns to, where the memory already lies; the route since is brought to
+agree, and the newest node gives the frame offset the published pose then
+follows at the registration's bounded rate (0.2 m/s). The frame sent where the
+first keyframe near was laid, the lidar's rule (K116), was flown on the stereo
+set and taken off: the estimate's error against the truth doubled and the
+later laps were laid no nearer the first (r5180, r5182). The closure moves the
 position and leaves the heading: the magnetometer's prior holds the heading
 to 0.3 to 0.7 degrees over a flight, a closure reads it no better, and a
 graph that took the closures' headings swung the route by a metre.

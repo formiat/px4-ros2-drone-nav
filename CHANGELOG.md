@@ -11,15 +11,17 @@ release names the asset tags it was validated with.
   had left stale the descent ran to its node budget twice a call and returned nothing; the call took the update and
   the session's reserve, the session repaired nothing, and a patrol's vehicle stood 209 s at a lap's start with the
   forward search 3.3 m from its goal (r5179). Replayed on that flight's bag the objective has its route within 3.7 s.
-- The published estimate's frame is the obstacle memory's (specification K116). An accepted loop closure, on the
-  lidar and on the stereo set, sends the frame so that the newest keyframe stands against the first keyframe laid
+- On the lidar the published estimate's frame is the obstacle memory's (specification K116). An accepted loop
+  closure sends the frame so that the newest keyframe stands against the first keyframe laid
   near it as the pose graph has the two, that one where it was laid; what the graph has taken off a stretch flown
   blind is added and not followed. The frame followed the graph's newest node before, and the graph shares a loop's
   error out over keyframes whose scans the memory already holds: a patrol's later lap was published a voxel beside
   the first lap's laying, the memory held a wall twice, routes already flown were revoked and the vehicle stood
   (three later laps of sixteen under their first, r5157, r5164, r5168). Replayed, the share of a later lap laid half
-  a voxel or more from the first falls from 0.58 to 0.19 on the lidar and from 0.87 to 0.63 on the stereo set, with
-  no false closure on eight records. `tools/lap_shift.py` measures that shift from a replay or a flight.
+  a voxel or more from the first falls from 0.58 to 0.19, with no false closure on seven records; flown, a later lap
+  is laid 0.05 to 0.07 m from the first at the median (0.06 to 0.29 m before). The same rule on the stereo set was flown
+  twice and taken off: the error against the truth doubled and the laps were laid no nearer (r5180, r5182).
+  `tools/lap_shift.py` measures that shift from a replay or a flight.
 - A vehicle without a route takes its first one where the planner's forward and backward searches meet
   (specification K115). Each search is best-first by the straight line and opened everything cheaper by it before
   the nodes beside its far end, which the other search had labelled long before: a patrol's vehicle stood 37 to
