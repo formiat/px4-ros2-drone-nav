@@ -4,7 +4,9 @@
 // closure is one measurement with its residual, and a pose graph over the
 // keyframes spreads its correction; what reaches the navigation is the frame
 // offset of item 40 (stereo_map_registration.hpp), which the published pose
-// follows at its bounded rates.
+// follows at its bounded rates. The offset puts a keyframe where the graph
+// has it against the first keyframe laid at its place, as that one was laid
+// (PoseGraph4Dof::laid): the obstacle memory stays as laid.
 //
 // A keyframe is laid every metre of path or fifteen degrees of heading: ORB
 // features of the left rectified image that have a match in the right one
@@ -146,7 +148,8 @@ struct StereoLoopClosureReport {
   Eigen::Vector3d shift_body{Eigen::Vector3d::Zero()};
   Eigen::Quaterniond turn_body{Eigen::Quaterniond::Identity()};
   bool accepted{false};
-  // The frame offset the graph asks for after an accepted closure.
+  // The frame offset that puts the keyframe where the obstacle memory has
+  // its place, after an accepted closure.
   MapFrameOffset target;
   double recognition_ms{0.0};
   std::uint64_t closures{0U};
@@ -164,7 +167,7 @@ public:
 
   // A keyframe: the rectified pair, the filter's pose at it and the frame
   // offset it is published under. With `act` an accepted closure enters the
-  // graph and the report carries the offset the graph asks for; without it
+  // graph and the report carries the frame offset it calls for; without it
   // (the measuring mode) the closure is read and nothing is moved.
   [[nodiscard]] StereoLoopClosureReport
   observe(std::int64_t stamp_ns, const cv::Mat& left, const cv::Mat& right,

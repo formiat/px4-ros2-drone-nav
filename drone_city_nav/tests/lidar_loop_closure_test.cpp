@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
@@ -177,6 +178,63 @@ TEST(LidarLoopClosure, ASlipCarriedOnTheImuIsClosedFromTheOldKeyframesPlace) {
   EXPECT_LT((report.target.apply(filter) - truth).norm(), 0.5)
       << LidarLoopClosure::summary(report) << " filter " << filter.transpose()
       << " truth " << truth.transpose();
+}
+
+// Two rounds of the square as the node runs them: a keyframe a second, its
+// reading taken at once, the published frame following each closure; the
+// filter drifts a third of what the other tests give it (0.2 m and a third
+// of a degree a round: the closure's candidates lie by the filter's poses,
+// which no closure corrects). The obstacle memory holds a place where the
+// first round's published estimate laid it, drift and all, and the second
+// round is to be published there: a frame that followed the graph's nodes,
+// which share the loop's error out over the first round, would lay the far
+// side a second time beside itself. (The square's keyframes lie half a metre
+// apart to the millimetre and the drift shortens the filter's steps on two
+// of its sides, four of them to under the candidates' two metres: the
+// spread is taken at three steps.)
+TEST(LidarLoopClosure, ALaterPassIsPublishedWhereTheFirstPassLaidThePlace) {
+  const std::vector<Eigen::Vector3d> hall = hallPoints();
+  const LidarInertialOdometryConfig estimator;
+  LidarLoopClosureConfig config;
+  config.candidate_spread_m = 1.4;
+  LidarLoopClosure closure{config, estimator};
+  std::vector<Eigen::Vector3d> laid;
+  for (int k = 0; k <= 400; ++k) {
+    const double s = 0.5 * k;
+    const TruePose truth = alongSquare(s);
+    const Drifted full = drifted(s);
+    const Eigen::Vector3d position =
+        truth.position + (full.position - truth.position) / 3.0;
+    const Eigen::Quaterniond rotation =
+        headingTo(truth.yaw_rad + s / 120.0 * std::numbers::pi / 540.0);
+    const LidarLoopClosure::Added added = closure.add(
+        k * kSecond,
+        thinLidarScan(scanFrom(hall, truth.position, headingTo(truth.yaw_rad)),
+                      estimator),
+        position, rotation, 0.0);
+    if (added.read) {
+      const LidarLoopClosureReport report = closure.read(added.index, true);
+      if (report.accepted) {
+        closure.retarget(report.target);
+      }
+    }
+    LidarInertialEstimate estimate;
+    estimate.stamp_ns = k * kSecond;
+    estimate.position_ned_m = position;
+    estimate.body_to_ned = rotation;
+    laid.emplace_back(closure.apply(estimate).position_ned_m - truth.position);
+  }
+  // The far side of the square, 50 to 70 m into each round: the first round
+  // laid it 0.08 to 0.12 m off the truth.
+  double first_round_off = 0.0;
+  double worst = 0.0;
+  for (std::size_t k = 100U; k <= 140U; ++k) {
+    first_round_off = std::max(first_round_off, laid[k].norm());
+    worst = std::max(worst, (laid[k + 240U] - laid[k]).norm());
+  }
+  EXPECT_GT(first_round_off, 0.1);
+  EXPECT_LT(worst, 0.04) << "the second round lays the far side " << worst
+                         << " m from where the first round laid it";
 }
 
 TEST(LidarLoopClosure, AnotherPlaceWhereTheEstimateSaysAnOldOneIsRefused) {

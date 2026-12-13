@@ -653,12 +653,18 @@ image. A closure is one measurement, taken or dropped each time anew:
 | the closures of one keyframe within half a metre of one place | a place that answers from two keyframes is two places that look alike |
 
 A pose graph over the keyframes (four degrees of freedom, a small solver of
-our own on Eigen's sparse Cholesky) takes the closure: a node where the
-published frame put its keyframe, an edge from the keyframe before as the two
-were laid, the closure's edge. Nothing moves before the keyframe the closure
-returns to, where the memory already lies; the route since is brought to
-agree, and the newest node gives the frame offset the published pose then
-follows at the registration's bounded rate (0.2 m/s). The closure moves the
+our own on Eigen's sparse Cholesky) takes the closure: a node for each
+keyframe, the node before carried on by the published motion between the two,
+that motion as its edge, the closure's edge. Nothing moves before the keyframe
+the closure returns to; the route since is brought to agree. The published
+pose then follows, at the registration's bounded rate (0.2 m/s), the frame
+offset that puts the newest keyframe where the obstacle memory has its place
+(K116): against the first keyframe laid within 5 m of it, as the graph has the
+two, that one where it was laid. The graph moves keyframes whose depth the
+memory already holds, and a frame on its newest node published a later pass
+beside the first one's laying: a shaft of a patrol was laid eight times from
+(+0.70, +0.62) to (-0.37, -0.31) m off the truth (r5168), and its free section
+closed in from both sides. The closure moves the
 position and leaves the heading: the magnetometer's prior holds the heading
 to 0.3 to 0.7 degrees over a flight, a closure reads it no better, and a
 graph that took the closures' headings swung the route by a metre.
@@ -883,8 +889,14 @@ healthy estimate (the scan thinned as the estimator registers it) and reads one 
 own, taking the reading twenty scans (2 s) after its keyframe whatever the thread's pace, so that a flight and its replay
 take it at the same scan. An accepted closure enters a pose graph over the keyframes with its heading
 (`pose_graph_4dof.hpp`, the stereo set's), and the estimate the node publishes, to the autopilot and to the
-mission check, follows the graph's frame by a bounded turn and shift (0.2 m/s and a degree a second). The obstacle
-memory stays as laid (K92).
+mission check, follows by a bounded turn and shift (0.2 m/s and a degree a second) the frame that puts the newest
+keyframe where the obstacle memory has its place (K116): against the first keyframe laid within 1.5 m of it, as
+the graph has the two, that one where it was laid, and what the graph has taken off a stretch carried on the IMU
+added, not followed. The obstacle memory stays as laid (K92). Until 2026-12-12 the frame followed the graph's
+newest node; the graph shares a loop's error out over keyframes already laid, so a later lap of a patrol was
+published 0.13 m at the median beside the first lap's laying, 58 percent of its scans half a voxel or more off
+(r5157's record replayed, `tools/lap_shift.py`); with the rule 0.05 m and 19 percent, the error against the truth
+0.16 m at the median against 0.11.
 
 The gates were set on seven records before any of the code (`tools/lio/closure_gates.cpp`, `closure_gates_read.py`;
 `log/tools/scm/part3/closure/gates.md`): the candidates are the old keyframes (30 s and 20 m of path back) within

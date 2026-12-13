@@ -37,6 +37,9 @@ struct Keyframe {
   double yaw_rad{0.0};
   double path_m{0.0};
   double dead_reckoned_s{0.0};
+  // The frame the closures had solved when this keyframe was added: the one
+  // its scan was laid in the obstacle memory with.
+  LidarFrameOffset laid;
 };
 
 // A candidate and the allowance its bound took for dead reckoning.
@@ -102,12 +105,15 @@ struct LidarLoopClosure::Impl {
       const std::size_t node = graph.nodeCount();
       const Keyframe& frame = *frames[node];
       graph.addNode(
-          PoseGraphPose{.position = frame.position, .yaw_rad = frame.yaw_rad});
+          PoseGraphPose{.position = frame.position, .yaw_rad = frame.yaw_rad},
+          PoseGraphPose{.position = frame.laid.apply(frame.position),
+                        .yaw_rad = wrapped(frame.laid.yaw_rad + frame.yaw_rad)});
       if (node == 0U) {
         continue;
       }
       const Keyframe& previous = *frames[node - 1U];
       const Eigen::Vector3d step = frame.position - previous.position;
+      const double carried_s = frame.dead_reckoned_s - previous.dead_reckoned_s;
       graph.addEdge(PoseGraphEdge{
           .from = node - 1U,
           .to = node,
@@ -118,9 +124,9 @@ struct LidarLoopClosure::Impl {
           // odometry's to the dead reckoning's growth, not to a centimetre.
           .shift_sigma_m = config.odometry_base_sigma_m +
                            config.odometry_step_sigma * step.norm() +
-                           config.dead_reckoning_mps *
-                               (frame.dead_reckoned_s - previous.dead_reckoned_s),
-          .turn_sigma_rad = config.odometry_turn_sigma_rad});
+                           config.dead_reckoning_mps * carried_s,
+          .turn_sigma_rad = config.odometry_turn_sigma_rad,
+          .blind = carried_s > 0.0});
     }
   }
 };
@@ -156,6 +162,7 @@ LidarLoopClosure::Added LidarLoopClosure::add(
   frame->yaw_rad = headingOf(frame->rotation);
   frame->dead_reckoned_s = dead_reckoned_s;
   const std::scoped_lock lock{impl_->mutex};
+  frame->laid = impl_->target;
   if (!impl_->keyframes.empty()) {
     frame->path_m = impl_->keyframes.back()->path_m +
                     (position_ned_m - impl_->keyframes.back()->position).norm();
@@ -345,11 +352,14 @@ LidarLoopClosureReport LidarLoopClosure::read(const std::size_t index, const boo
           .turn_sigma_rad = config.closure_turn_sigma_rad});
       impl_->graph.optimise(config.graph_iterations);
       ++impl_->closures;
-      // The offset that carries this keyframe's filter pose to its node.
-      const PoseGraphPose& node = impl_->graph.node(index);
-      report.target.yaw_rad = wrapped(node.yaw_rad - read.yaw_rad);
+      // The offset that carries this keyframe's filter pose to where the
+      // obstacle memory has its place: beside the first keyframe laid where
+      // a closure may pair with this one.
+      const PoseGraphPose place =
+          impl_->graph.laid(index, pair.candidate, config.maximum_claimed_m);
+      report.target.yaw_rad = wrapped(place.yaw_rad - read.yaw_rad);
       report.target.translation =
-          node.position - report.target.rotation() * read.position;
+          place.position - report.target.rotation() * read.position;
     }
   }
   report.closures = impl_->closures;

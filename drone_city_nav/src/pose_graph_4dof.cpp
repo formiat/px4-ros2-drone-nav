@@ -24,9 +24,42 @@ namespace {
 
 } // namespace
 
-std::size_t PoseGraph4Dof::addNode(const PoseGraphPose& pose) {
+std::size_t PoseGraph4Dof::addNode(const PoseGraphPose& pose,
+                                   const PoseGraphPose& laid) {
+  slip_when_laid_.push_back(nodes_.empty() ? Eigen::Vector3d{Eigen::Vector3d::Zero()}
+                                           : slipUpTo(nodes_.size() - 1U));
   nodes_.push_back(pose);
+  laid_.push_back(laid);
   return nodes_.size() - 1U;
+}
+
+Eigen::Vector3d PoseGraph4Dof::slipUpTo(const std::size_t node) const {
+  Eigen::Vector3d slip{Eigen::Vector3d::Zero()};
+  for (const PoseGraphEdge& edge : edges_) {
+    if (edge.blind && edge.to <= node) {
+      slip += headingFrame(nodes_[edge.from].yaw_rad) * residual(edge).position;
+    }
+  }
+  return slip;
+}
+
+PoseGraphPose PoseGraph4Dof::laid(const std::size_t node, const std::size_t old,
+                                  const double radius_m) const {
+  const PoseGraphPose& now = nodes_.at(node);
+  std::size_t first = old;
+  for (std::size_t k = 0U; k < old; ++k) {
+    if ((nodes_[k].position - now.position).norm() <= radius_m) {
+      first = k;
+      break;
+    }
+  }
+  const PoseGraphPose& at = nodes_.at(first);
+  const PoseGraphPose& was = laid_[first];
+  const double turn_rad = wrapped(was.yaw_rad - at.yaw_rad);
+  return PoseGraphPose{was.position +
+                           headingFrame(turn_rad) * (now.position - at.position) +
+                           slipUpTo(first) - slip_when_laid_[first],
+                       wrapped(now.yaw_rad + turn_rad)};
 }
 
 void PoseGraph4Dof::addEdge(const PoseGraphEdge& edge) {

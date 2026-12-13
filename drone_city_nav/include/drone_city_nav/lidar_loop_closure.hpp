@@ -9,10 +9,13 @@
 // (log/tools/scm/part3/closure/gates.md: no place taken for another, a
 // closure on 147 of their 155 loops) and dropped otherwise, every time anew.
 // A pose graph over the keyframes (pose_graph_4dof.hpp) takes the closure
-// with its heading, and the estimate's frame follows the graph by a bounded
-// turn and shift: the offset the node applies to what it publishes. The
-// filter is not touched, and nothing about a place is kept beyond its
-// keyframe.
+// with its heading, and the estimate's frame is put where the graph has the
+// keyframe against the first keyframe laid at its place, as that one was
+// laid (PoseGraph4Dof::laid: the obstacle memory stays as laid, and a frame
+// that followed the graph's own nodes laid a later pass a voxel beside the
+// first), by a bounded turn and shift: the offset the node applies to what
+// it publishes. The filter is not touched, and nothing about a place is kept
+// beyond its keyframe.
 
 #include "drone_city_nav/lidar_inertial_odometry.hpp"
 
@@ -108,8 +111,8 @@ struct LidarLoopClosureConfig {
 // estimator's pose stood 0.7 s while the thread waited.
 inline constexpr int kLidarLoopReadingScans{20};
 
-// From the filter's frame to the graph's: a turn about the vertical, then a
-// shift.
+// From the filter's frame to the published one, the obstacle memory's: a
+// turn about the vertical, then a shift.
 struct LidarFrameOffset {
   double yaw_rad{0.0};
   Eigen::Vector3d translation{Eigen::Vector3d::Zero()};
@@ -143,7 +146,8 @@ struct LidarLoopClosureReport {
   double claimed_m{0.0};
   double path_between_m{0.0};
   bool accepted{false};
-  // The frame offset the graph asks for after an accepted closure.
+  // The frame offset that puts the keyframe where the obstacle memory has
+  // its place, after an accepted closure.
   LidarFrameOffset target;
   double reading_ms{0.0};
   std::uint64_t closures{0U};
@@ -176,7 +180,7 @@ public:
 
   // The reading of the keyframe `index`: its candidates registered and gated,
   // from the keyframes up to it alone. With `act` an accepted closure enters
-  // the graph and the report carries the offset the graph asks for; without
+  // the graph and the report carries the frame offset it calls for; without
   // it (the measuring mode) nothing is moved. One reading at a time; it may
   // run on its own thread beside add().
   [[nodiscard]] LidarLoopClosureReport read(std::size_t index, bool act);
