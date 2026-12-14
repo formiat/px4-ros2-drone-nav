@@ -2194,7 +2194,22 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   1.37 of 2.20 and 1.13 of 2.17 m), no failed check, no contact; at the
   signal's return the memory's new frame (K77) was 1.04 s of its silence
   and the first rung was declared for 0.15 s over a vehicle already
-  stopped, the register's row of the memory's new frame. On the stereo set the offboard killed and the supervisor killed
+  stopped, the register's row of the memory's new frame. The matrix flown
+  again whole on that code (`9ad90ae9`, r5240 to r5262, twenty-one cells
+  and one of them twice): no contact but a landing in any; a planner, a
+  monitor or a memory hung or killed is rung 1 at 1.01 to 1.05 s and
+  rung 2 at 5.00 to 5.03 s of its silence and the stack's landing, an
+  estimator rung 1 at 0.51 to 0.54 s and rung 3 at 3.51 to 3.54 s, a
+  supervisor the executor's own rungs 3.90 to 4.00 s apart, each disarmed;
+  the offboard's and the agent's cells end in the autopilot's own landing
+  as before (cells that only a mode command to the autopilot would
+  close); the station lost and the battery drained are `home`
+  and a landing at home, the operator's commands executed on both sets
+  (the goal 0.41 and 0.60 m from the truth). In r5250 the vehicle never
+  left its start before the injection: the planner read the autopilot's
+  alignment reset as a new frame over a late callback and the memory did
+  not, the register's row of the decision of a new frame taken
+  separately; its cell was flown again (r5262). On the stereo set the offboard killed and the supervisor killed
   end as on the lidar (r4960, r4961).
 
   **What no process of the stack closes** (the offboard and the agent,
