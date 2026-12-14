@@ -2185,7 +2185,10 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   scripted operator's `stop`, `home` and new goal over the station's link
   are executed in one flight on each set (r4958: at rest 3.4 s after the
   stop at 3.2 m/s, the new goal acknowledged 0.53 m from the truth; r4963:
-  0.39 m). On the stereo set the offboard killed and the supervisor killed
+  0.39 m; flown again on `f24a04cb`, 2026-12-14, after the missions'
+  commands entered the supervisor's link: r5233 at rest 3.8 s after the stop
+  at 2.9 m/s, the goal 0.57 m from the truth, r5234 0.69 m, each landed and
+  disarmed with no contact and no rung declared). On the stereo set the offboard killed and the supervisor killed
   end as on the lidar (r4960, r4961).
 
   **What no process of the stack closes** (the offboard and the agent,
