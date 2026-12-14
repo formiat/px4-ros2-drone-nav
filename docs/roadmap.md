@@ -2089,7 +2089,12 @@ lidar reached in one flight of three (r5217: 0.71 m, 2.250 m/s; r5218 and r5219 
 r5219 the estimate slid 1.58 m along the corridor of y 218 in 8.3 s of weak information, at the rate of the
 flights before it (`tools/lio/weak_axis_slides.py`; the register's row of the axis the scans do not observe);
 Urban five and five without a failed check (r5220 to r5229: the stereo set 1.380 m/s, the lidar 2.307, every
-goal within 1.83 m and 0.81 m by the truth), no contact.
+goal within 1.83 m and 0.81 m by the truth), no contact. The cave's goal on the lidar, flown on the same flight
+code (`b8a77de7`, 2026-12-14, r5230 to r5232): three flights of three without a failed check and without a
+contact, the goal acknowledged 0.41, 0.92 and 0.87 m from the truth, 1.923, 1.863 and 1.866 m/s over 712, 1172
+and 1116 m (on `72fc1204`: 1.40, 0.31 and 0.21 m, 1.857, 1.742 and 2.027 m/s over 872, 689 and 709 m), 0, 16 and
+4 closures accepted and none false by the truth, the estimate 0.62, 0.93 and 0.34 m off at the 95th percentile
+(`tools/lio/survey_closures.py`).
 
 This item is complete when, on routes that return over seen ground, the
 estimate's error at the return is bounded by the closure on both sensor
