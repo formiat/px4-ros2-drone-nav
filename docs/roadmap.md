@@ -2188,7 +2188,13 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   0.39 m; flown again on `f24a04cb`, 2026-12-14, after the missions'
   commands entered the supervisor's link: r5233 at rest 3.8 s after the stop
   at 2.9 m/s, the goal 0.57 m from the truth, r5234 0.69 m, each landed and
-  disarmed with no contact and no rung declared). On the stereo set the offboard killed and the supervisor killed
+  disarmed with no contact and no rung declared). The open sky with the
+  signal lost, flown with the supervisor for the first time (r5239,
+  `b37ff3ca`): the three goals inside "two sigma plus 2 m" (4.29 of 4.96,
+  1.37 of 2.20 and 1.13 of 2.17 m), no failed check, no contact; at the
+  signal's return the memory's new frame (K77) was 1.04 s of its silence
+  and the first rung was declared for 0.15 s over a vehicle already
+  stopped, the register's row of the memory's new frame. On the stereo set the offboard killed and the supervisor killed
   end as on the lidar (r4960, r4961).
 
   **What no process of the stack closes** (the offboard and the agent,
