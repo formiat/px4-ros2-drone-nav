@@ -2442,7 +2442,17 @@ interface by its scripted station. Not yet in a release (after v0.9.0).
   0.901 and 0.977, 0.43 and 0.41 m, 0.96 and 1.06 m (the cameras' first
   pair, r5034 and r5035, came home with no frame: the survey from the pad
   found nothing within the pair's reach, repaired by the entry to the
-  volume). No contact, four landings.
+  volume). No contact, four landings. Flown again on the final flight code
+  (`919d94da`, 2026-12-14, after the planner's repairs K112, K115 and K117
+  and the hold of a command until the mission is ready), each at its first
+  attempt: the lidar's r5235 and r5236 covered 0.966 and 0.984, the distance
+  within 0.24 and 0.31 m of d at the 95th percentile and never under 0.93
+  and 0.90 m; the cameras' r5237 and r5238 0.992 and 1.000, 0.25 and 0.48 m,
+  never under 1.00 m; no contact, four landings (`tools/inspection_coverage.py`).
+  In r5238 one approach point of forty-three goals was acknowledged 2.05 m
+  from it by the truth: the route to it stalled 3.0 s with the vehicle at
+  rest 1.86 m from the point and the vehicle was captured there, the
+  register's row of a vehicle at rest at the rim of the capture radius.
 
 **The part's acceptance** (2026-12-09, `6201a87a`: the flight code of
 `145ec791`; Urban five and five, r5041 to r5051): ten counted of ten, no
