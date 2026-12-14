@@ -512,8 +512,11 @@ costs; a risk band does not independently remove a physically free rollout.
 
 Every bounded transport update publishes a small `ObstacleMemoryStatus` carrying
 the producer identity, monotonically increasing sequence, occupied count, and
-which larger artifacts were emitted for that update. The planner consumes this
-message for memory revision diagnostics without receiving the grid.
+which larger artifacts were emitted for that update, and the autopilot's reset
+counters the memory had seen when it posed the update's newest scan. The planner
+consumes this message for memory revision diagnostics without receiving the grid,
+and reads in the counters the memory's verdict on a reset of the autopilot's
+estimate (specification K77): the same lineage after the reset is the same frame.
 
 No-static production planning receives an adaptive `RawObstacleSnapshot3D` base and the latest
 cumulative `RawObstacleDelta3D` dirty chunks relative to that base. The direct

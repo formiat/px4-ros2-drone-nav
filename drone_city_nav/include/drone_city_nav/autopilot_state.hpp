@@ -150,4 +150,21 @@ inline constexpr double kAutopilotFrameResetMaximumIntervalS{0.2};
            kAutopilotFrameResetToleranceM);
 }
 
+// The memory's own verdict on a reset, as its consumer reads it (specification
+// K77). An update of the lineage the consumer held at the reset, whose newest
+// scan the memory posed after it had seen the counters the consumer has now,
+// is the memory still in the same frame: a new frame would have cleared it
+// into another lineage before that scan was integrated.
+[[nodiscard]] inline bool
+autopilotFrameKeptByMemory(const std::uint64_t lineage_at_reset,
+                           const std::uint64_t update_lineage,
+                           const std::uint8_t consumer_xy_reset_counter,
+                           const std::uint8_t consumer_z_reset_counter,
+                           const std::uint8_t memory_xy_reset_counter,
+                           const std::uint8_t memory_z_reset_counter) noexcept {
+  return lineage_at_reset != 0U && update_lineage == lineage_at_reset &&
+         memory_xy_reset_counter == consumer_xy_reset_counter &&
+         memory_z_reset_counter == consumer_z_reset_counter;
+}
+
 } // namespace drone_city_nav

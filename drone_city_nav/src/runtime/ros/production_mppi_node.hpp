@@ -452,12 +452,15 @@ private:
   mutable ExecutionEvidenceBoundary3D evidence_boundary_;
   ProductionMppiNavigation navigation_{};
   bool navigation_revision_exhausted_{false};
-  // Cleared only by node restart. Safe recovery needs one coordinated
-  // planner/offboard/world transform handoff, not a callback-local correction.
+  // Cleared by the memory's verdict on the reset (specification K77): a world
+  // of another lineage, or a status of the same lineage after the reset.
   bool navigation_frame_reset_unresolved_{false};
   // The raw world's lineage when the frame reset was latched: a world of
   // another lineage is the memory rebuilt in the new frame (K77).
   std::uint64_t frame_reset_raw_producer_instance_id_{0U};
+  // A reset of the autopilot's clock is a new frame whatever the memory
+  // reads in the counters: its verdict is not taken for it.
+  bool frame_reset_by_timestamp_epoch_{false};
   // The autopilot's reset counters are held against the first state the
   // stack accepted as authoritative, not the first message: an autopilot
   // aligning its estimator to a source it is still admitting resets its

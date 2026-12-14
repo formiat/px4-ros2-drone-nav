@@ -2208,8 +2208,9 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   (the goal 0.41 and 0.60 m from the truth). In r5250 the vehicle never
   left its start before the injection: the planner read the autopilot's
   alignment reset as a new frame over a late callback and the memory did
-  not, the register's row of the decision of a new frame taken
-  separately; its cell was flown again (r5262). On the stereo set the offboard killed and the supervisor killed
+  not, and it waited for a lineage that never came; its cell was flown
+  again (r5262), and the planner now takes the memory's verdict from
+  its status (specification K77). On the stereo set the offboard killed and the supervisor killed
   end as on the lidar (r4960, r4961).
 
   **What no process of the stack closes** (the offboard and the agent,

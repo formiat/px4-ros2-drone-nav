@@ -46,8 +46,11 @@ struct PersistentLidarScan3D {
   std::size_t cooperative_filtered{0U};
   bool altitude_valid{false};
   bool publish_debug{false};
-  // The autopilot's frame the scan's poses are in (specification K77).
+  // The autopilot's frame the scan's poses are in, and the autopilot's reset
+  // counters the memory had seen when it posed the scan (specification K77).
   std::uint64_t frame_epoch{0U};
+  std::uint8_t xy_reset_counter{0U};
+  std::uint8_t z_reset_counter{0U};
 };
 
 class ObstacleMemory3DWorker final {

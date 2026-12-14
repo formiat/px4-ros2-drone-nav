@@ -104,13 +104,17 @@ ObstacleMemoryTransport3D::~ObstacleMemoryTransport3D() {
 bool ObstacleMemoryTransport3D::enqueue(const ObservedOccupancyGrid3D& grid,
                                         const ObstacleMemory3DChanges& changes,
                                         const rclcpp::Time& stamp,
-                                        const bool publish_debug) {
+                                        const bool publish_debug,
+                                        const std::uint8_t autopilot_xy_reset_counter,
+                                        const std::uint8_t autopilot_z_reset_counter) {
   PendingUpdate update{.grid = grid,
                        .changes = changes,
                        .stamp = stamp,
                        .enqueued_at = std::chrono::steady_clock::now(),
                        .coalesced_updates = 0U,
-                       .publish_debug = publish_debug};
+                       .publish_debug = publish_debug,
+                       .autopilot_xy_reset_counter = autopilot_xy_reset_counter,
+                       .autopilot_z_reset_counter = autopilot_z_reset_counter};
   bool replaced{false};
   {
     const std::scoped_lock lock{queue_mutex_};
@@ -260,6 +264,8 @@ void ObstacleMemoryTransport3D::publishUpdate(PendingUpdate update) {
   status.raw_snapshot_published = snapshot_published;
   status.raw_delta_published = delta_published;
   status.full_snapshot_published = snapshot_published;
+  status.autopilot_xy_reset_counter = update.autopilot_xy_reset_counter;
+  status.autopilot_z_reset_counter = update.autopilot_z_reset_counter;
   status_pub_->publish(status);
 
   const double queue_age_ms =

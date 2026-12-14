@@ -96,6 +96,21 @@ TEST(Px4AutopilotAdapter, AResetBeyondTheToleranceIsANewFrame) {
   EXPECT_TRUE(autopilotFrameReset(previous, current, 0.1));
 }
 
+// r5250: the planner read the autopilot's alignment as a new frame over a late
+// callback and the memory did not; the memory's status settles it.
+TEST(Px4AutopilotAdapter, TheMemoryKeepsAFrameOnlyInTheLineageHeldAtTheReset) {
+  constexpr std::uint64_t kLineage{17U};
+  // A scan posed after the memory saw the reset, in the same lineage.
+  EXPECT_TRUE(autopilotFrameKeptByMemory(kLineage, kLineage, 4U, 2U, 4U, 2U));
+  // A scan posed before the memory saw the reset says nothing yet.
+  EXPECT_FALSE(autopilotFrameKeptByMemory(kLineage, kLineage, 4U, 2U, 3U, 2U));
+  EXPECT_FALSE(autopilotFrameKeptByMemory(kLineage, kLineage, 4U, 2U, 4U, 1U));
+  // The memory cleared into a new lineage: the world's commit takes it over.
+  EXPECT_FALSE(autopilotFrameKeptByMemory(kLineage, 18U, 4U, 2U, 4U, 2U));
+  // No world was held at the reset.
+  EXPECT_FALSE(autopilotFrameKeptByMemory(0U, 0U, 4U, 2U, 4U, 2U));
+}
+
 TEST(Px4AutopilotAdapter, AnUnusableHeadingOrAccelerationIsReportedAsSuch) {
   px4_msgs::msg::VehicleLocalPosition message = validLocalPosition();
   message.heading_good_for_control = false;

@@ -144,6 +144,22 @@ void ProductionMppiNode::onMemoryStatus(const msg::ObstacleMemoryStatus& message
       ingestion.synchronized_update->accepted()) {
     queueRawWorld3D(*ingestion.synchronized_update, 0.0);
   }
+  // Specification K77: the memory in the same frame. The world the planner
+  // holds is then the world of the frame it flies in.
+  const auto input_lock = evidence_boundary_.input();
+  if (navigation_frame_reset_unresolved_ && !frame_reset_by_timestamp_epoch_ &&
+      autopilotFrameKeptByMemory(
+          frame_reset_raw_producer_instance_id_, message.producer_instance_id,
+          navigation_.xy_reset_counter, navigation_.z_reset_counter,
+          message.autopilot_xy_reset_counter, message.autopilot_z_reset_counter)) {
+    navigation_frame_reset_unresolved_ = false;
+    RCLCPP_WARN(get_logger(),
+                "LOCAL_POSITION frame_reset_resolved=true producer=%" PRIu64
+                " same_frame=true xy_reset_counter=%u z_reset_counter=%u",
+                message.producer_instance_id,
+                static_cast<unsigned>(message.autopilot_xy_reset_counter),
+                static_cast<unsigned>(message.autopilot_z_reset_counter));
+  }
 }
 
 } // namespace drone_city_nav

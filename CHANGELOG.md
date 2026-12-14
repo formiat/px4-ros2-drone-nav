@@ -6,6 +6,13 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- A reset of the autopilot's estimate that the planner reads as a new frame and the obstacle memory does not no
+  longer holds the navigation for the rest of the flight (specification K77). The two take the decision each from
+  its own receive interval, and a planner callback that came 0.2 s late at the autopilot's alignment read a new
+  frame where the memory read centimetres: the planner waited for a memory lineage that never came, and a vehicle
+  hovered over its start (r5250). `ObstacleMemoryStatus` now carries the autopilot's reset counters the memory had
+  seen when it posed the update's newest scan; a status of the lineage held at the reset with the reset's counters
+  is the memory in the same frame, and the planner takes the navigation back in the world it holds.
 - The first route to a goal no longer ends on the first node the search expands inside the goal tolerance
   (specification K117). That node lies at the tolerance's edge, up to 2.0 m from the goal, and nothing looked for a
   nearer end afterwards: a survey's vehicle rested 1.67 m from a vantage and the vantage was acknowledged 2.36 m from

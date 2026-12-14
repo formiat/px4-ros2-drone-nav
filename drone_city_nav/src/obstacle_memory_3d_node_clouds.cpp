@@ -98,9 +98,15 @@ ObstacleMemory3DNode::processPendingCloud(const PendingPointCloud3D& pending) {
   LidarAcquisitionPoseResult acquisition;
   std::uint64_t pose_generation{0U};
   std::uint64_t frame_epoch{0U};
+  std::uint8_t xy_reset_counter{0U};
+  std::uint8_t z_reset_counter{0U};
   {
     const std::scoped_lock pose_lock{pose_history_mutex_};
     frame_epoch = frame_epoch_;
+    if (last_local_state_.has_value()) {
+      xy_reset_counter = last_local_state_->xy_reset_counter;
+      z_reset_counter = last_local_state_->z_reset_counter;
+    }
     acquisition = resolveLidarAcquisitionBeamPoses(
         lidar_pose_history_, timing, 1U, acquisition_pose_config_,
         use_px4_heading_for_scan_ ? std::nullopt
@@ -383,6 +389,8 @@ ObstacleMemory3DNode::processPendingCloud(const PendingPointCloud3D& pending) {
         .altitude_valid = pose.altitude_valid,
         .publish_debug = publish_current_cloud,
         .frame_epoch = frame_epoch,
+        .xy_reset_counter = xy_reset_counter,
+        .z_reset_counter = z_reset_counter,
     });
   }
   const auto processing_finished = std::chrono::steady_clock::now();

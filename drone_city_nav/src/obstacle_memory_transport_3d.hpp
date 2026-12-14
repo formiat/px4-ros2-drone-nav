@@ -36,7 +36,9 @@ public:
 
   [[nodiscard]] bool enqueue(const ObservedOccupancyGrid3D& grid,
                              const ObstacleMemory3DChanges& changes,
-                             const rclcpp::Time& stamp, bool publish_debug);
+                             const rclcpp::Time& stamp, bool publish_debug,
+                             std::uint8_t autopilot_xy_reset_counter,
+                             std::uint8_t autopilot_z_reset_counter);
 
 private:
   struct PendingUpdate {
@@ -46,6 +48,9 @@ private:
     std::chrono::steady_clock::time_point enqueued_at;
     std::uint64_t coalesced_updates{0U};
     bool publish_debug{false};
+    // The newest scan's (specification K77).
+    std::uint8_t autopilot_xy_reset_counter{0U};
+    std::uint8_t autopilot_z_reset_counter{0U};
   };
 
   void workerLoop(std::stop_token stop_token);

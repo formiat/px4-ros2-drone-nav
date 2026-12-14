@@ -197,7 +197,7 @@ void ObstacleMemory3DWorker::process(PersistentLidarScan3D scan) {
   const auto integration_finished = std::chrono::steady_clock::now();
   const bool transport_coalesced = transport_.enqueue(
       memory_.grid(), changes, rclcpp::Time{scan.acquisition_stamp_ns, RCL_ROS_TIME},
-      scan.publish_debug);
+      scan.publish_debug, scan.xy_reset_counter, scan.z_reset_counter);
   const auto finished = std::chrono::steady_clock::now();
 
   const double queue_age_ms =

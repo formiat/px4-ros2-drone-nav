@@ -177,7 +177,12 @@ void ProductionMppiNode::onLocalState(const AutopilotLocalState& message) {
       // the navigation stays unavailable until the world of that lineage
       // arrives (specification K77; queueRawWorld3D). Latched for the flight,
       // a 3.77 m reset on the satellite fix's return held r3268 and r3269 for
-      // the rest of theirs.
+      // the rest of theirs. The memory takes its own verdict from its own
+      // receive interval; where it keeps the frame, its status says so and
+      // the navigation is taken back in the lineage it had (onMemoryStatus):
+      // a callback late by 0.2 s at the autopilot's alignment read a new
+      // frame here and none there, and r5250 hovered over its start for the
+      // rest of its flight.
       const double interval_s =
           1.0e-9 * static_cast<double>(navigation.receive_stamp_ns -
                                        navigation_.receive_stamp_ns);
@@ -204,6 +209,7 @@ void ProductionMppiNode::onLocalState(const AutopilotLocalState& message) {
                     static_cast<unsigned>(navigation.z_reset_counter));
       } else {
         navigation_frame_reset_unresolved_ = true;
+        frame_reset_by_timestamp_epoch_ = angular_derivative.timestamp_epoch_reset;
         const RawWorldIngressSnapshot3D raw_world = raw_world_ingress_->snapshot();
         frame_reset_raw_producer_instance_id_ =
             raw_world.latest_raw_world != nullptr
