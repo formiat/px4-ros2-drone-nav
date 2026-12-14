@@ -198,6 +198,12 @@ private:
   double closest_goal_distance_m_{std::numeric_limits<double>::infinity()};
   PersistentPlannerNode3D closest_goal_node_{};
   bool closest_goal_node_available_{false};
+  // The nearest node to the mission goal expanded inside the goal tolerance
+  // with no connector to the goal, its distance, and the expansions since
+  // the first one: where the route ends when no nearer end is found.
+  std::optional<PersistentPlannerNode3D> nearest_terminal_;
+  double nearest_terminal_distance_m_{0.0};
+  std::size_t nearer_terminal_expansions_{0U};
   FeasibilityOpenQueue3D open_{};
   // Dense labels stamped with the generation that wrote them; a reset bumps
   // the generation instead of clearing the arrays. Each label also carries

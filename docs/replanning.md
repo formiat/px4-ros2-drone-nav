@@ -78,6 +78,19 @@ pass while nodes a metre from the goal were reached and passed by, and the
 search explored tens of thousands of nodes to exhaustion beside a goal it
 stood in reach of.
 
+The first node expanded inside the tolerance is not the route's end at once,
+though (specification K117). It lies at the tolerance's edge, the vehicle
+that rests there is captured there, and the search is retired with its first
+route resident, so nothing looks for a nearer end afterwards: one recorded
+survey's route ended 1.67 m from a vantage the next search reached exactly,
+and with the estimate 0.47 m off the vantage was acknowledged 2.36 m from it
+by the truth. From that node the search goes on toward the anchor for at most
+256 expansions (`kNearerTerminalExpansions`) and ends on a connector that
+clears, or on the anchor; the bound spent, or the frontier emptied, it ends
+on the nearest node it expanded inside the tolerance. The bound is what keeps
+it from the exhaustion above. `tools/route_ends.py` reads from a flight's log
+where the first and the last route to each goal ended.
+
 ## Successors And Suffix Repair
 
 A non-terminal route must retain enough certified suffix for:

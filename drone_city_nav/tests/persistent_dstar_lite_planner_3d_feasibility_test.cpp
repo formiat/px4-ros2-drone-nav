@@ -669,6 +669,49 @@ TEST(PersistentDStarLitePlanner3DTest,
   expectRawValid(path, *occupancy, planner.config().physical_footprint);
 }
 
+TEST(PersistentDStarLitePlanner3DTest,
+     AGoalBehindAWallIsReachedItselfNotAtTheTolerancesEdge) {
+  // A wall three cells wide stands between the approach and the goal. The
+  // first node the search expands inside the goal tolerance is before the
+  // wall, three metres from the goal with no straight connector to it, and
+  // the search used to end there. Going on round the wall's end it reaches
+  // the goal itself. The backward search is given one expansion an update,
+  // so the route is the forward search's own and not a meeting of the two.
+  auto occupancy = std::make_shared<ObservedOccupancyGrid3D>(
+      GridBounds3D{0.0, 0.0, 0.0, 1.0, 22, 9, 3});
+  for (int z = 0; z <= 2; ++z) {
+    for (int y = 3; y <= 5; ++y) {
+      ASSERT_TRUE(
+          occupancy->setState(GridIndex3D{15, y, z}, ObservedVoxelState::kOccupied));
+    }
+  }
+  PersistentPlannerConfig3D config = testConfig();
+  config.feasibility_first_enabled = true;
+  config.feasibility_goal_connector_reach_m = 3.2;
+  config.goal_tolerance_m = 3.2;
+  config.maximum_feasibility_expansions_per_update = 100000U;
+  config.maximum_feasibility_compute_time_ms = 900.0;
+  config.maximum_expansions_per_update = 1U;
+  PersistentDStarLitePlanner3D planner{config};
+  const Point3 start{1.5, 4.5, 1.5};
+  const Point3 goal{17.5, 4.5, 1.5};
+
+  PlannerUpdate3D update = planner.plan(request(start, goal, world(occupancy, 1U)));
+  for (int attempt = 0; attempt < 40 && !update.telemetry.feasibility_route_found;
+       ++attempt) {
+    update = planner.plan(request(start, goal, world(occupancy, 1U)));
+  }
+
+  ASSERT_TRUE(update.telemetry.feasibility_route_found)
+      << "closest_goal_m=" << update.telemetry.feasibility_closest_goal_distance_m;
+  EXPECT_EQ(update.telemetry.feasibility_meetings, 0U);
+  const std::vector<Point3>& path = candidate(update).points;
+  ASSERT_GE(path.size(), 2U);
+  EXPECT_LT(distance3D(path.back(), goal), 0.1)
+      << "expansions=" << update.telemetry.feasibility_expansions;
+  expectRawValid(path, *occupancy, planner.config().physical_footprint);
+}
+
 TEST(PersistentDStarLitePlanner3DTest, AGoalTheBodyCannotOccupyIsReachedAtItsAnchor) {
   // The goal sits a hand's width from the corridor wall: a point the body
   // cannot occupy, so no straight connector to it clears, while its anchor

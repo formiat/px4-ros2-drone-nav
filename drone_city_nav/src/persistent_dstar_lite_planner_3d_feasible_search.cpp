@@ -21,6 +21,9 @@ namespace drone_city_nav::detail {
 namespace {
 
 constexpr double kCostTolerance{1.0e-12};
+// The expansions the search spends on a nearer end after the first node it
+// expands inside the goal tolerance (see the terminal in advanceFrontier).
+constexpr std::size_t kNearerTerminalExpansions{256U};
 
 [[nodiscard]] bool approximatelyEqual(const double first,
                                       const double second) noexcept {
@@ -509,6 +512,18 @@ std::optional<std::vector<Point3>> FeasiblePathSearch3D::advanceFrontier(
       continue;
     }
     if (open_.empty()) {
+      // The frontier emptied while a nearer end was sought: the nearest node
+      // inside the tolerance is the route's end.
+      if (nearest_terminal_.has_value()) {
+        const std::vector<PersistentPlannerNode3D> nodes =
+            reconstructNodes(*nearest_terminal_);
+        std::optional<std::vector<Point3>> candidate =
+            nodes.empty() ? std::nullopt : pathFromNodes(endpoints, nodes, false);
+        if (candidate.has_value() &&
+            !lattice_->firstInvalidSegment(*candidate).has_value()) {
+          return candidate;
+        }
+      }
       exhausted = true;
       markClosedComponent();
       if (restarted) {
@@ -588,13 +603,33 @@ std::optional<std::vector<Point3>> FeasiblePathSearch3D::advanceFrontier(
     // edges could not pass, while nodes a metre from the goal were reached
     // and passed by, and the search explored thirty thousand nodes to
     // exhaustion beside the goal it stood in reach of.
+    //
+    // The first such node the search expands lies at the tolerance's edge,
+    // though, and the vehicle that rests there is captured there: a survey's
+    // route ended 1.67 m from a vantage the next search reached exactly, and
+    // with the estimate 0.47 m off the vantage was taken 2.36 m from it by
+    // the truth (r5210; in that flight 11 first routes of 67 ended over 0.5 m
+    // from their goals). The search goes on from it toward the anchor for a
+    // bounded number of expansions and ends on a connector that clears, on
+    // the anchor, or, the bound spent, on the nearest node it expanded inside
+    // the tolerance; the bound keeps it from the exhaustion above.
+    const double mission_goal_distance_m =
+        distance3D(current_point, endpoints.mission_goal);
+    const bool inside_tolerance = !current.goal_connector && !goal_connector_valid &&
+                                  mission_goal_distance_m <= config_->goal_tolerance_m;
+    if (inside_tolerance && (!nearest_terminal_.has_value() ||
+                             mission_goal_distance_m < nearest_terminal_distance_m_)) {
+      nearest_terminal_ = current.node;
+      nearest_terminal_distance_m_ = mission_goal_distance_m;
+    }
+    const bool connector_terminal = current.goal_connector && goal_connector_valid;
+    const bool at_anchor = inside_tolerance && current.node == goal_;
     const bool anchor_terminal =
-        !current.goal_connector && !goal_connector_valid &&
-        (current.node == goal_ || distance3D(current_point, endpoints.mission_goal) <=
-                                      config_->goal_tolerance_m) &&
-        distance3D(current_point, endpoints.mission_goal) <= config_->goal_tolerance_m;
-    if ((current.goal_connector && goal_connector_valid) || anchor_terminal) {
-      const std::vector<PersistentPlannerNode3D> nodes = reconstructNodes(current.node);
+        !connector_terminal && nearest_terminal_.has_value() &&
+        (at_anchor || ++nearer_terminal_expansions_ > kNearerTerminalExpansions);
+    if (connector_terminal || anchor_terminal) {
+      const std::vector<PersistentPlannerNode3D> nodes = reconstructNodes(
+          connector_terminal || at_anchor ? current.node : *nearest_terminal_);
       std::optional<std::vector<Point3>> candidate =
           nodes.empty() ? std::nullopt
                         : pathFromNodes(endpoints, nodes,
@@ -744,6 +779,8 @@ void FeasiblePathSearch3D::reset() noexcept {
   initialized_ = false;
   closest_goal_distance_m_ = std::numeric_limits<double>::infinity();
   closest_goal_node_available_ = false;
+  nearest_terminal_.reset();
+  nearer_terminal_expansions_ = 0U;
   frontier_exhausted_ = false;
   open_ = FeasibilityOpenQueue3D{};
   explored_ = 0U;

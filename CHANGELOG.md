@@ -6,6 +6,12 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- The first route to a goal no longer ends on the first node the search expands inside the goal tolerance
+  (specification K117). That node lies at the tolerance's edge, up to 2.0 m from the goal, and nothing looked for a
+  nearer end afterwards: a survey's vehicle rested 1.67 m from a vantage and the vantage was acknowledged 2.36 m from
+  it by the truth. The feasibility search goes on from that node toward the goal's anchor for at most 256 expansions
+  and ends on the goal by a connector that clears, on the anchor, or on the nearest node it expanded inside the
+  tolerance. `tools/route_ends.py` reads where the routes to each goal ended.
 - `tools/flight_sweep.py` counts a row of refused stops over a moving vehicle's refusals no more than two seconds
   apart: stops refused to a vehicle at rest, minutes apart, read as rows of 5 to 11 in surveys that stand at their
   vantages.
