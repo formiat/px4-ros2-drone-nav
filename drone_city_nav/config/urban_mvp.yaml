@@ -1059,9 +1059,11 @@ lidar_inertial_odometry_node:
     # lidar airframe); it MUST be fitted again for another vehicle; 0
     # switches the fusion off. The deviation is a scan's: 0.45 m/s of error
     # that stays for a second. A scan after one that left an axis to the IMU
-    # takes no outside level (the autopilot's level rests on this estimate's
-    # velocity there: r5112, 2.4 degrees off), and a degenerate axis that
-    # climbs takes the barometer's height along itself (deviation 0.5 m).
+    # takes the outside level about that axis alone (across it the
+    # autopilot's level rests on this estimate's velocity there: r5112, 2.4
+    # degrees off; about it a tunnel's scans hold little: r5191, 2.2 degrees
+    # off), and a degenerate axis that climbs takes the barometer's height
+    # along itself (deviation 0.5 m).
     rotor_drag_1ps: 0.104
     rotor_drag_velocity_deviation_mps: 1.4
     # An observed axis whose registered position lies farther from the prior

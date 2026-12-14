@@ -104,12 +104,18 @@ Per scan:
    which the estimate is unhealthy until a scan observes every axis or
    takes the drag (99.5 m off after 43 s of a straight tunnel, r3176). Two
    more hold a carried axis since 2026-12-10. A scan after one that left
-   an axis to the IMU takes no outside level: the autopilot's level rests
-   on the velocity this estimate gives it, so along that axis it follows
-   the estimate's own error (r5112: 1 to 2.4 degrees off along a sloped
-   tunnel, the estimate 5 m/s slow and 80 m behind in 18 s;
-   `tools/lio/carried_axis_truth.py`), and the scans hold the level against
-   the map laid while every axis was observed. And a degenerate axis that
+   an axis to the IMU takes no outside level across that axis: the
+   autopilot's level rests on the velocity this estimate gives it, so
+   along that axis it follows the estimate's own error (r5112: 1 to 2.4
+   degrees off along a sloped tunnel, the estimate 5 m/s slow and 80 m
+   behind in 18 s; `tools/lio/carried_axis_truth.py`), and the scans hold
+   that level against the map laid while every axis was observed. About
+   the axis the outside level is taken, since 2026-12-13: a tunnel is
+   nearly the same turned about its axis, and left to the scans the level
+   turned 0.9 to 2.2 degrees about it within eight seconds, the leak went
+   into the accelerometer's bias and a turn of the heading laid the bias
+   along the unobserved axis (r5191: 1.2 to 1.7 m of slide;
+   `tools/lio/replay_level.py`). And a degenerate axis that
    climbs takes the barometer's height along itself, a Kalman step a
    direction with a deviation of 0.5 m at the slope's ratio (a metre along
    a slope of one in eight is 0.125 m of height), against an offset of the

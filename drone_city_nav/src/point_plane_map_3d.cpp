@@ -236,7 +236,7 @@ struct PointPlaneMap3D::Impl {
     const Eigen::Matrix3d covariance =
         moments / static_cast<double>(count) - mean * mean.transpose();
     const Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> solver{covariance};
-    const Eigen::Vector3d values = solver.eigenvalues();
+    const Eigen::Vector3d& values = solver.eigenvalues();
     // A plane: the smallest spread is well below the middle one.
     if (!(values(0) < 0.25 * values(1))) {
       return;
@@ -427,12 +427,20 @@ PointPlaneRegistration3D registerPointsToPlanes(
       const Eigen::AngleAxisd error{config.tilt_prior_rotation *
                                     result.rotation.conjugate()};
       const Eigen::Vector3d tilt = error.angle() * error.axis();
-      const double weight_roll = config.tilt_prior_share * hessian(0, 0);
-      const double weight_pitch = config.tilt_prior_share * hessian(1, 1);
-      hessian(0, 0) += weight_roll;
-      hessian(1, 1) += weight_pitch;
-      gradient(0) -= weight_roll * tilt.x();
-      gradient(1) -= weight_pitch * tilt.y();
+      if (config.tilt_prior_about.head<2>().isZero()) {
+        const double weight_roll = config.tilt_prior_share * hessian(0, 0);
+        const double weight_pitch = config.tilt_prior_share * hessian(1, 1);
+        hessian(0, 0) += weight_roll;
+        hessian(1, 1) += weight_pitch;
+        gradient(0) -= weight_roll * tilt.x();
+        gradient(1) -= weight_pitch * tilt.y();
+      } else {
+        const Eigen::Vector2d about = config.tilt_prior_about.head<2>().normalized();
+        const double weight =
+            config.tilt_prior_share * about.dot(hessian.topLeftCorner<2, 2>() * about);
+        hessian.topLeftCorner<2, 2>() += weight * about * about.transpose();
+        gradient.head<2>() -= weight * about.dot(tilt.head<2>()) * about;
+      }
     }
     if (config.height_prior && config.height_prior_share > 0.0 && matched > 0U) {
       // The outside height as a prior on z, at its share of the points' own

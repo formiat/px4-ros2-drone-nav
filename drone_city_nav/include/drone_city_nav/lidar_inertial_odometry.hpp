@@ -144,9 +144,10 @@ struct LidarInertialOdometryConfig {
   // 2026-10-25: an IMU mount error of 0.4 degrees seeded a map tilt of 0.16
   // to 0.30 degrees and a height 0.35 to 0.53 m off at share zero, and at
   // share one the tilt's median was nought and the height within 0.17 m.
-  // A scan after one that left an axis to the IMU takes no outside level
-  // (specification K70): the autopilot's level rests on this estimate's
-  // velocity, and along that axis it follows the estimate's own error.
+  // A scan after one that left an axis to the IMU takes the outside level
+  // about that axis alone (specification K70): across it the autopilot's
+  // level rests on this estimate's velocity and follows the estimate's own
+  // error; about it the scans of a tunnel hold little.
   double tilt_prior_share{1.0};
   // An outside attitude older than this at the scan's stamp is not used.
   double maximum_attitude_age_s{0.2};

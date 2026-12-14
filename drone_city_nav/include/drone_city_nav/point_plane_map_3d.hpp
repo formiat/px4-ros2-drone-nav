@@ -80,6 +80,10 @@ struct PointPlaneRegistrationConfig3D {
   bool tilt_prior{false};
   Eigen::Quaterniond tilt_prior_rotation{Eigen::Quaterniond::Identity()};
   double tilt_prior_share{0.0};
+  // A horizontal direction the prior is priced about alone (the rotation
+  // about it; across it the level stays the registration's); zero prices
+  // both horizontal axes.
+  Eigen::Vector3d tilt_prior_about{Eigen::Vector3d::Zero()};
   // A prior on the pose's height: the z an outside height (the barometer,
   // against the datum of the rest) says, and the share of the points' own
   // information about z it weighs; zero is no prior. Held level, the map

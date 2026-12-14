@@ -66,6 +66,12 @@ release names the asset tags it was validated with.
   the barometer's height along itself. Replayed, that flight's record ends 4.8 m off at the most and the stand of
   107 s in the same tunnel (r5004) 3.9 m against 8.3; `tools/lio/carried_axis_truth.py` measures the level, the
   barometer and the drag against the truth.
+- A scan after one that left an axis to the IMU takes the outside level about that axis alone (specification K70).
+  With no outside level at all the estimate's level turned 0.9 to 2.2 degrees about a tunnel's axis within eight
+  seconds, the gravity that leaked went into the accelerometer's bias, and a turn of the heading at a stand laid
+  that bias along the unobserved axis: a survey's estimate slid 1.2 to 1.7 m down the finals world's sloped tunnel
+  (r5191, 1.84 m at the flight's 95th percentile). Replayed on that record the 95th percentile is 0.32 m against
+  1.29; `tools/lio/replay_level.py` reads a replay's level against the truth.
 - **Two more missions on the same core: a patrol and the inspection of an object** (roadmap item 47; specification
   F24, F25, R10, R11, K110; [docs/missions.md](docs/missions.md)), both ordered in flight through the flight
   supervisor's interface. The patrol flies the operator's route lap after lap as the mission monitor's goals: three

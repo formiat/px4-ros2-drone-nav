@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -44,7 +45,7 @@ TEST(PointPlaneMap3D, TheRegistrationRecoversTheBodyPoseFromAnOffsetPrior) {
   const Eigen::Vector3d body_position{1.0, 1.0, 1.0};
   std::vector<Eigen::Vector3d> body;
   for (std::size_t index = 0U; index < world.size(); index += 7U) {
-    body.push_back(world[index] - body_position);
+    body.emplace_back(world[index] - body_position);
   }
   const PointPlaneRegistration3D registration = registerPointsToPlanes(
       map, body, Eigen::Vector3d{1.2, 0.85, 1.1}, Eigen::Quaterniond::Identity(),
@@ -71,7 +72,7 @@ TEST(PointPlaneMap3D, TheTiltPriorPricesRollAndPitchByItsShareAndLeavesTheHeadin
   const Eigen::Vector3d body_position{1.0, 1.0, 1.0};
   std::vector<Eigen::Vector3d> body;
   for (std::size_t index = 0U; index < world.size(); index += 7U) {
-    body.push_back(world[index] - body_position);
+    body.emplace_back(world[index] - body_position);
   }
   const double one_degree = M_PI / 180.0;
   const Eigen::Quaterniond level_says{
@@ -84,26 +85,60 @@ TEST(PointPlaneMap3D, TheTiltPriorPricesRollAndPitchByItsShareAndLeavesTheHeadin
     return std::atan2(2.0 * (q.w() * q.z() + q.x() * q.y()),
                       1.0 - 2.0 * (q.y() * q.y() + q.z() * q.z()));
   };
-  double pitches[3];
-  const double shares[3] = {0.0, 1.0, 10.0};
-  for (int index = 0; index < 3; ++index) {
+  std::array<double, 3> pitches{};
+  const std::array<double, 3> shares{0.0, 1.0, 10.0};
+  for (std::size_t index = 0U; index < shares.size(); ++index) {
     PointPlaneRegistrationConfig3D config =
         registrationConfig(std::numeric_limits<std::int64_t>::max());
     config.tilt_prior = true;
     config.tilt_prior_rotation = level_says;
-    config.tilt_prior_share = shares[index];
+    config.tilt_prior_share = shares.at(index);
     const PointPlaneRegistration3D registration = registerPointsToPlanes(
         map, body, body_position, Eigen::Quaterniond::Identity(), config);
-    EXPECT_TRUE(registration.converged) << shares[index];
-    pitches[index] = pitch_of(registration.rotation);
+    EXPECT_TRUE(registration.converged) << shares.at(index);
+    pitches.at(index) = pitch_of(registration.rotation);
     EXPECT_LT(std::abs(yaw_of(registration.rotation)), 0.2 * one_degree)
-        << shares[index];
+        << shares.at(index);
   }
   EXPECT_LT(std::abs(pitches[0]), 0.05 * one_degree);
   EXPECT_GT(pitches[1], 0.25 * one_degree);
   EXPECT_LT(pitches[1], 0.95 * one_degree);
   EXPECT_GT(pitches[2], 0.9 * one_degree);
   EXPECT_LT(pitches[2], 1.05 * one_degree);
+}
+
+// The tilt prior about one horizontal axis: an outside level a degree off
+// about x and a degree off about y, priced about x alone at a share of ten,
+// turns the pose about x nearly the whole way and leaves it level about y.
+TEST(PointPlaneMap3D, TheTiltPriorAboutOneAxisLeavesTheLevelAcrossIt) {
+  const std::vector<Eigen::Vector3d> world = roomCorner();
+  PointPlaneMap3D map{
+      PointPlaneMapConfig3D{.cell_m = 0.4, .maximum_points_per_cell = 6U}};
+  map.insert(world, 1U, 0);
+  const Eigen::Vector3d body_position{1.0, 1.0, 1.0};
+  std::vector<Eigen::Vector3d> body;
+  for (std::size_t index = 0U; index < world.size(); index += 7U) {
+    body.emplace_back(world[index] - body_position);
+  }
+  const double one_degree = M_PI / 180.0;
+  PointPlaneRegistrationConfig3D config =
+      registrationConfig(std::numeric_limits<std::int64_t>::max());
+  config.tilt_prior = true;
+  config.tilt_prior_rotation =
+      Eigen::Quaterniond{Eigen::AngleAxisd{one_degree, Eigen::Vector3d::UnitY()} *
+                         Eigen::AngleAxisd{one_degree, Eigen::Vector3d::UnitX()}};
+  config.tilt_prior_share = 10.0;
+  config.tilt_prior_about = Eigen::Vector3d::UnitX();
+  const PointPlaneRegistration3D registration = registerPointsToPlanes(
+      map, body, body_position, Eigen::Quaterniond::Identity(), config);
+  EXPECT_TRUE(registration.converged);
+  const Eigen::Quaterniond& q = registration.rotation;
+  const double roll = std::atan2(2.0 * (q.w() * q.x() + q.y() * q.z()),
+                                 1.0 - 2.0 * (q.x() * q.x() + q.y() * q.y()));
+  const double pitch = std::asin(2.0 * (q.w() * q.y() - q.z() * q.x()));
+  EXPECT_GT(roll, 0.9 * one_degree);
+  EXPECT_LT(roll, 1.05 * one_degree);
+  EXPECT_LT(std::abs(pitch), 0.05 * one_degree);
 }
 
 // The height prior: the room's corner registered from the true pose with an
@@ -119,25 +154,25 @@ TEST(PointPlaneMap3D, TheHeightPriorPricesZByItsShareAndLeavesTheRest) {
   const Eigen::Vector3d body_position{1.0, 1.0, 1.0};
   std::vector<Eigen::Vector3d> body;
   for (std::size_t index = 0U; index < world.size(); index += 7U) {
-    body.push_back(world[index] - body_position);
+    body.emplace_back(world[index] - body_position);
   }
-  double rises[3];
-  const double shares[3] = {0.0, 1.0, 10.0};
-  for (int index = 0; index < 3; ++index) {
+  std::array<double, 3> rises{};
+  const std::array<double, 3> shares{0.0, 1.0, 10.0};
+  for (std::size_t index = 0U; index < shares.size(); ++index) {
     PointPlaneRegistrationConfig3D config =
         registrationConfig(std::numeric_limits<std::int64_t>::max());
     config.height_prior = true;
     config.height_prior_z_m = body_position.z() + 0.5;
-    config.height_prior_share = shares[index];
+    config.height_prior_share = shares.at(index);
     config.tilt_prior = true;
     config.tilt_prior_rotation = Eigen::Quaterniond::Identity();
     config.tilt_prior_share = 10.0;
     const PointPlaneRegistration3D registration = registerPointsToPlanes(
         map, body, body_position, Eigen::Quaterniond::Identity(), config);
-    EXPECT_TRUE(registration.converged) << shares[index];
-    rises[index] = registration.position.z() - body_position.z();
+    EXPECT_TRUE(registration.converged) << shares.at(index);
+    rises.at(index) = registration.position.z() - body_position.z();
     EXPECT_LT((registration.position.head<2>() - body_position.head<2>()).norm(), 0.05)
-        << shares[index];
+        << shares.at(index);
   }
   EXPECT_LT(std::abs(rises[0]), 0.02);
   EXPECT_GT(rises[1], 0.1);
@@ -163,7 +198,7 @@ TEST(PointPlaneMap3D, TheSearchReachesAsManyRingsOfCellsAsItIsGiven) {
   const Eigen::Vector3d body_position{1.0, 1.0, 1.0};
   std::vector<Eigen::Vector3d> body;
   for (std::size_t index = 0U; index < wall.size(); index += 7U) {
-    body.push_back(wall[index] - body_position);
+    body.emplace_back(wall[index] - body_position);
   }
   const Eigen::Vector3d prior = body_position + Eigen::Vector3d{0.8, 0.0, 0.0};
   PointPlaneRegistrationConfig3D config =

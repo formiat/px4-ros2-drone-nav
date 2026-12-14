@@ -197,7 +197,7 @@ registerScan(Submap& submap, const std::vector<Eigen::Vector3d>& points_body,
              const Eigen::Quaterniond& prior_rotation,
              const LidarInertialOdometryConfig& config, const double correspondence_m,
              const std::int32_t search_ring_cells, const Eigen::Quaterniond* tilt_prior,
-             const double* height_prior_z) {
+             const Eigen::Vector3d& tilt_about, const double* height_prior_z) {
   return registerPointsToPlanes(
       submap.map(), points_body, prior_position, prior_rotation,
       PointPlaneRegistrationConfig3D{
@@ -212,6 +212,7 @@ registerScan(Submap& submap, const std::vector<Eigen::Vector3d>& points_body,
           .tilt_prior_rotation =
               tilt_prior != nullptr ? *tilt_prior : Eigen::Quaterniond::Identity(),
           .tilt_prior_share = config.tilt_prior_share,
+          .tilt_prior_about = tilt_about,
           .height_prior = height_prior_z != nullptr,
           .height_prior_z_m = height_prior_z != nullptr ? *height_prior_z : 0.0,
           .height_prior_share = config.height_prior_share,
@@ -308,6 +309,8 @@ struct LidarInertialOdometry::Impl {
   bool has_registered{false};
   bool holding{false};
   bool axis_carried{false};
+  // The degenerate axis of the last registered scan when it had one alone.
+  Eigen::Vector3d carried_direction{Eigen::Vector3d::Zero()};
   // The stamp of the first scan of the run of scans with a degenerate axis
   // the estimate is in; zero outside one.
   std::int64_t degenerate_since_ns{0};
@@ -574,6 +577,7 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
   Eigen::Vector3d corrected_velocity = propagated.velocity;
   // Whether a degenerate axis of this scan took the rotors' drag.
   bool drag_fused = false;
+  Eigen::Vector3d carried_direction = Eigen::Vector3d::Zero();
   if (impl.submap.empty()) {
     healthy = !thinned.empty();
     estimate.matched_fraction = healthy ? 1.0 : 0.0;
@@ -592,13 +596,23 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
         impl.has_attitude && impl.config.tilt_prior_share > 0.0 &&
         std::llabs(stamp_ns - impl.attitude_stamp_ns) <=
             static_cast<std::int64_t>(impl.config.maximum_attitude_age_s * 1.0e9);
-    // While an axis rides the IMU the outside level is not taken: the
-    // autopilot's level rests on the velocity this estimate gives it, and
-    // along that axis the velocity is the level's own integral (r5112: the
-    // level 2.4 degrees off along a tunnel, the velocity 5 m/s). The scans
-    // hold the level against the map laid while every axis was observed.
+    // While an axis rides the IMU the outside level is taken about that axis
+    // alone. Across it the autopilot's level rests on the velocity this
+    // estimate gives it along the axis, the level's own integral (r5112: the
+    // level 2.4 degrees off along a tunnel, the velocity 5 m/s), and the
+    // scans hold the level against the map. About it the velocity is the
+    // observed one and the scans hold little: a tunnel is nearly the same
+    // turned about its axis (r5191: the level 0.9 to 2.2 degrees off about
+    // the axis within eight seconds, the autopilot's within 0.16; the
+    // gravity that leaked went into the accelerometer's bias, and a turn of
+    // the heading laid that bias along the axis).
+    const bool level_about_axis =
+        impl.axis_carried && impl.carried_direction.head<2>().norm() > 0.5;
     const Eigen::Quaterniond* tilt_prior =
-        level_fresh && !impl.axis_carried ? &impl.attitude : nullptr;
+        level_fresh && (!impl.axis_carried || level_about_axis) ? &impl.attitude
+                                                                : nullptr;
+    const Eigen::Vector3d tilt_about =
+        level_about_axis ? impl.carried_direction : Eigen::Vector3d::Zero();
     // The barometer's height against its datum, as the pose's z in NED (down).
     const bool height_datum_known = impl.height_datum_samples >= kHeightDatumSamples;
     const double height_prior_z =
@@ -614,9 +628,9 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
         height_read && std::abs(height_prior_z - prior_position.z()) <=
                            impl.config.maximum_height_innovation_m;
     const double* height_prior = height_fresh ? &height_prior_z : nullptr;
-    PointPlaneRegistration3D registration =
-        registerScan(impl.submap, thinned, prior_position, prior_rotation, impl.config,
-                     impl.config.maximum_correspondence_m, 1, tilt_prior, height_prior);
+    PointPlaneRegistration3D registration = registerScan(
+        impl.submap, thinned, prior_position, prior_rotation, impl.config,
+        impl.config.maximum_correspondence_m, 1, tilt_prior, tilt_about, height_prior);
     healthy = assess(registration);
     if (!healthy && impl.has_registered) {
       // The recovery searches one ring of cells further than the update and
@@ -630,7 +644,7 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
                        prior_rotation, impl.config,
                        impl.config.maximum_correspondence_m *
                            impl.config.recovery_correspondence_factor,
-                       kRecoverySearchRingCells, tilt_prior, height_prior);
+                       kRecoverySearchRingCells, tilt_prior, tilt_about, height_prior);
       if (assess(recovered)) {
         registration = recovered;
         healthy = true;
@@ -684,6 +698,8 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
         if (information / matched_points < impl.config.minimum_information_per_point) {
           ++estimate.degenerate_axes;
           degenerate.col(axis) = direction;
+          carried_direction =
+              estimate.degenerate_axes == 1U ? direction : Eigen::Vector3d::Zero();
         } else {
           const double observed_variance =
               std::max(residual_variance / information,
@@ -883,6 +899,7 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
     impl.registered_position = impl.position;
     impl.registered_velocity = impl.velocity;
     impl.axis_carried = estimate.degenerate_axes > 0U;
+    impl.carried_direction = carried_direction;
   } else if (impl.has_registered) {
     // Hold at the carried pose: the attitude keeps following the gyroscope,
     // the position waits for a scan that registers.
