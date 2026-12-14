@@ -9,7 +9,8 @@ the last one says where the vehicle was sent in the end. One line a log: the obj
 first and last routes ended over 0.5 m and over 1.5 m from the goal, the farthest last end, the captures and
 how many of them latched over 1.5 m from the goal by the estimate, and how long the first route took to come
 after the objective. With --rows, a row for every objective
-whose last route ended over 0.5 m from its goal.
+whose last route ended over 0.5 m from its goal. A point-to-point flight's goal comes from its scenario and no
+objective is accepted for it: such a log reads no objective (its capture is the MISSION_GOAL_CAPTURE line).
 """
 import math
 import re

@@ -2058,6 +2058,39 @@ back to 0.11 m. Its record replayed reads 4.06 m at the 95th percentile and 3.00
 and 1.29 m and 0.02 m with it, the slide in both: a closure corrects at a return and not before, and the axis is
 the register's row.
 
+r5191's slide had a cause of this item's own making, found on its record on 2026-12-13: the rule of 2026-12-10
+took the outside level away whole from a scan that follows a carried axis, the level turned about the tunnel's
+axis and the accelerometer's bias learned the leak (specification K70). With the outside level kept about the
+carried axis alone (`73927cce`) three finals surveys were flown (`73c2407b`), and one of them showed a second
+cause, the planner's: a first route that ended at the edge of its goal's tolerance and was never searched again
+(specification K117, `f64f8a36`). The surveys on both commits:
+
+| Flight | World | Commit | Path, m | Closures (false) | Estimate's error p50 / p95 / end, m | Home by the truth, m | Vantages, the farthest by the truth, m |
+|---|---|---|---|---|---|---|---|
+| r5209 | finals | `73c2407b` | 1447 | 115 (0) | 0.22 / 0.43 / 0.01 | 0.34 | 21, 0.81 |
+| r5210 | finals | `73c2407b` | 748 | 20 (0) | 0.14 / 0.51 / 0.16 | 0.35 | 35, 2.36 |
+| r5211 | finals | `73c2407b` | 819 | 37 (0) | 0.10 / 0.74 / 0.06 | 0.17 | 8, 0.92 |
+| r5212 | finals | `90e22064` | 1067 | 58 (0) | 0.10 / 0.41 / 0.01 | 0.20 | 19, 0.93 |
+| r5213 | finals | `90e22064` | 2027 | 157 (0) | 0.23 / 0.57 / 0.11 | the survey did not end in 1800 s | 90, 1.28 |
+| r5214 | finals | `90e22064` | 1108 | 69 (0) | 0.13 / 0.46 / 0.04 | 0.37 | 36, 0.98 |
+| r5215 | cave | `90e22064` | 2526 | 310 (0) | 0.07 / 0.28 / 0.02 | 0.23 | 52, 1.08 |
+| r5216 | cave | `90e22064` | 3020 | 357 (0) | 0.07 / 0.19 / 0.02 | 0.26 | 81, 0.98 |
+
+No contact and no false closure in the eight (r5208 beside them did not count by the simulator's factor), every
+flight at 0.74 m or under at the 95th percentile against r5191's 1.84. r5210's vantage acknowledged 2.36 m from
+the truth is K117's finding; on `90e22064` the farthest of 278 acknowledgements is 1.28 m, and no capture
+latched over 1.5 m from its goal by the estimate (`tools/route_ends.py`: one, two and none in the three flights
+before; a first route ended over 1.5 m from its goal for 0 to 3 goals a flight against 1 to 6). r5213's survey
+did not end in its 1800 s and so did not come home: it reached 70 goals where the others reached 6 to 30, at
+their pace, three in four of its clusters outside the volume, which it covered whole (`tools/survey_choices.py`; the register's
+row of the survey's ways and box). After the two repairs (specification A14): the finals world's goal on the
+lidar reached in one flight of three (r5217: 0.71 m, 2.250 m/s; r5218 and r5219 went down the shaft at (151,
+243) and ended their 900 s 45 and 75 m from the goal, the register's row of the maze of two levels), and in
+r5219 the estimate slid 1.58 m along the corridor of y 218 in 8.3 s of weak information, at the rate of the
+flights before it (`tools/lio/weak_axis_slides.py`; the register's row of the axis the scans do not observe);
+Urban five and five without a failed check (r5220 to r5229: the stereo set 1.380 m/s, the lidar 2.307, every
+goal within 1.83 m and 0.81 m by the truth), no contact.
+
 This item is complete when, on routes that return over seen ground, the
 estimate's error at the return is bounded by the closure on both sensor
 sets (the figure measured against stage 0's), no closure is accepted
