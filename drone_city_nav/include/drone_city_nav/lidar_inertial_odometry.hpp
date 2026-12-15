@@ -101,9 +101,9 @@ struct LidarInertialOdometryConfig {
   // -0.02 to -0.11 m/s^2 that walk by the minute on r3916's record, the
   // lidar airframe). Along a degenerate axis it is fused as that axis's
   // velocity with this deviation a scan (0.45 m/s of error that stays for a
-  // second, and as much again for each metre a second read: the coefficient
-  // is not one for every speed): on the record a horizontal axis left to it
-  // for 40 s ends with 0.21 m/s of velocity error at the median and 0.58 at
+  // second, and as much again for each metre a second the axis is carried
+  // at: the coefficient is not one for every speed): on the record a horizontal axis
+  // left to it for 40 s ends with 0.21 m/s of velocity error at the median and 0.58 at
   // the 95th percentile, on the IMU with its bias 0.46 and 1.20. Zero fuses
   // nothing. The coefficient is the airframe's and must be fitted for
   // another.

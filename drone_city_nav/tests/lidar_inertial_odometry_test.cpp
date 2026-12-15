@@ -511,6 +511,84 @@ TEST(LidarInertialOdometryTest, ACarriedAxisThatClimbsTakesTheBarometersHeight) 
   EXPECT_LT(sloped.position_ned_m.norm(), 1.0);
 }
 
+// The level tunnel flown along at 1 m/s from 5 m before its end: thirty
+// seconds with the end in the scans, then two with the end out of them, and the
+// estimate's place along the tunnel after the last scan. Over that scan's interval the
+// accelerometer reads the drag of a velocity `drag_velocity_shift_mps` away from what
+// it read before.
+[[nodiscard]] double alongAfterADragReading(const double drag_velocity_shift_mps) {
+  const Tunnel tunnel = tunnelPoints(0.0);
+  LidarInertialOdometryConfig config = testConfig();
+  config.rotor_drag_1ps = LidarInertialOdometryConfig{}.rotor_drag_1ps;
+  LidarInertialOdometry odometry{config};
+  const Eigen::Vector3d start{-5.0, 0.0, -2.0};
+  const Eigen::Quaterniond level = Eigen::Quaterniond::Identity();
+  odometry.initialize(0, start, 0.0);
+  for (int i = 1; i <= 100; ++i) {
+    odometry.addImu(restSample(i * kSecond / 100, level));
+  }
+  // A second of 1 m/s^2, then 1 m/s.
+  constexpr double kSpeed{1.0};
+  constexpr int kObservedScans{300};
+  constexpr int kCarriedScans{20};
+  LidarInertialEstimate estimate;
+  for (int k = 0; k <= kObservedScans + kCarriedScans; ++k) {
+    const std::int64_t stamp = kSecond + k * kSecond / 10;
+    if (k > 0) {
+      for (int i = 1; i <= 10; ++i) {
+        const std::int64_t imu_stamp = stamp - kSecond / 10 + i * kSecond / 100;
+        LidarInertialImuSample sample = restSample(imu_stamp, level);
+        sample.accelerometer_mps2.x() += imu_stamp <= 2 * kSecond ? kSpeed : 0.0;
+        if (k == kObservedScans + kCarriedScans) {
+          sample.accelerometer_mps2.x() -=
+              config.rotor_drag_1ps * drag_velocity_shift_mps;
+        }
+        odometry.addImu(sample);
+      }
+    }
+    const double seconds = 0.1 * k;
+    const Eigen::Vector3d truth =
+        start + Eigen::Vector3d{seconds < 1.0 ? 0.5 * kSpeed * seconds * seconds
+                                              : kSpeed * (seconds - 0.5),
+                                0.0, 0.0};
+    std::vector<Eigen::Vector3d> scan;
+    for (const Eigen::Vector3d& point : tunnel.corridor) {
+      if ((point - truth).norm() <= 30.0) {
+        scan.emplace_back(point - truth);
+      }
+    }
+    if (k <= kObservedScans) {
+      for (const Eigen::Vector3d& point : tunnel.end) {
+        scan.emplace_back(point - truth);
+      }
+    }
+    estimate = odometry.addScan(stamp, scan);
+    EXPECT_TRUE(estimate.healthy) << "scan " << k;
+    if (k > kObservedScans) {
+      EXPECT_GT(estimate.degenerate_axes, 0U) << "scan " << k;
+    }
+  }
+  return estimate.position_ned_m.x();
+}
+
+// The drag's reading scatters scan to scan, a metre a second and more either
+// way (r5274: 0.3 and 7.4 m/s against the truth's 4 to 5). Its deviation
+// grows with the speed, and the speed is the carried velocity's, not the
+// reading's own: by the reading's a reading is trusted the more the lower it
+// is, a low one at 0.3 m/s forty times a high one at 7.4 m/s, and the
+// estimate falls behind in every tunnel (r5271: two such scans moved it 0.65
+// and 1.62 m back, 6.2 m in 4.5 s; the goal acknowledged 5.94 m from it). A
+// reading 0.7 m/s under what the axis is carried at moves the estimate as
+// far back as one 0.7 m/s over moves it on.
+TEST(LidarInertialOdometryTest, ADragReadingUnderTheCarriedVelocityWeighsAsOneOver) {
+  const double carried = alongAfterADragReading(0.0);
+  const double back = carried - alongAfterADragReading(-0.7);
+  const double on = alongAfterADragReading(0.7) - carried;
+  EXPECT_GT(back, 1.0e-4);
+  EXPECT_GT(on, 1.0e-4);
+  EXPECT_NEAR(back, on, 0.2 * on);
+}
+
 // A scan that registers far from where the IMU carried the vehicle, beyond
 // the spread of both, is no measurement: a registration that slid into
 // another fit does not drag the estimate along.

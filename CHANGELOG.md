@@ -6,6 +6,13 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- The lidar-inertial estimator no longer falls behind along a tunnel's axis by the weight of the rotors' drag
+  (specification K70). The drag's velocity was fused with a deviation that grew with the speed of the reading
+  itself, so a reading was trusted the more the lower it was, and the readings scatter a metre a second and more
+  scan to scan: in a bare level tunnel flown at 4 to 5 m/s two low readings moved the position 0.65 and 1.62 m back
+  in a scan each, the estimate ended 6 m behind and the goal was acknowledged 5.94 m from it (r5271). The deviation
+  is now taken by the speed the axis is carried at. On the record of the same tunnel flown again (r5274) the
+  estimate's 95th percentile is 0.47 m where it was 8.71 m.
 - A reset of the autopilot's estimate that the planner reads as a new frame and the obstacle memory does not no
   longer holds the navigation for the rest of the flight (specification K77). The two take the decision each from
   its own receive interval, and a planner callback that came 0.2 s late at the autopilot's alignment read a new

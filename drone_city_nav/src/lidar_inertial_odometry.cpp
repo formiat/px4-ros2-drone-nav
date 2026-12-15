@@ -750,14 +750,19 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
               (across + impl.config.rotor_drag_1ps * body_velocity.head<2>());
         } else if (estimate.degenerate_axes > 0U &&
                    across.cwiseAbs().maxCoeff() < kMaximumRotorDragMps2) {
-          body_velocity.head<2>() = -across / impl.config.rotor_drag_1ps;
-          const Eigen::Vector3d drag_velocity = rotation * body_velocity;
           // The coefficient is not the same at every speed (the camera
           // estimator's ran 11 percent low at 1.8 m/s, specification K21):
-          // the deviation grows by itself for each metre a second read.
+          // the deviation grows by itself for each metre a second the axis
+          // is carried at. The carried velocity's speed, not the reading's:
+          // by its own speed a reading is trusted the more the lower it is,
+          // and the readings scatter a metre a second and more scan to scan
+          // (r5271, r5274: two readings of 0.3 m/s at 4.5 m/s moved the
+          // estimate 0.65 and 1.62 m back, one of 7.4 m/s 0.03 m on).
           const double deviation = impl.config.rotor_drag_velocity_deviation_mps *
                                    (1.0 + body_velocity.head<2>().norm());
           const double variance = deviation * deviation;
+          body_velocity.head<2>() = -across / impl.config.rotor_drag_1ps;
+          const Eigen::Vector3d drag_velocity = rotation * body_velocity;
           for (int axis = 0; axis < 3; ++axis) {
             const Eigen::Vector3d direction = degenerate.col(axis);
             if (direction.isZero()) {
