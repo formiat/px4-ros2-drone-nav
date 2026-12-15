@@ -168,6 +168,20 @@ TEST(InspectionPassesTest, TheNextPlanLeavesOutWhatAFrameSawAndWhatWasFlownForTw
 
 // r5034 and r5035: the stereo pair's survey of a box 16 m from the pad sent no
 // goal, and the inspection went home with no frame.
+TEST(InspectionPassesTest, AHeadingsErrorIsItsAngleFromFacingTheSurface) {
+  // r5318's frame 30: the surface's normal a little off the wall's, the
+  // heading 119.4 degrees.
+  const InspectionViewpoint leaning{.normal = Vec3{0.038, -0.998, -0.058}};
+  EXPECT_NEAR(inspectionHeadingError(leaning, 119.4 * std::numbers::pi / 180.0),
+              27.2 * std::numbers::pi / 180.0, 0.002);
+  // Across the turn's seam, and to either side alike.
+  const InspectionViewpoint west{.normal = Vec3{1.0, 0.0, 0.0}};
+  EXPECT_NEAR(inspectionHeadingError(west, -170.0 * std::numbers::pi / 180.0),
+              10.0 * std::numbers::pi / 180.0, 1.0e-9);
+  EXPECT_NEAR(inspectionHeadingError(west, 170.0 * std::numbers::pi / 180.0),
+              10.0 * std::numbers::pi / 180.0, 1.0e-9);
+}
+
 TEST(InspectionPassesTest, AVehicleOutsideTheVolumeEntersItAtItsNearestPoint) {
   const Point3 minimum{0.5, 37.5, 8.5};
   const Point3 maximum{9.5, 42.0, 15.5};

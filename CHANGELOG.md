@@ -6,6 +6,12 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- The hold at a captured goal finishes the turn the arrival began, and an inspection's frame waits for it
+  (specification K121). The capture ended the planned horizons and the gaze with them, so the heading stayed
+  where the capture found it: flown on straight legs of 2.5 m, an inspection took 42 frames of 64 with the
+  heading over 20 degrees past the surface and covered 0.888 of it (r5318). The hold now names the heading
+  the gaze was turning the vehicle to and the offboard closes it at the gaze's rate; the frame is taken at
+  rest and within 10 degrees of facing the surface, or after five seconds.
 - A path retained while its successor is sought follows its source in time (specification K120). The supervisor
   rebuilt the retained path at every controller tick, 20 ms, and read its source in whole control intervals of
   50 ms: no whole interval ever passed between two ticks, so the source's first control was flown for as long as

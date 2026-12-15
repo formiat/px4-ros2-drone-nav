@@ -111,24 +111,29 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPositionHold(
   }
   msg::MppiTrajectoryHorizon horizon = makeExecutionHorizon(
       cycle, *hold_valid_until_ns, ProductionMppiExecutionMode::kPositionHold, reason);
-  // A hold keeps the heading the vehicle has, but for one thing it turns to:
-  // the place of a body the memory read and no longer shows (K87). The
+  // A hold keeps the heading the vehicle has, but for two things it turns to.
+  // The place of a body the memory read and no longer shows (K87): the
   // offboard closes the heading to the one the hold names
   // (stationaryHoldYawRateRadps), so a vehicle held before such a place looks
   // at it and the place is either read or taken off; held 9 s with no
   // executable route, its heading 75 degrees off the place, a vehicle never
-  // looked (r4066). The route's own heading is not named here: a stationary
-  // hold never turned to it (the offboard held the measured heading), and
-  // the planned gaze closes it once a horizon is planned. A captured goal
-  // has nowhere to leave to.
+  // looked (r4066). And, at a captured goal, the heading the gaze was turning
+  // it to when the goal was captured (K121, the hold's target): the turn the
+  // arrival began is finished, a body's place is not looked for from a goal.
+  // The route's own heading is not named in the other holds: the planned
+  // gaze closes it once a horizon is planned.
   const mppi::MppiTickInput* const hold_input = cycle.controller.input;
-  const float hold_yaw =
-      config_.control.mppi.gaze_follows_motion && hold_input != nullptr &&
-              hold_input->gaze_place.has_value() &&
-              reason != ProductionMppiExecutionReason::kGoalCapture
-          ? std::atan2(hold_input->gaze_place->y - cycle.evidence.exact_initial_state.y,
-                       hold_input->gaze_place->x - cycle.evidence.exact_initial_state.x)
-          : cycle.evidence.exact_initial_state.yaw;
+  const bool goal_captured = reason == ProductionMppiExecutionReason::kGoalCapture;
+  float hold_yaw = cycle.evidence.exact_initial_state.yaw;
+  if (config_.control.mppi.gaze_follows_motion && hold_input != nullptr) {
+    if (goal_captured) {
+      hold_yaw = hold_input->target.yaw;
+    } else if (hold_input->gaze_place.has_value()) {
+      hold_yaw =
+          std::atan2(hold_input->gaze_place->y - cycle.evidence.exact_initial_state.y,
+                     hold_input->gaze_place->x - cycle.evidence.exact_initial_state.x);
+    }
+  }
   horizon.stationary_position_hold = true;
   horizon.stationary_hold_position.x = owned_hold_position.x;
   horizon.stationary_hold_position.y = owned_hold_position.y;

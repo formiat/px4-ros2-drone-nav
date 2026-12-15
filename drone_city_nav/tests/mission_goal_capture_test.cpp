@@ -266,6 +266,59 @@ TEST(MissionGoalCaptureLatchTest, NewMissionResetsLatch) {
   EXPECT_FALSE(result.latched);
 }
 
+// The hold at a captured goal finishes the turn the arrival began (r5318: an
+// inspection's frames looked 20 to 47 degrees past their surface, the heading
+// kept where the capture found it).
+TEST(MissionGoalCaptureLatchTest,
+     ACapturedGoalKeepsTheHeadingTheGazeNamedOnTheWayToIt) {
+  MissionGoalCaptureLatch latch;
+  const Point3 goal{10.0, 10.0, 18.0};
+  mppi::State away;
+  away.x = 4.0F;
+  away.y = 10.0F;
+  away.z = 18.0F;
+  away.vx = 1.0F;
+  mppi::State resting;
+  resting.x = 10.0F;
+  resting.y = 10.0F;
+  resting.z = 18.0F;
+
+  // The first observation of a goal carries what the gaze named on the way to
+  // the goal before.
+  EXPECT_FALSE(
+      latch
+          .update(MissionGoalCaptureObservation{.mission_goal = goal,
+                                                .state = away,
+                                                .terminal_route_available = true,
+                                                .gaze_heading_rad = 0.5F})
+          .arrival_heading_rad.has_value());
+  EXPECT_FALSE(
+      latch
+          .update(MissionGoalCaptureObservation{.mission_goal = goal,
+                                                .state = away,
+                                                .terminal_route_available = true,
+                                                .gaze_heading_rad = 1.6F})
+          .arrival_heading_rad.has_value());
+  // Captured by a tick that planned nothing, and held on.
+  for (int tick = 0; tick < 2; ++tick) {
+    const MissionGoalCaptureResult captured =
+        latch.update(MissionGoalCaptureObservation{
+            .mission_goal = goal, .state = resting, .terminal_route_available = true});
+    ASSERT_TRUE(captured.latched);
+    EXPECT_FLOAT_EQ(captured.arrival_heading_rad.value_or(0.0F), 1.6F);
+  }
+
+  // A goal captured where the vehicle already rests was not flown to: the
+  // hold keeps the heading the vehicle has.
+  const MissionGoalCaptureResult next = latch.update(
+      MissionGoalCaptureObservation{.mission_goal = Point3{10.2, 10.0, 18.0},
+                                    .state = resting,
+                                    .terminal_route_available = true,
+                                    .gaze_heading_rad = 2.0F});
+  ASSERT_TRUE(next.latched);
+  EXPECT_FALSE(next.arrival_heading_rad.has_value());
+}
+
 TEST(MissionGoalCaptureLatchTest, RequiresThreeDimensionalCapture) {
   MissionGoalCaptureLatch latch;
   mppi::State state;

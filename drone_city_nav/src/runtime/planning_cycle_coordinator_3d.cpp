@@ -390,6 +390,15 @@ PlanningCycleCoordinator3D::prepare(const PlanningCycleRequest3D& request) {
                 .terminal_route_available = route_reaches_mission_goal,
                 .leg_follows =
                     request.objective != nullptr && request.objective->leg_follows,
+                .gaze_heading_rad =
+                    request.previous_result != nullptr &&
+                            (request.previous_result->gaze.rule ==
+                                 mppi::GazeRule::kMotion ||
+                             request.previous_result->gaze.rule ==
+                                 mppi::GazeRule::kRest)
+                        ? std::optional<float>{request.previous_result->gaze
+                                                   .target_yaw_rad}
+                        : std::nullopt,
                 .stamp_ns = request.now_ns,
             })
           : MissionGoalCaptureResult{};
@@ -693,11 +702,16 @@ PlanningCycleCoordinator3D::prepare(const PlanningCycleRequest3D& request) {
   } else if (output.controller.goal_capture.latched) {
     output.controller.planning_state =
         ProductionMppiPlanningState::kMissionGoalPositionHold;
+    // The hold at a captured goal names the heading the gaze was turning the
+    // vehicle to when it was captured: the capture ends the planned horizons,
+    // and the turn with them, wherever the heading then is (r5318: 20 to 47
+    // degrees short of the surface a frame was to face, 42 frames of 64).
     target = mppi::State{
         .x = static_cast<float>(request.mission_goal.x),
         .y = static_cast<float>(request.mission_goal.y),
         .z = static_cast<float>(request.mission_goal.z),
-        .yaw = request.navigation.state.yaw,
+        .yaw = output.controller.goal_capture.arrival_heading_rad.value_or(
+            request.navigation.state.yaw),
     };
     output.controller.speed_policy.reference_speed_mps = 0.0;
     output.controller.speed_policy.target_lookahead_m = 0.0;

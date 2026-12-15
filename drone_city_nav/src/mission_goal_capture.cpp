@@ -63,6 +63,12 @@ MissionGoalCaptureLatch::update(const MissionGoalCaptureObservation& observation
     latched_ = false;
     reached_approach_end_ = false;
     resting_closest_m_.reset();
+    // The heading this observation carries was named on the way to the goal
+    // before.
+    arrival_heading_rad_.reset();
+  } else if (!latched_ && observation.gaze_heading_rad.has_value() &&
+             std::isfinite(*observation.gaze_heading_rad)) {
+    arrival_heading_rad_ = observation.gaze_heading_rad;
   }
 
   result.distance_m =
@@ -111,6 +117,9 @@ MissionGoalCaptureLatch::update(const MissionGoalCaptureObservation& observation
     result.newly_latched = true;
   }
   result.latched = latched_;
+  if (latched_) {
+    result.arrival_heading_rad = arrival_heading_rad_;
+  }
   return result;
 }
 

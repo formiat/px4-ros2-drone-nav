@@ -36,6 +36,10 @@ struct MissionGoalCaptureObservation {
   bool terminal_route_available{false};
   // Another leg follows this goal: the vehicle leaves it at once.
   bool leg_follows{false};
+  // The heading the gaze named at the last planned horizon, by the motion or
+  // by where the route leaves; none when no horizon was planned or the gaze
+  // named none.
+  std::optional<float> gaze_heading_rad{};
   std::int64_t stamp_ns{0};
 };
 
@@ -44,6 +48,9 @@ struct MissionGoalCaptureResult {
   bool newly_latched{false};
   double distance_m{0.0};
   double speed_mps{0.0};
+  // Captured: the heading the gaze was turning the vehicle to on its way to
+  // this goal, for the hold to finish the turn.
+  std::optional<float> arrival_heading_rad{};
 };
 
 class MissionGoalCaptureLatch final {
@@ -64,6 +71,8 @@ private:
   bool reached_approach_end_{false};
   // The closest the vehicle has rested to the goal inside the radius, and
   // when it got there; unset while it moves or is outside.
+  // The last heading the gaze named on the way to this goal.
+  std::optional<float> arrival_heading_rad_;
   std::optional<double> resting_closest_m_;
   std::int64_t resting_closest_stamp_ns_{0};
 };

@@ -220,6 +220,13 @@ std::optional<Point3> inspectionEntry(const Point3& volume_minimum,
   return entry;
 }
 
+double inspectionHeadingError(const InspectionViewpoint& viewpoint,
+                              const double yaw_rad) noexcept {
+  return std::abs(
+      std::remainder(yaw_rad - std::atan2(-viewpoint.normal.y, -viewpoint.normal.x),
+                     2.0 * std::numbers::pi));
+}
+
 double occupiedDistance(const ObservedOccupancyGrid3D& grid, const Point3& point,
                         const double reach_m) {
   const GridBounds3D& bounds = grid.bounds();

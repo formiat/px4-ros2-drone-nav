@@ -111,6 +111,11 @@ planInspection(const ObservedOccupancyGrid3D& grid,
                                                     const Point3& vehicle,
                                                     double capture_m);
 
+// How far a heading is from facing a viewpoint's surface, along the level
+// reverse of its normal: an angle, never negative.
+[[nodiscard]] double inspectionHeadingError(const InspectionViewpoint& viewpoint,
+                                            double yaw_rad) noexcept;
+
 // The distance from a point to the nearest occupied cell's centre within
 // `reach_m` of it, or `reach_m` when there is none.
 [[nodiscard]] double occupiedDistance(const ObservedOccupancyGrid3D& grid,

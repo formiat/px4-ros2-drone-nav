@@ -550,8 +550,12 @@ private:
       return;
     }
     const double settled_s = static_cast<double>(now_ns - settle_since_ns_) * 1.0e-9;
+    const bool settled =
+        speed_mps_ <= kSettledSpeedMps &&
+        (!heading_valid_ || plan_.viewpoints.empty() ||
+         inspectionHeadingError(plan_.viewpoints.front(), yaw_rad_) <= kFacingRad);
     if (stage_ == PassStage::kSettle && settled_s >= kSettleMinimumS &&
-        (speed_mps_ <= kSettledSpeedMps || settled_s >= kSettleMaximumS)) {
+        (settled || settled_s >= kSettleMaximumS)) {
       logFrame(now_ns);
       if (heading_valid_) {
         frames_taken_.push_back(
@@ -572,8 +576,7 @@ private:
     const double distance = (position_.x - viewpoint.surface.x) * normal.x +
                             (position_.y - viewpoint.surface.y) * normal.y +
                             (position_.z - viewpoint.surface.z) * normal.z;
-    const double error = std::remainder(yaw_rad_ - std::atan2(-normal.y, -normal.x),
-                                        2.0 * std::numbers::pi);
+    const double error = inspectionHeadingError(viewpoint, yaw_rad_);
     RCLCPP_INFO(get_logger(),
                 "INSPECTION_FRAME index=%zu stamp_ns=%" PRId64
                 " position=(%.3f,%.3f,%.3f) yaw_deg=%.1f heading_valid=%s "
@@ -581,7 +584,7 @@ private:
                 "surface=(%.3f,%.3f,%.3f) normal=(%.3f,%.3f,%.3f)",
                 frames_, now_ns, position_.x, position_.y, position_.z,
                 yaw_rad_ * 180.0 / std::numbers::pi, heading_valid_ ? "true" : "false",
-                std::abs(error) * 180.0 / std::numbers::pi, distance, speed_mps_,
+                error * 180.0 / std::numbers::pi, distance, speed_mps_,
                 viewpoint.surface.x, viewpoint.surface.y, viewpoint.surface.z, normal.x,
                 normal.y, normal.z);
     ++frames_;
@@ -667,10 +670,15 @@ private:
   // the first approach from where the survey left the vehicle, 36 m off, took
   // a detour of some 160 s (r5030, whose 120 s gave up three goals there).
   static constexpr double kPassGoalTimeoutS{300.0};
-  // The frame at a viewpoint: the vehicle rested a second, below this speed,
-  // or five seconds whatever its speed.
+  // The frame at a viewpoint: the vehicle rested a second, below this speed
+  // and facing the surface within this angle, or five seconds whatever its
+  // speed and heading. The hold at the captured viewpoint finishes the turn
+  // the leg in began and closes the heading to within 0.1 rad of the one it
+  // names (K121); taken on the speed alone, 42 frames of 64 looked 20 to 47
+  // degrees past the surface and 71 points were given up unframed (r5318).
   static constexpr double kSettleMinimumS{1.0};
   static constexpr double kSettledSpeedMps{0.2};
+  static constexpr double kFacingRad{10.0 * std::numbers::pi / 180.0};
   static constexpr double kSettleMaximumS{5.0};
 
   enum class PassStage : std::uint8_t {

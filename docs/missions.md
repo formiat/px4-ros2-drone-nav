@@ -261,7 +261,11 @@ only where nothing occupied stands nearer than d less a voxel and never
 inside the clearance law; each flown as two goals of the one planner, an
 approach point
 2.5 m farther out and then the viewpoint, so that the last motion, which the
-vehicle's nose follows, faces the surface. At rest there the frame is logged
+vehicle's nose follows, faces the surface. The leg is shorter than the turn
+(2.5 s for half a turn at 0.8 rad/s), so the hold at the captured viewpoint
+finishes it (specification K121). At rest there for a second, the heading
+within 10 degrees of facing the surface, or after five seconds whatever they
+are, the frame is logged
 with the pose and the time (`INSPECTION_FRAME`; the pictures themselves are
 the flight's record's). After every viewpoint the passes are planned again
 on the memory as it then is, leaving out what the frames taken saw from
