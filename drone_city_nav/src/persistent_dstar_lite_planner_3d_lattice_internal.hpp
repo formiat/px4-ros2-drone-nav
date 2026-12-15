@@ -581,16 +581,27 @@ public:
   // The same curve scaled to another reach: unity at and beyond it.
   [[nodiscard]] double rankingFactorForBodyClearance(double body_clearance_m,
                                                      double distance_m) const noexcept;
-  // Worst ranking factor sampled along one segment of a point path: what the
-  // segment's translation time is scaled by. It depends on the segment's
-  // geometry alone, so a path's factors survive every edit that leaves the
-  // segment in place.
-  [[nodiscard]] double rankedSegmentFactor(const Point3& first,
-                                           const Point3& second) const;
-  // Execution time of a point path with every segment scaled by the worst
-  // ranking factor sampled along it; stationary turn time is not scaled.
+  // How the factors sampled along a segment make the segment's own.
+  enum class SegmentRanking3D : std::uint8_t {
+    // Each sample weighs the length it stands for: the segment costs what its
+    // metres cost, and the same cut into pieces. Routes are compared so.
+    kMean,
+    // The whole segment at its tightest sample. The open sky's leg chooses
+    // its climb so: a slant beside a crown is as slow as its clearance makes
+    // it.
+    kWorst,
+  };
+  // Ranking factor of one segment of a point path: what the segment's
+  // translation time is scaled by. It depends on the segment's geometry
+  // alone, so a path's factors survive every edit that leaves the segment in
+  // place.
+  [[nodiscard]] double rankedSegmentFactor(const Point3& first, const Point3& second,
+                                           SegmentRanking3D ranking) const;
+  // Execution time of a point path with every segment scaled by its ranking
+  // factor; stationary turn time is not scaled.
   [[nodiscard]] double rankedPathTimeS(const std::vector<Point3>& path,
-                                       const FlightPathTimeProfile3D& profile) const;
+                                       const FlightPathTimeProfile3D& profile,
+                                       SegmentRanking3D ranking) const;
   // Drops every cached node clearance; they are re-derived lazily.
   void resetNodeClearances() noexcept;
   // Drops cached clearances of nodes whose raw surroundings changed.

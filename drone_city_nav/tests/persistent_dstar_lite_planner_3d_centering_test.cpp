@@ -293,5 +293,49 @@ TEST(PersistentDStarLitePlanner3DTest, TheShortcutPassStopsAtTheDeadline) {
   EXPECT_EQ(factor_calls, 0U);
 }
 
+// A segment is ranked by the mean of the factor along it, so it costs what its
+// pieces cost. Scaled whole by its worst sample, the straight approach to a
+// goal beside a wall ranked as a crawl from its first metre, and a way round
+// of many short segments took its place (r5313, r5314: a quarter of the
+// inspection's legs of 2.5 m began on routes of 6 to 17 m, and the vehicle
+// came within the clearance law of the wall on two of them).
+TEST(PersistentDStarLitePlanner3DTest, ASegmentRanksAsItsPiecesDo) {
+  auto occupancy = std::make_shared<ObservedOccupancyGrid3D>(
+      GridBounds3D{0.0, 0.0, 0.0, 0.25, 64, 64, 32});
+  // A wall across the grid, its face at y = 12 m.
+  for (int x = 0; x < 64; ++x) {
+    for (int z = 0; z < 32; ++z) {
+      ASSERT_TRUE(occupancy->setState({x, 48, z}, ObservedVoxelState::kOccupied));
+    }
+  }
+  PersistentPlannerConfig3D config = testConfig();
+  config.minimum_horizontal_step_m = 2.0;
+  config.clearance_ranking_weight = 1.5;
+  config.tracking_error_tube.response_time_s = 0.075;
+  detail::PlannerLattice3D lattice{config};
+  const PersistentPlannerWorld3D resident = world(occupancy, 1U);
+  lattice.configureGridGeometry(*resident.bounds());
+  lattice.installWorld(resident);
+
+  // Toward the wall, from five metres off it to one.
+  const Point3 far{8.0, 7.0, 4.0};
+  const Point3 middle{8.0, 9.0, 4.0};
+  const Point3 near{8.0, 11.0, 4.0};
+  using Ranking = detail::PlannerLattice3D::SegmentRanking3D;
+  const double whole = lattice.rankedSegmentFactor(far, near, Ranking::kMean);
+  const double first = lattice.rankedSegmentFactor(far, middle, Ranking::kMean);
+  const double second = lattice.rankedSegmentFactor(middle, near, Ranking::kMean);
+  const double at_the_wall = lattice.rankedSegmentFactor(near, near, Ranking::kMean);
+
+  EXPECT_GT(first, 1.0);
+  EXPECT_GT(second, first);
+  EXPECT_NEAR(whole, 0.5 * (first + second), 1.0e-9);
+  EXPECT_LT(whole, at_the_wall);
+  // The open sky's leg chooses its climb by the segment whole at its
+  // tightest (r3346, r3350, r3352).
+  EXPECT_DOUBLE_EQ(lattice.rankedSegmentFactor(far, near, Ranking::kWorst),
+                   at_the_wall);
+}
+
 } // namespace
 } // namespace drone_city_nav

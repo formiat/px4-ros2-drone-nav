@@ -59,7 +59,7 @@ int main(int argc, char** argv) {
   if (args.size() < 9U) {
     std::fprintf(stderr,
                  "usage: persistent_planner_probe GRID sx sy sz gx gy gz UPDATES "
-                 "[LEGS] --ros-args --params-file urban_mvp.yaml\n");
+                 "[LEGS [gx gy gz]...] --ros-args --params-file urban_mvp.yaml\n");
     return 2;
   }
   auto node = std::make_shared<rclcpp::Node>("production_mppi_node");
@@ -112,28 +112,36 @@ int main(int argc, char** argv) {
               grid->freeVoxelCount(), grid->occupiedVoxelCount());
   // LEGS after the updates: each further leg is a new objective on the same
   // planner, from the goal back to the start and so on, so the lattice it
-  // searches is the one the legs before it priced.
+  // searches is the one the legs before it priced. With goals after LEGS a
+  // further leg flies from the last goal to the next of them instead, as a
+  // mission of many goals does.
   const int legs = args.size() > 9U ? std::stoi(args[9]) : 1;
   for (int update = 0; update < updates * legs; ++update) {
     if (update > 0 && update % updates == 0) {
       const drone_city_nav::Point3 origin = request.start;
       request.start = request.mission_goal;
-      request.mission_goal = origin;
+      const std::size_t next = 7U + 3U * static_cast<std::size_t>(update / updates);
+      request.mission_goal = next + 2U < args.size()
+                                 ? drone_city_nav::Point3{std::stod(args[next]),
+                                                          std::stod(args[next + 1U]),
+                                                          std::stod(args[next + 2U])}
+                                 : origin;
       ++request.mission_epoch;
       std::printf("leg %d\n", update / updates + 1);
     }
     const drone_city_nav::PlannerUpdate3D result = planner.plan(request);
     const auto& t = result.telemetry;
     std::printf(
-        "update %d input=%s progress=%s publishable=%d feas=%d/%d fexp=%zu "
-        "exhausted=%d "
+        "update %d input=%s progress=%s publishable=%d anchor=(%.1f,%.1f,%.1f) "
+        "feas=%d/%d fexp=%zu exhausted=%d "
         "closed=%d closest=%.1f restarts=%zu records=%zu texp=%zu tobj=%.1f "
         "search_ms=%.1f explored=%zu expansions=%zu repair=%zu/%zu "
         "edge_queries=%zu raw_checks=%zu probes=%zu left=%zu late=%zu "
         "ms=feasibility:%.1f,repair:%.1f,spatial:%.1f,refinement:%.1f,"
         "sweep:%.1f,clearance:%.1f\n",
         update, t.input_failure, drone_city_nav::searchProgress3DName(result.progress),
-        result.publishable() ? 1 : 0, t.feasibility_attempted ? 1 : 0,
+        result.publishable() ? 1 : 0, t.feasibility_anchor.x, t.feasibility_anchor.y,
+        t.feasibility_anchor.z, t.feasibility_attempted ? 1 : 0,
         t.feasibility_route_found ? 1 : 0, t.feasibility_expansions,
         t.feasibility_frontier_exhausted ? 1 : 0,
         t.feasibility_anchor_in_closed_component ? 1 : 0,

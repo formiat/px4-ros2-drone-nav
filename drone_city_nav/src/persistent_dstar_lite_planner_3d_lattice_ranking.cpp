@@ -161,15 +161,14 @@ double PlannerLattice3D::rankedSegmentTimeS(const Point3& first, const Point3& s
   return segment_s * worst_factor;
 }
 
-double PlannerLattice3D::rankedSegmentFactor(const Point3& first,
-                                             const Point3& second) const {
+double PlannerLattice3D::rankedSegmentFactor(const Point3& first, const Point3& second,
+                                             const SegmentRanking3D ranking) const {
   const double radius_m = config_->physical_footprint.radius_m;
   const double reach_m = config_->clearance_ranking_distance_m;
   const double sample_step_m = std::max(0.5, 0.5 * config_->minimum_horizontal_step_m);
   const double length_m = distance3D(first, second);
   const auto samples = static_cast<std::size_t>(std::ceil(length_m / sample_step_m));
-  double worst_factor = 1.0;
-  for (std::size_t sample = 0U; sample <= samples; ++sample) {
+  const auto factor_at = [&](const std::size_t sample) {
     const double ratio =
         samples == 0U ? 0.0
                       : static_cast<double>(sample) / static_cast<double>(samples);
@@ -179,17 +178,38 @@ double PlannerLattice3D::rankedSegmentFactor(const Point3& first,
     // A sample with no occupied chunk within the ranking reach has the unit
     // factor: the chunk rings answer that without the raw search.
     if (!nearOccupied(point, reach_m)) {
-      continue;
+      return 1.0;
     }
-    const double body_clearance_m = std::max(0.0, pointClearanceM(point) - radius_m);
-    worst_factor =
-        std::max(worst_factor, rankingFactorForBodyClearance(body_clearance_m));
+    return rankingFactorForBodyClearance(
+        std::max(0.0, pointClearanceM(point) - radius_m));
+  };
+  if (ranking == SegmentRanking3D::kWorst) {
+    double worst_factor = 1.0;
+    for (std::size_t sample = 0U; sample <= samples; ++sample) {
+      worst_factor = std::max(worst_factor, factor_at(sample));
+    }
+    return worst_factor;
   }
-  return worst_factor;
+  if (samples == 0U) {
+    return factor_at(0U);
+  }
+  // The mean along the segment, each sample weighing the length it stands
+  // for: a segment costs what its metres cost, each at its own clearance, and
+  // costs the same cut into pieces. Scaled whole by its worst sample, the
+  // straight approach to a goal beside a wall ranked as a crawl from its first
+  // metre, and a way round of many short segments, which carried that factor
+  // on its last one alone, took its place (r5313, r5314: a quarter of the
+  // inspection's legs of 2.5 m began on routes of 6 to 17 m).
+  double sum = 0.5 * (factor_at(0U) + factor_at(samples));
+  for (std::size_t sample = 1U; sample < samples; ++sample) {
+    sum += factor_at(sample);
+  }
+  return sum / static_cast<double>(samples);
 }
 
 double PlannerLattice3D::rankedPathTimeS(const std::vector<Point3>& path,
-                                         const FlightPathTimeProfile3D& profile) const {
+                                         const FlightPathTimeProfile3D& profile,
+                                         const SegmentRanking3D ranking) const {
   if (path.size() < 2U || !profile.valid ||
       profile.arrival_times_s.size() != path.size() ||
       profile.departure_times_s.size() != path.size()) {
@@ -201,7 +221,8 @@ double PlannerLattice3D::rankedPathTimeS(const std::vector<Point3>& path,
                                                profile.departure_times_s[index]);
     const double turn_s = std::max(0.0, profile.departure_times_s[index] -
                                             profile.arrival_times_s[index]);
-    ranked_s += turn_s + segment_s * rankedSegmentFactor(path[index], path[index + 1U]);
+    ranked_s += turn_s +
+                segment_s * rankedSegmentFactor(path[index], path[index + 1U], ranking);
   }
   return ranked_s;
 }

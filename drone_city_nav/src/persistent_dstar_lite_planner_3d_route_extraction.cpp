@@ -227,7 +227,8 @@ std::vector<Point3> PersistentDStarLitePlanner3DImpl::refinePublishedPath(
               },
           .segment_factor =
               [this](const Point3& first, const Point3& second) {
-                return lattice_.rankedSegmentFactor(first, second);
+                return lattice_.rankedSegmentFactor(
+                    first, second, PlannerLattice3D::SegmentRanking3D::kMean);
               },
           .deadline = deadline,
       },
@@ -268,7 +269,8 @@ std::optional<SpatialRouteCandidate3D> PersistentDStarLitePlanner3DImpl::makeCan
   for (std::size_t index = 1U; index < path.size(); ++index) {
     path_length_m += distance3D(path[index - 1U], path[index]);
   }
-  const double ranked_execution_time_s = lattice_.rankedPathTimeS(path, profile);
+  const double ranked_execution_time_s = lattice_.rankedPathTimeS(
+      path, profile, PlannerLattice3D::SegmentRanking3D::kMean);
   return SpatialRouteCandidate3D{
       .points = std::move(path),
       .source = source,
