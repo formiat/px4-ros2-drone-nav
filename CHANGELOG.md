@@ -6,6 +6,12 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- A path retained while its successor is sought follows its source in time (specification K120). The supervisor
+  rebuilt the retained path at every controller tick, 20 ms, and read its source in whole control intervals of
+  50 ms: no whole interval ever passed between two ticks, so the source's first control was flown for as long as
+  the retention lasted. A path retained 0.4 s after a start from rest kept accelerating for a second, 1.7 m/s
+  down off a level route, and the vehicle struck the base of the start hall (r5317). The continuation now takes
+  each control as its interval's share of the two the source holds across it.
 - A straight leg begun from a hover is priced as it is flown (specification K119). The flight time model held a
   segment's cruise at the faster of its two end speeds, so a candidate of two points begun at the hover's drift
   along it and ended at a stop was priced as flown at the drift: 2.5 m at 98.8 s, where the same leg from rest is

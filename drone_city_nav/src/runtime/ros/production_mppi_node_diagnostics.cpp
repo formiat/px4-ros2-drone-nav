@@ -464,17 +464,17 @@ void ProductionMppiNode::processDiagnostics(
     // write at the tick rate and is throttled, and a throttled record cannot
     // answer how often the reference speed flips, how often the first control
     // opposes the velocity, or how long a stall lasted: those are properties
-    // of the ticks it skips.
+    // of the ticks it skips. The first control is the published horizon's, the
+    // one the vehicle is sent: the optimiser's result comes here with its
+    // controls cleared, and a retained path or a stop is not the optimiser's.
     JsonOutputStream track;
     track << "{\"tick\":" << snapshot.tick_sequence << ",\"stamp_ns\":" << now_ns
           << ",\"p\":[" << input.initial_state.x << ',' << input.initial_state.y << ','
           << input.initial_state.z << "],\"v\":[" << input.initial_state.vx << ','
           << input.initial_state.vy << ',' << input.initial_state.vz
-          << "],\"first_control\":["
-          << (result.controls.empty() ? 0.0F : result.controls.front().ax) << ','
-          << (result.controls.empty() ? 0.0F : result.controls.front().ay) << ','
-          << (result.controls.empty() ? 0.0F : result.controls.front().az)
-          << "],\"control_selection\":\""
+          << "],\"first_control\":[" << snapshot.execution.first_control.ax << ','
+          << snapshot.execution.first_control.ay << ','
+          << snapshot.execution.first_control.az << "],\"control_selection\":\""
           << mppi::mppiControlSelectionName(result.control_selection)
           << "\",\"reference_speed_mps\":" << speed_policy.reference_speed_mps
           << ",\"unslewed_reference_speed_mps\":"

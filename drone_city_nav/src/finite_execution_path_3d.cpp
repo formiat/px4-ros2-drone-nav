@@ -364,7 +364,7 @@ buildValidatedFiniteExecutionPath3DFromPreservedPrefix(
     FiniteExecutionPathCandidateValidator3D candidate_validator,
     const FiniteExecutionPathBudget3D& budget) {
   ValidatedFiniteExecutionPath3D result;
-  const auto precondition_failure = [&]() -> const char* {
+  const char* const precondition_failure = [&]() -> const char* {
     if (!validWorld(world)) {
       return "world_invalid";
     }
@@ -726,10 +726,29 @@ RebuiltFiniteExecutionPathContinuation3D rebuildFiniteExecutionPathContinuation3
     return result;
   }
 
+  // The source is read at the time that has passed, not at the last whole
+  // interval before it: a continuation rebuilt at every controller tick starts
+  // again inside the interval the one before it started in (a tick is 20 ms, an
+  // interval 50), and read in whole intervals it never moved on and flew its
+  // source's first control for as long as it was rebuilt (r5317: a second of
+  // 2.5 m/s^2 down, into a floor). Each control is its interval's share of the
+  // two the source holds across it.
+  const float interval_share =
+      static_cast<float>((now_ns - valid_from_ns) % control_interval_ns) /
+      static_cast<float>(control_interval_ns);
   std::vector<MotionControl3D> controls;
   controls.reserve(control_count);
   for (std::size_t offset = 0U; offset < control_count; ++offset) {
-    controls.push_back(points[result.source_control_index + offset + 1U].control);
+    const std::size_t index = result.source_control_index + offset + 1U;
+    const MotionControl3D& held = points[index].control;
+    const MotionControl3D& next =
+        points[std::min(index + 1U, points.size() - 1U)].control;
+    controls.push_back(MotionControl3D{
+        .ax = std::lerp(held.ax, next.ax, interval_share),
+        .ay = std::lerp(held.ay, next.ay, interval_share),
+        .az = std::lerp(held.az, next.az, interval_share),
+        .yaw_accel = std::lerp(held.yaw_accel, next.yaw_accel, interval_share),
+    });
   }
   std::vector<MotionState3D> states{current_state};
   states.reserve(controls.size() + 1U);

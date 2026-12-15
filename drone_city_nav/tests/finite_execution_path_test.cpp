@@ -810,6 +810,76 @@ TEST(FiniteExecutionPathTest, RebuildPreservesTheRemainingNominalPhaseBoundary) 
   EXPECT_TRUE(finiteHorizonHasTerminalRestState(*rebuilt.horizon));
 }
 
+// The supervisor retains the resident execution at every controller tick and
+// each retained execution begins at its own tick, a tick being shorter than a
+// control interval (20 ms against 50). Read in whole intervals the source never
+// moved on, and the acceleration its first control held was flown for as long
+// as the retention lasted (r5317: a second of it, 1.7 m/s down into a floor).
+TEST(FiniteExecutionPathTest,
+     ARetentionRepeatedInsideAControlIntervalFollowsItsSource) {
+  TestWorld world;
+  world.dynamics.dt_s = 0.05F;
+  constexpr std::int64_t kControlIntervalNs{50'000'000LL};
+  constexpr std::int64_t kTickNs{20'000'000LL};
+  // The source is met while it releases an acceleration of 2 m/s^2, a jerk
+  // the dynamics admit, and coasts from there to its arrival.
+  constexpr Control kApplied{.ax = 2.0F};
+  std::vector<Control> planned_controls(40U);
+  planned_controls[0].ax = 2.0F;
+  planned_controls[1].ax = 1.5F;
+  planned_controls[2].ax = 1.0F;
+  planned_controls[3].ax = 0.5F;
+  std::vector<State> planned_states{State{.x = 1.0F, .y = 1.0F, .z = 5.0F}};
+  float source_peak_speed_mps{0.0F};
+  for (const Control& control : planned_controls) {
+    planned_states.push_back(
+        integrateReference(planned_states.back(), control, world.dynamics));
+    source_peak_speed_mps = std::max(source_peak_speed_mps, planned_states.back().vx);
+  }
+  const std::optional<FiniteHorizon> source = buildFiniteHorizon(
+      planned_states, planned_controls, 20U, world.dynamics, kApplied);
+  ASSERT_TRUE(source.has_value());
+  DynamicsConfig tick_dynamics = world.dynamics;
+  tick_dynamics.dt_s = 0.02F;
+
+  FiniteHorizon resident = *source;
+  State actual = source->states.front();
+  std::int64_t valid_from_ns = 10 * kSecondNs;
+  std::int64_t valid_until_ns =
+      valid_from_ns +
+      static_cast<std::int64_t>(resident.controls.size()) * kControlIntervalNs;
+  for (int tick = 0; tick < 25; ++tick) {
+    const Control flown = resident.controls.front();
+    actual = integrateReference(actual, flown, tick_dynamics);
+    std::vector<TimedExecutionPathPoint> points;
+    points.reserve(resident.states.size());
+    for (std::size_t index = 0U; index < resident.states.size(); ++index) {
+      points.push_back(TimedExecutionPathPoint{
+          .time_from_start_s = static_cast<double>(index) * world.dynamics.dt_s,
+          .state = resident.states[index],
+          .control = index == 0U ? Control{} : resident.controls[index - 1U],
+      });
+    }
+    const std::int64_t now_ns = valid_from_ns + kTickNs;
+    const RebuiltFiniteExecutionPathContinuation rebuilt =
+        rebuildFiniteExecutionPathContinuation(
+            points, valid_from_ns, valid_until_ns, now_ns, actual, flown,
+            resident.nominal_prefix_control_count, resident.controls.size(),
+            world.dynamics, 1U, FiniteHorizonConfig{}, world.view());
+    ASSERT_TRUE(rebuilt.accepted())
+        << "tick " << tick << " at " << actual.vx << " m/s, the source's peak "
+        << source_peak_speed_mps;
+    ASSERT_TRUE(rebuilt.horizon.has_value());
+    resident = *rebuilt.horizon;
+    valid_from_ns = now_ns;
+    valid_until_ns = rebuilt.valid_until_ns;
+  }
+
+  // Half a second on, the source let its acceleration go 0.3 s ago: the vehicle
+  // flies no faster than the source ever did.
+  EXPECT_LE(actual.vx, source_peak_speed_mps + 0.02F);
+}
+
 TEST(FiniteExecutionPathTest,
      RebuildBacksOffACertifiedSuffixUntilCandidateContractAcceptsIt) {
   TestWorld world;
