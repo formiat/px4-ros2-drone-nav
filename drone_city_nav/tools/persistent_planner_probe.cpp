@@ -7,6 +7,7 @@
 
 #include <rclcpp/rclcpp.hpp>
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -55,11 +56,19 @@ loadGrid(const std::string& path) {
 
 int main(int argc, char** argv) {
   rclcpp::init(argc, argv);
-  const std::vector<std::string> args = rclcpp::remove_ros_arguments(argc, argv);
+  std::vector<std::string> args = rclcpp::remove_ros_arguments(argc, argv);
+  // A last argument drift=V plans every leg with the vehicle moving at V m/s
+  // along its straight line, as a hover drifts.
+  double drift_mps{0.0};
+  if (!args.empty() && args.back().starts_with("drift=")) {
+    drift_mps = std::stod(args.back().substr(6U));
+    args.pop_back();
+  }
   if (args.size() < 9U) {
     std::fprintf(stderr,
                  "usage: persistent_planner_probe GRID sx sy sz gx gy gz UPDATES "
-                 "[LEGS [gx gy gz]...] --ros-args --params-file urban_mvp.yaml\n");
+                 "[LEGS [gx gy gz]...] [drift=V] --ros-args --params-file "
+                 "urban_mvp.yaml\n");
     return 2;
   }
   auto node = std::make_shared<rclcpp::Node>("production_mppi_node");
@@ -128,6 +137,15 @@ int main(int argc, char** argv) {
                                  : origin;
       ++request.mission_epoch;
       std::printf("leg %d\n", update / updates + 1);
+    }
+    const double leg_m = std::hypot(request.mission_goal.x - request.start.x,
+                                    request.mission_goal.y - request.start.y,
+                                    request.mission_goal.z - request.start.z);
+    if (leg_m > 0.0) {
+      request.velocity = {
+          drift_mps * (request.mission_goal.x - request.start.x) / leg_m,
+          drift_mps * (request.mission_goal.y - request.start.y) / leg_m,
+          drift_mps * (request.mission_goal.z - request.start.z) / leg_m};
     }
     const drone_city_nav::PlannerUpdate3D result = planner.plan(request);
     const auto& t = result.telemetry;

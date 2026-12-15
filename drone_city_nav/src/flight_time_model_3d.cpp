@@ -95,9 +95,15 @@ constexpr double kEpsilon{1.0e-9};
 }
 
 // Time along one segment under constant acceleration bounded by
-// `acceleration_mps2`: the speed changes as early (accelerating) or as late
-// (braking) as the bound allows and the segment cruises for the rest. The
-// endpoint speeds are already reachable within the segment.
+// `acceleration_mps2`, between endpoint speeds that are already reachable
+// within the segment: the vehicle accelerates to the peak the segment's
+// length allows above both of them, cruises where that peak is the speed
+// limit, and brakes to the second. A segment that only accelerates or only
+// brakes, a cruise at the limit and a leg between two full stops are its
+// special cases. Holding the cruise at the faster endpoint speed instead
+// priced a leg by whatever held its ends down: 2.5 m begun at a hover's drift
+// of 0.025 m/s along it and ended at a stop came to 98.8 s, and the planner
+// flew a way round of 9.7 m in its place (r5315, K119).
 [[nodiscard]] double segmentTravelTime(const double distance_m,
                                        const double first_speed_mps,
                                        const double second_speed_mps,
@@ -108,27 +114,21 @@ constexpr double kEpsilon{1.0e-9};
   }
   const double slower = std::min(first_speed_mps, second_speed_mps);
   const double faster = std::max(first_speed_mps, second_speed_mps);
-  if (faster - slower > kEpsilon) {
-    const double transition_distance =
-        (faster * faster - slower * slower) / (2.0 * acceleration_mps2);
-    if (transition_distance > distance_m + 1.0e-7) {
-      return std::numeric_limits<double>::infinity();
-    }
-    return (faster - slower) / acceleration_mps2 +
-           std::max(0.0, distance_m - transition_distance) / faster;
+  if ((faster * faster - slower * slower) / (2.0 * acceleration_mps2) >
+      distance_m + 1.0e-7) {
+    return std::numeric_limits<double>::infinity();
   }
-  if (faster > kEpsilon) {
-    return distance_m / faster;
-  }
-  // A leg bounded by two full stops accelerates to a peak and brakes again.
   const double peak_speed_mps =
-      std::min(speed_limit_mps, std::sqrt(acceleration_mps2 * distance_m));
+      std::max(faster, std::min(speed_limit_mps,
+                                std::sqrt(acceleration_mps2 * distance_m +
+                                          0.5 * (faster * faster + slower * slower))));
   if (!(peak_speed_mps > kEpsilon)) {
     return std::numeric_limits<double>::infinity();
   }
   const double transition_distance =
-      peak_speed_mps * peak_speed_mps / acceleration_mps2;
-  return 2.0 * peak_speed_mps / acceleration_mps2 +
+      (2.0 * peak_speed_mps * peak_speed_mps - faster * faster - slower * slower) /
+      (2.0 * acceleration_mps2);
+  return (2.0 * peak_speed_mps - faster - slower) / acceleration_mps2 +
          std::max(0.0, distance_m - transition_distance) / peak_speed_mps;
 }
 
@@ -336,9 +336,8 @@ parameterizeFlightPathTime3D(const std::span<const Point3> points,
   };
   for (std::size_t index = 0U; index < segment_count; ++index) {
     const double delta_speed_mps = speeds[index + 1U] - speeds[index];
-    const int sign = delta_speed_mps > kEpsilon    ? 1
-                     : delta_speed_mps < -kEpsilon ? -1
-                                                   : 0;
+    const int sign = static_cast<int>(delta_speed_mps > kEpsilon) -
+                     static_cast<int>(delta_speed_mps < -kEpsilon);
     if (sign != phase_sign) {
       if (phase_sign != 0) {
         result.arrival_times_s[index] += closePhase(speeds[index]);

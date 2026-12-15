@@ -330,8 +330,7 @@ std::optional<std::vector<Point3>> PersistentDStarLitePlanner3DImpl::overflightP
         append(foot);
         if (std::optional<std::vector<Point3>> cleared = clears(std::move(path))) {
           const FlightPathTimeProfile3D profile = pathTimeProfile(*cleared, velocity);
-          if (const double ranked_s = lattice_.rankedPathTimeS(
-                  *cleared, profile, PlannerLattice3D::SegmentRanking3D::kWorst);
+          if (const double ranked_s = lattice_.rankedPathTimeS(*cleared, profile);
               profile.valid && ranked_s < soonest_s) {
             soonest_s = ranked_s;
             soonest = std::move(cleared);

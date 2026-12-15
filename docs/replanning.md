@@ -376,11 +376,6 @@ the materialised route's corners are then filleted:
    the candidates themselves compete on, not on raw travel time: judging it on
    travel time alone lets a shortcut buy seconds by dragging the route back
    against the wall the search climbed away from.
-   A segment's ranking factor is the mean of the factor sampled along it
-   (specification K118), so a segment costs what its metres cost and a route
-   ranks the same however it is cut: scaled whole by its worst sample, the
-   straight approach to a goal beside a wall lost to a way round of many short
-   segments, and its shortcut back was refused.
    The ranking factor is sampled per segment and kept: a shortcut replaces one
    run of segments with one segment and leaves the rest, so only the new
    segment is sampled. Re-sampling the whole route's clearance for every

@@ -1,10 +1,13 @@
+#include "drone_city_nav/flight_time_model_3d.hpp"
 #include "drone_city_nav/route_time_parameterization.hpp"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <numbers>
+#include <span>
 #include <vector>
 
 namespace drone_city_nav {
@@ -195,6 +198,40 @@ TEST(RouteTimeParameterizationTest,
       std::ranges::all_of(profile.reference_speeds_mps,
                           [](const double speed_mps) { return speed_mps <= 1.0; }));
   EXPECT_GE(profile.translation_time_s, 20.0);
+}
+
+TEST(RouteTimeParameterizationTest,
+     ALegReachesThePeakItsLengthAllowsBetweenItsEndSpeeds) {
+  // One straight leg of 2.5 m ended at a stop, as the planner prices a
+  // candidate of two points. From rest it accelerates to a peak and brakes.
+  // Begun at a hover's drift of 0.025 m/s along it, its cruise was held at
+  // the faster end speed and the leg came to 2.5 / 0.025 s: r5315 priced it
+  // 98.8 s and flew a way round of 9.7 m in its place (K119).
+  const FlightTimeModel3D model = testTimeModel();
+  const std::vector<double> limits(3U, 10.0);
+  const std::vector<std::uint8_t> no_stops(3U, 0U);
+  const auto priced = [&](const std::vector<Point3>& path, const Vec3& velocity) {
+    return parameterizeFlightPathTime3D(path, std::span{limits}.first(path.size()),
+                                        std::span{no_stops}.first(path.size()),
+                                        velocity, true, model);
+  };
+  const std::vector<Point3> leg{{0.0, 0.0, 0.0}, {2.5, 0.0, 0.0}};
+  const FlightPathTimeProfile3D from_rest = priced(leg, Vec3{});
+  const FlightPathTimeProfile3D drifting = priced(leg, Vec3{0.025, 0.0, 0.0});
+  ASSERT_TRUE(from_rest.valid);
+  ASSERT_TRUE(drifting.valid);
+  EXPECT_NEAR(drifting.travel_time_s, from_rest.travel_time_s, 0.2);
+
+  // A neighbour holds an end speed down the same way: ten metres followed by
+  // 0.2 m into the stop are the leg of 10.2 m cut near its end, and differ
+  // from it by the jerk ramps of the cut alone.
+  const FlightPathTimeProfile3D cut =
+      priced({{0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, {10.2, 0.0, 0.0}}, Vec3{});
+  const FlightPathTimeProfile3D whole =
+      priced({{0.0, 0.0, 0.0}, {10.2, 0.0, 0.0}}, Vec3{});
+  ASSERT_TRUE(cut.valid);
+  ASSERT_TRUE(whole.valid);
+  EXPECT_NEAR(cut.travel_time_s, whole.travel_time_s, 1.0);
 }
 
 } // namespace

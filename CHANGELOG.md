@@ -6,15 +6,17 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
-- A route is ranked by what its metres cost, not by its tightest metre over each whole segment (specification
-  K118). A segment's time was scaled by the worst clearance factor sampled along it, so the straight approach to a
-  goal beside a wall, one segment, ranked as a crawl from its first metre, and a way round of many short lattice
-  segments took its place: a quarter of the inspection's 2.5 m legs began on routes of 6 to 17 m, and on two of
-  them a vehicle passed 0.58 and 0.52 m from a wall (r5313, r5314). A segment is now scaled by the mean of the
-  factor along it, and a route ranks the same however it is cut. The open sky's choice of its climb and the
-  feasibility search's goal connector keep the worst sample. `tools/leg_routes.py` counts a flight's short legs
-  that began on a long way round; `tools/snapshot_grid.py` turns a run's snapshot of the memory into the planner
-  probe's grid, and the probe takes a chain of goals.
+- A straight leg begun from a hover is priced as it is flown (specification K119). The flight time model held a
+  segment's cruise at the faster of its two end speeds, so a candidate of two points begun at the hover's drift
+  along it and ended at a stop was priced as flown at the drift: 2.5 m at 98.8 s, where the same leg from rest is
+  1.4 s. The refinement's way round then ranked under the straight line, and three in ten of the inspection's legs
+  planned with such a drift began on routes of 6 to 17 m; on three of them a vehicle passed 0.58, 0.52 and 0.78 m
+  from a wall (r5313, r5314, r5316). A segment now accelerates to the peak its length allows above both end speeds
+  and brakes. The ranking by the mean of the clearance factor (K118), set the same day on a reading of those
+  routes the record refuted, is withdrawn: a segment is ranked whole by its worst sample as before.
+  `tools/leg_routes.py` counts a flight's short legs that began on a long way round and the drift they were
+  planned at; `tools/snapshot_grid.py` turns a run's snapshot of the memory into the planner probe's grid, and the
+  probe takes a chain of goals and a drift.
 - The lidar-inertial estimator no longer falls behind along a tunnel's axis by the weight of the rotors' drag
   (specification K70). The drag's velocity was fused with a deviation that grew with the speed of the reading
   itself, so a reading was trusted the more the lower it was, and the readings scatter a metre a second and more
