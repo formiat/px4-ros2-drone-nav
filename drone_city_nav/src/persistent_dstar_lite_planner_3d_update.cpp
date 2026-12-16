@@ -411,17 +411,24 @@ PersistentDStarLitePlanner3DImpl::plan(const PersistentPlannerRequest3D& request
     initializeSearch(request, start_anchor, goal_anchor, search_goal);
   } else {
     // The feasibility search keeps its anchor while the vehicle stays within
-    // one lattice diagonal of it: a hovering vehicle flips its nearest node
-    // with every centimetre of drift, and re-anchoring the search on each flip
-    // would restart it forever. The departure segment from the exact start to
-    // the anchor is validated on every candidate, and a candidate that fails
+    // one lattice diagonal of it, and within three quarters of a vertical step
+    // of its height: a hovering vehicle flips its nearest node with every
+    // centimetre of drift, and re-anchoring the search on each flip would
+    // restart it forever; a climb is no drift. The departure segment from the exact
+    // start to the anchor is validated on every candidate, and a candidate that fails
     // restarts the search from the current anchor, so a momentarily blocked
     // departure never discards the labels by itself.
-    const bool feasibility_start_changed =
-        feasibility_search_.initialized() &&
-        start_anchor != feasibility_search_.anchor() &&
-        distance3D(request.start, lattice_.pointFor(feasibility_search_.anchor())) >
-            std::numbers::sqrt2 * config_.minimum_horizontal_step_m;
+    const bool feasibility_start_changed = [&] {
+      if (!feasibility_search_.initialized() ||
+          start_anchor == feasibility_search_.anchor()) {
+        return false;
+      }
+      const Point3 anchor = lattice_.pointFor(feasibility_search_.anchor());
+      return distance3D(request.start, anchor) >
+                 std::numbers::sqrt2 * config_.minimum_horizontal_step_m ||
+             std::abs(request.start.z - anchor.z) >
+                 kKeptAnchorVerticalSteps * config_.minimum_vertical_step_m;
+    }();
     const bool execution_time_start_changed = execution_time_refiner_.startChanged(
         refinement_request.start, refinement_request.start_from_rest);
     const bool execution_time_goal_changed =

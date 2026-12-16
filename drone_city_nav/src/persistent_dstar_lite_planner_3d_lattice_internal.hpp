@@ -27,6 +27,15 @@ namespace drone_city_nav::detail {
 
 class PersistentDStarLitePlanner3DImpl;
 
+// A start keeps the anchor its searches were seeded from while it drifts, and
+// leaves it once it has climbed or descended three quarters of a vertical
+// step away: half a step nearer the node above or below it, and a quarter
+// against flipping at the midpoint. A vehicle's take-off is no drift: an
+// anchor taken on the ground and kept through the climb, 0.8 m under the
+// hover, began the first route with a way back down to it, and r5396 followed
+// that way into the floor of the start hall.
+inline constexpr double kKeptAnchorVerticalSteps{0.75};
+
 struct PersistentPlannerNode3D {
   int x{0};
   int y{0};

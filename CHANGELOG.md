@@ -6,6 +6,11 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- A route search's start no longer keeps the anchor it was seeded with through a climb (specification K123).
+  A search that took 27 s from a prior map was anchored on the ground before the take-off and kept that node
+  0.8 m under the hover; its first route began with the way back down to it, and a patrol flight on the lidar
+  followed it into the floor of the start hall (r5396). A drift still keeps the anchor; three quarters of a
+  vertical step does not.
 - A vehicle held blind before what it faces turns to where its route leaves (specification K122). On the stereo
   set a silent patch of a wall close ahead stops the vehicle, and the hold that follows withheld the route from
   the gaze as well: it faced the wall on for up to 30 s with its route leading away, and a goal inside the 2 m

@@ -510,6 +510,40 @@ TEST(PersistentDStarLitePlanner3DTest,
   EXPECT_NEAR(path.back().z, goal.z, 1.0e-9);
 }
 
+// r5396: the search was anchored on the ground before the take-off and kept
+// its anchor through the climb, 0.8 m under the hover; the first route went
+// back down to it, and the vehicle followed it into the floor.
+TEST(PersistentDStarLitePlanner3DTest,
+     ASearchTheVehicleClimbedAwayFromIsAnchoredAgain) {
+  auto occupancy = std::make_shared<ObservedOccupancyGrid3D>(
+      GridBounds3D{0.0, 0.0, 0.0, 1.0, 16, 6, 8});
+  // A wall with its opening at the top: no straight connector reaches the
+  // goal, and one expansion an update keeps the search going.
+  for (int y = 0; y < 6; ++y) {
+    for (int z = 0; z < 7; ++z) {
+      ASSERT_TRUE(occupancy->setState({8, y, z}, ObservedVoxelState::kOccupied));
+    }
+  }
+  PersistentPlannerConfig3D config = testConfig();
+  config.feasibility_first_enabled = true;
+  config.maximum_feasibility_expansions_per_update = 1U;
+  config.maximum_expansions_per_update = 1U;
+  PersistentDStarLitePlanner3D planner{config};
+  const Point3 goal{14.5, 2.5, 2.5};
+  const auto anchor_z = [&](const double start_z) {
+    const PlannerUpdate3D update =
+        planner.plan(request(Point3{1.5, 2.5, start_z}, goal, world(occupancy, 1U)));
+    EXPECT_TRUE(update.telemetry.feasibility_attempted);
+    EXPECT_FALSE(update.publishable());
+    return update.telemetry.feasibility_anchor.z;
+  };
+  EXPECT_NEAR(anchor_z(1.5), 1.5, 1.0e-9);
+  // A drift keeps it, nearer the node above as the vehicle is.
+  EXPECT_NEAR(anchor_z(2.1), 1.5, 1.0e-9);
+  // A climb does not.
+  EXPECT_NEAR(anchor_z(2.3), 2.5, 1.0e-9);
+}
+
 TEST(PersistentDStarLitePlanner3DTest, AStaleSeedIsReanchoredAtTheRequestStart) {
   // The request's seed was captured a continuation earlier, two metres from
   // where the vehicle now stands in contact with observed evidence. The seed

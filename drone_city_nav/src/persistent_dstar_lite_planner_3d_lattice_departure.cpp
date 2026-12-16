@@ -145,6 +145,8 @@ PlannerLattice3D::DepartureConnection3D PlannerLattice3D::selectDepartureConnect
   }
   if (!anchors.empty() && !every_anchor_closed) {
     if (skipped_connections == 0U && preferred.has_value() &&
+        std::abs(start.z - pointFor(*preferred).z) <=
+            kKeptAnchorVerticalSteps * config_->minimum_vertical_step_m &&
         std::ranges::find(anchors, *preferred) != anchors.end()) {
       result.anchor = *preferred;
       return result;
@@ -174,7 +176,7 @@ PlannerLattice3D::DepartureConnection3D PlannerLattice3D::selectDepartureConnect
   const auto radius = static_cast<int>(config_->connector_search_radius_cells);
   const int span = radius * subdivisions;
   std::vector<Point3> waypoints;
-  const auto span_size = static_cast<std::size_t>(2 * span + 1);
+  const std::size_t span_size = (2U * static_cast<std::size_t>(span)) + 1U;
   waypoints.reserve(span_size * span_size * span_size);
   for (int z_offset = -span; z_offset <= span; ++z_offset) {
     for (int y_offset = -span; y_offset <= span; ++y_offset) {
