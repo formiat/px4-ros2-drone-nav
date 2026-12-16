@@ -99,6 +99,19 @@ TEST(MppiGazeTest, TheGazeOfAVehicleAtRestTurnsToWhereItsRouteLeaves) {
   EXPECT_FALSE(gazeRestHeading(std::nullopt, 0.38F).has_value());
 }
 
+// r5371: blind before a wall, held off its route for 3 to 30 s, and facing the
+// wall all that time.
+TEST(MppiGazeTest, AVehicleHeldOffItsRouteFacesWhereThatRouteLeaves) {
+  const auto route = std::make_shared<std::vector<RouteSample3D>>(std::vector{
+      RouteSample3D{.tangent_y = -1.0F},
+      RouteSample3D{.y_m = -2.0F, .tangent_y = -1.0F, .station_m = 2.0F},
+  });
+  MppiTickInput input;
+  EXPECT_FALSE(gazeRestHeading(input, 0.38F).has_value());
+  input.held_route = RouteReference{.points = route};
+  EXPECT_NEAR(gazeRestHeading(input, 0.38F).value_or(0.0F), -1.5707964F, 1.0e-5F);
+}
+
 TEST(MppiGazeTest, TheGazeSurveysTheWallsOfAShaftTheVehicleClimbs) {
   // A climb at 1 m/s with no heading to face: the heading turns at the survey
   // rate, inside the yaw limits, and keeps turning the way it already turns.

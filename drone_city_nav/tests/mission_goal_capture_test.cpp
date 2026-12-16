@@ -319,6 +319,29 @@ TEST(MissionGoalCaptureLatchTest,
   EXPECT_FALSE(next.arrival_heading_rad.has_value());
 }
 
+// r5371: a goal 1.9 m off captured three seconds after it was given, the
+// vehicle still facing the wall its route led away from.
+TEST(MissionGoalCaptureLatchTest, AVehicleTurningWhereItStandsHasNotEndedItsApproach) {
+  MissionGoalCaptureLatch latch;
+  const auto at = [&](const float yaw_rate, const std::int64_t stamp_ns) {
+    return latch
+        .update(MissionGoalCaptureObservation{
+            .mission_goal = Point3{1.9, 0.0, 5.0},
+            .state = mppi::State{.z = 5.0F, .yaw_rate = yaw_rate},
+            .terminal_route_available = true,
+            .stamp_ns = stamp_ns,
+        })
+        .latched;
+  };
+  EXPECT_FALSE(at(0.0F, 1'000'000'000));
+  EXPECT_FALSE(at(-0.8F, 2'000'000'000));
+  EXPECT_FALSE(at(-0.8F, 5'000'000'000));
+  // The turn done, three seconds of rest count from here.
+  EXPECT_FALSE(at(0.1F, 5'500'000'000));
+  EXPECT_FALSE(at(0.0F, 8'400'000'000));
+  EXPECT_TRUE(at(0.0F, 8'500'000'000));
+}
+
 TEST(MissionGoalCaptureLatchTest, RequiresThreeDimensionalCapture) {
   MissionGoalCaptureLatch latch;
   mppi::State state;

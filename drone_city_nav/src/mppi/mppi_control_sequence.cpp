@@ -882,7 +882,8 @@ std::optional<float> gazeRestHeading(const MppiTickInput& input,
     return std::atan2(input.gaze_place->y - input.initial_state.y,
                       input.gaze_place->x - input.initial_state.x);
   }
-  return gazeRestHeading(input.route, minimum_horizontal_share);
+  return gazeRestHeading(input.route.has_value() ? input.route : input.held_route,
+                         minimum_horizontal_share);
 }
 
 } // namespace drone_city_nav::mppi

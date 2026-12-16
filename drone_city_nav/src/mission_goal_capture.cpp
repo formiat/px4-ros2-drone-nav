@@ -30,6 +30,11 @@ constexpr double kApproachEndRadiusM{0.75};
 // has come as close as it will.
 constexpr double kRestingProgressM{0.1};
 constexpr std::int64_t kRestingStallNs{3'000'000'000};
+// A vehicle turning where it stands has not ended its approach: it faces its
+// route before it sets off (r5371: goals 1.0 to 1.9 m off captured by a
+// vehicle that had not left for them). Over the 0.25 rad/s a hovering
+// vehicle's heading reaches at the most.
+constexpr float kTurningRateRadps{0.3F};
 
 [[nodiscard]] bool finiteMission(const Point3& point) noexcept {
   return std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z);
@@ -100,7 +105,8 @@ MissionGoalCaptureLatch::update(const MissionGoalCaptureObservation& observation
     // vehicle rests inside the radius once more.
     latched_ = false;
   }
-  if (!resting_inside_capture_radius) {
+  if (!resting_inside_capture_radius ||
+      std::abs(observation.state.yaw_rate) > kTurningRateRadps) {
     resting_closest_m_.reset();
   } else if (!resting_closest_m_.has_value() ||
              result.distance_m < *resting_closest_m_ - kRestingProgressM) {
@@ -111,7 +117,8 @@ MissionGoalCaptureLatch::update(const MissionGoalCaptureObservation& observation
       resting_inside_capture_radius &&
       (result.distance_m <= kApproachEndRadiusM ||
        (observation.leg_follows && reached_approach_end_) ||
-       observation.stamp_ns - resting_closest_stamp_ns_ >= kRestingStallNs);
+       (resting_closest_m_.has_value() &&
+        observation.stamp_ns - resting_closest_stamp_ns_ >= kRestingStallNs));
   if (!latched_ && observation.terminal_route_available && approach_ended) {
     latched_ = true;
     result.newly_latched = true;

@@ -91,7 +91,8 @@ gazeRestHeading(const std::optional<RouteReference>& route,
                 float minimum_horizontal_share);
 
 // The heading a vehicle at rest faces: the place of a body it has not looked
-// at (K87), and with none where its route leaves.
+// at (K87), and with none where its route leaves, the one it follows or the
+// one it is held off.
 [[nodiscard]] std::optional<float> gazeRestHeading(const MppiTickInput& input,
                                                    float minimum_horizontal_share);
 

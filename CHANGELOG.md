@@ -6,6 +6,11 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- A vehicle held blind before what it faces turns to where its route leaves (specification K122). On the stereo
+  set a silent patch of a wall close ahead stops the vehicle, and the hold that follows withheld the route from
+  the gaze as well: it faced the wall on for up to 30 s with its route leading away, and a goal inside the 2 m
+  radius was captured meanwhile from 1.0 to 1.9 m off (r5371, two inspection frames 2.3 and 2.4 m from the
+  surface for 1.5). The time at rest that ends an approach now counts from the end of a turn.
 - The hold at a captured goal finishes the turn the arrival began, and an inspection's frame waits for it
   (specification K121). The capture ended the planned horizons and the gaze with them, so the heading stayed
   where the capture found it: flown on straight legs of 2.5 m, an inspection took 42 frames of 64 with the

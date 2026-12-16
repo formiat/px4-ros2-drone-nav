@@ -69,10 +69,10 @@ private:
   // Whether the vehicle has come within the approach's end of the goal, or
   // has moved away from the goal, since it entered the radius.
   bool reached_approach_end_{false};
-  // The closest the vehicle has rested to the goal inside the radius, and
-  // when it got there; unset while it moves or is outside.
   // The last heading the gaze named on the way to this goal.
   std::optional<float> arrival_heading_rad_;
+  // The closest the vehicle has rested to the goal inside the radius, and
+  // when it got there; unset while it moves, turns or is outside.
   std::optional<double> resting_closest_m_;
   std::int64_t resting_closest_stamp_ns_{0};
 };

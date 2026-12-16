@@ -83,6 +83,9 @@ struct MppiTickInput {
   std::uint64_t nominal_reseed_generation{0U};
   float reference_speed_mps{-1.0F};
   std::optional<RouteReference> route;
+  // The route a blind vehicle is held off: nothing follows it, and the gaze
+  // at rest turns to where it leaves.
+  std::optional<RouteReference> held_route;
   std::optional<GazePlace> gaze_place;
   std::vector<DynamicAircraftTrajectory> dynamic_aircraft;
   std::optional<DynamicAircraftCostPolicy> dynamic_aircraft_cost_policy{};

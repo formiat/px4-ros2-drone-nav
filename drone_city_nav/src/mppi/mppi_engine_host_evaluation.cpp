@@ -101,7 +101,7 @@ void fillResultFromEvaluation(MppiTickResult& result,
     result.gaze = applyGazeYawControls(
         in.controls, result.horizon, in.config.dynamics, kGazeLookaheadS,
         kGazeMinimumDisplacementM,
-        gazeRestHeading(in.input.route, in.config.gaze_minimum_horizontal_share),
+        gazeRestHeading(in.input, in.config.gaze_minimum_horizontal_share),
         in.config.gaze_survey_yaw_rate_radps,
         in.input.gaze_place.has_value()
             ? std::optional<GazeBodyLook>{GazeBodyLook{
