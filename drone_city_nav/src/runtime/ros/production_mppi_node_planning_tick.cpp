@@ -491,6 +491,8 @@ void ProductionMppiNode::planningTick() {
   // (K86); the route and its certification answer to the world and stay
   // (K124). A rearm at rest commits its hold's own input and is left alone.
   const std::int64_t prepared_ns = get_clock()->now().nanoseconds();
+  // The instant the horizon is planned and published at: its input's own.
+  std::int64_t horizon_ns = now_ns;
   if (!stationary_capture_rearm && !stationary_rest_rearm &&
       static_cast<double>(prepared_ns - execution_input->poseReceiveStampNs()) >
           0.5 * config_.execution.maximum_pose_age_ms * 1.0e6) {
@@ -501,6 +503,7 @@ void ProductionMppiNode::planningTick() {
       execution_input = recaptured->second.execution_input;
       previous_control_source = recaptured->second.previous_control_source;
       navigation = recaptured->first;
+      horizon_ns = prepared_ns;
     }
   }
   const double snapshot_ms = std::chrono::duration<double, std::milli>(
@@ -512,7 +515,7 @@ void ProductionMppiNode::planningTick() {
           .world = *world,
           .request = std::move(planning.controller.request),
           .route_generation = planning.route.generation,
-          .now_ns = now_ns,
+          .now_ns = horizon_ns,
           .route_cross_track_m = planning.route.projection.cross_track_m,
       });
   const double controller_ms =
@@ -555,7 +558,7 @@ void ProductionMppiNode::planningTick() {
       .target_source = planning.controller.target_source,
       .route_generation = planning.route.generation,
       .memory_sequence = memory_sequence,
-      .now_ns = now_ns,
+      .now_ns = horizon_ns,
       .pose_age_ms = pose_age_ms,
       .esdf_age_ms = esdf_age_ms,
       .observation_age_ms = observation_age_ms,

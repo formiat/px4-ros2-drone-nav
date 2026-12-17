@@ -71,4 +71,10 @@ truth=(); [[ -f "$dir/gz_pose.csv" ]] && truth=("$dir/gz_pose.csv")
 python3 /workspace/tools/replay_compare.py "$bag" "$out/replay_bag" "${truth[@]}" > "$out/compare.txt" 2>&1
 tail -n 6 "$out/compare.txt" | tee -a "$out/replay.log"
 echo "REPLAY $run end $(date -u +%H:%M:%S)" | tee -a "$out/replay.log"
+# A plan handed to the publication with an input that is not its own is the stack's fault whatever the outputs say:
+# K124 as first committed lost every horizon planned from a fresh input, and both kept bags passed (r5449).
+if grep -q 'FINITE_EXECUTION_INPUT rejected=true' "$out/ros_replay.log"; then
+  echo "REPLAY FAIL: FINITE_EXECUTION_INPUT rejected in the replay's log" | tee -a "$out/replay.log"
+  exit 1
+fi
 grep -q '^REPLAY PASS$' "$out/compare.txt"
