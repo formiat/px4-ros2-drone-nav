@@ -155,6 +155,12 @@ struct PlanningCycleOutcome3D {
 [[nodiscard]] const char*
 planningCycleStatus3DName(PlanningCycleStatus3D status) noexcept;
 
+// The controller's start taken from an execution input captured after the
+// cycle was prepared (K124): its state, pose revision, previous control and
+// the instant the horizon is timed from.
+void rebaseControllerInput3D(mppi::MppiTickInput& input,
+                             const VersionedExecutionInput3D& execution_input);
+
 // Owns the stateful, ROS-free planning-cycle policy. Runtime capture, ROS
 // publication, GPU residency, and execution commit stay in the node adapter.
 class PlanningCycleCoordinator3D final {

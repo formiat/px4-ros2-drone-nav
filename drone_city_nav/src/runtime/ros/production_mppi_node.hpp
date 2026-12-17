@@ -79,6 +79,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "execution_evidence_boundary_3d.hpp"
@@ -95,10 +96,12 @@ namespace drone_city_nav {
 
 struct ProductionMppiPlanningTickFinalization;
 struct ProductionMppiControllerTick;
+struct ProductionMppiExecutionInputPreparation;
 struct MppiControllerResult3D;
 struct ProductionMppiDiagnosticsSnapshot;
 class MppiController3D;
 class PlanningCycleCoordinator3D;
+struct PlanningCycleOutcome3D;
 class ExecutionHorizonAssembler3D;
 struct HorizonCandidate3D;
 struct ProductionMppiExecutionCycle;
@@ -232,6 +235,22 @@ private:
       const AppliedControlEvidence3D& applied_control,
       const ExecutionOwnerIdentity3D& execution_horizon_owner, std::int64_t now_ns);
   void planningTick();
+  void reportPassageEvidence(const PlanningCycleOutcome3D& planning);
+  void reportCaptureRearmIneligible(const char* failure);
+  void applyRouteExecutionEffects(const PlanningCycleOutcome3D& planning);
+  [[nodiscard]] bool proceedPastSupersession(
+      ProductionMppiHorizonSupersessionDecision supersession,
+      const char* owner_witness_failure,
+      const ExecutionOwnerIdentity3D& execution_horizon_owner,
+      const ProductionMppiHorizonAcknowledgement& horizon_acknowledgement,
+      std::int64_t now_ns);
+  // The newest navigation sample and the execution input prepared from it,
+  // for a tick whose preparation outlasted half the input's age limit (K124);
+  // none when no newer sample or no input is to be had.
+  [[nodiscard]] std::optional<
+      std::pair<ProductionMppiNavigation, ProductionMppiExecutionInputPreparation>>
+  recaptureExecutionInput(const VersionedExecutionInput3D& captured,
+                          std::int64_t prepared_ns, std::int64_t tick_now_ns);
   // Reports a sealed successor the plan cannot take, and why.
   void
   reportUnadoptedPendingRoute(const ProductionRouteExecutionSelection3D& execution);

@@ -294,60 +294,10 @@ void ProductionMppiNode::planningTick() {
           .maximum_acknowledgement_age_ns = static_cast<std::int64_t>(
               config_.execution.maximum_control_feedback_age_ms * 1.0e6),
       });
-  switch (supersession) {
-    case ProductionMppiHorizonSupersessionDecision::kDeferredAwaitingAcknowledgement:
-      horizon_supersession_deferrals_.fetch_add(1U, std::memory_order_relaxed);
-      RCLCPP_INFO_THROTTLE(
-          get_logger(), *get_clock(), 1000,
-          "EXECUTION_HORIZON_SUPERSESSION deferred=true "
-          "reason=awaiting_acknowledgement witness_failure=%s "
-          "producer=%" PRIu64 " sequence=%" PRIu64 " acknowledged_sequence=%" PRIu64
-          " acknowledgement_age_ms=%.1f owner_age_ms=%.1f",
-          owner_witness_failure != nullptr ? owner_witness_failure : "none",
-          execution_horizon_owner.producer_instance_id,
-          execution_horizon_owner.sequence,
-          horizon_acknowledgement.valid ? horizon_acknowledgement.horizon_sequence : 0U,
-          horizon_acknowledgement.valid
-              ? static_cast<double>(now_ns - horizon_acknowledgement.receive_stamp_ns) *
-                    1.0e-6
-              : -1.0,
-          static_cast<double>(now_ns - execution_horizon_owner.valid_from_ns) * 1.0e-6);
-      return;
-    case ProductionMppiHorizonSupersessionDecision::kAllowedAcknowledgementGraceElapsed:
-      horizon_supersession_grace_replacements_.fetch_add(1U, std::memory_order_relaxed);
-      RCLCPP_WARN_THROTTLE(
-          get_logger(), *get_clock(), 1000,
-          "EXECUTION_HORIZON_SUPERSESSION allowed=true "
-          "reason=acknowledgement_grace_elapsed witness_failure=%s "
-          "producer=%" PRIu64 " sequence=%" PRIu64 " acknowledged_sequence=%" PRIu64,
-          owner_witness_failure != nullptr ? owner_witness_failure : "none",
-          execution_horizon_owner.producer_instance_id,
-          execution_horizon_owner.sequence,
-          horizon_acknowledgement.valid ? horizon_acknowledgement.horizon_sequence
-                                        : 0U);
-      break;
-    case ProductionMppiHorizonSupersessionDecision::kRejectedOwnerNotCurrent:
-      RCLCPP_WARN_THROTTLE(
-          get_logger(), *get_clock(), 1000,
-          "EXECUTION_HORIZON_SUPERSESSION rejected=true reason=owner_not_current "
-          "action=%s "
-          "producer=%" PRIu64 " sequence=%" PRIu64,
-          config_.planning.optional_constraints.nonphysical_execution_revocation_enabled
-              ? "revoke"
-              : "replace_expired_owner",
-          execution_horizon_owner.producer_instance_id,
-          execution_horizon_owner.sequence);
-      if (config_.planning.optional_constraints
-              .nonphysical_execution_revocation_enabled) {
-        publishFailClosedExecutionRevocation(
-            ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
-        return;
-      }
-      break;
-    case ProductionMppiHorizonSupersessionDecision::kAllowedNoPlannedOwner:
-    case ProductionMppiHorizonSupersessionDecision::kAllowedWitnessedOwner:
-    case ProductionMppiHorizonSupersessionDecision::kAllowedAcknowledgedPredecessor:
-      break;
+  if (!proceedPastSupersession(supersession, owner_witness_failure,
+                               execution_horizon_owner, horizon_acknowledgement,
+                               now_ns)) {
+    return;
   }
   if (execution_input_capture_sequence_ == std::numeric_limits<std::uint64_t>::max()) {
     RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 1000,
@@ -398,9 +348,7 @@ void ProductionMppiNode::planningTick() {
       !stationary_capture_rearm &&
       stationaryRestRearmEligibleForPlanningTick(stationary_capture_rearm_context);
   if (goal_capture_latched && !stationary_capture_rearm) {
-    RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000,
-                         "STATIONARY_CAPTURE_REARM eligible=false reason=%s",
-                         stationary_capture_rearm_failure);
+    reportCaptureRearmIneligible(stationary_capture_rearm_failure);
   }
   const auto execution_input_started = std::chrono::steady_clock::now();
   const ProductionMppiExecutionInputPreparation execution_input_preparation =
@@ -425,8 +373,10 @@ void ProductionMppiNode::planningTick() {
         ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
     return;
   }
-  const std::shared_ptr<const VersionedExecutionInput3D> execution_input =
+  std::shared_ptr<const VersionedExecutionInput3D> execution_input =
       execution_input_preparation.execution_input;
+  ProductionMppiPreviousControlSource previous_control_source =
+      execution_input_preparation.previous_control_source;
   if (execution_input == nullptr) {
     RCLCPP_ERROR_THROTTLE(
         get_logger(), *get_clock(), 1000,
@@ -493,37 +443,7 @@ void ProductionMppiNode::planningTick() {
         blocked_station_m.value_or(std::numeric_limits<double>::quiet_NaN()),
         std::memory_order_release);
   }
-  for (const RouteExecutionSelectorEffect3D& effect :
-       planning.effects.route_execution) {
-    switch (effect.kind) {
-      case RouteExecutionSelectorEffectKind3D::kRequestRouteRelease:
-        requestRouteRelease(effect.release_reason, effect.route_generation);
-        break;
-      case RouteExecutionSelectorEffectKind3D::kHandlePhysicalTrajectoryCollision:
-        handlePhysicalTrajectoryCollision(
-            effect.route_generation, effect.observed_raw_world,
-            residentObstacleSource(effect.obstacle_disposition),
-            ProductionMppiPhysicalTrajectoryAuthority::kResidentOwner);
-        break;
-    }
-    RCLCPP_INFO_THROTTLE(
-        get_logger(), *get_clock(), 1000,
-        "ROUTE_EXECUTION3D route_generation=%" PRIu64
-        " status=%.*s effect=%s obstacle_source=%s pending=%.*s",
-        effect.route_generation,
-        static_cast<int>(
-            routeExecutionStatus3DName(planning.route.execution.status).size()),
-        routeExecutionStatus3DName(planning.route.execution.status).data(),
-        effect.kind == RouteExecutionSelectorEffectKind3D::kRequestRouteRelease
-            ? "request_route_release"
-            : "handle_physical_trajectory_collision",
-        residentObstacleSource(effect.obstacle_disposition),
-        static_cast<int>(
-            pendingRouteEligibility3DName(planning.route.execution.pending_eligibility)
-                .size()),
-        pendingRouteEligibility3DName(planning.route.execution.pending_eligibility)
-            .data());
-  }
+  applyRouteExecutionEffects(planning);
   reportUnadoptedPendingRoute(planning.route.execution);
   if (planning.effects.request_pending_successor) {
     requestRouteRelease(RouteReleaseReason3D::kNoActiveRoute, 0U);
@@ -555,62 +475,34 @@ void ProductionMppiNode::planningTick() {
     requestRouteRelease(RouteReleaseReason3D::kStalled, planning.route.generation);
   }
 
-  for (const PassageTraversalEvidenceEvent& event :
-       planning.effects.passage_traversal_events) {
-    RCLCPP_INFO(get_logger(),
-                "PASSAGE_TRAVERSAL_EVENT vehicle_id='%s' sequence=%" PRIu64
-                " status=%s reason=%s passage='%s' route_generation=%" PRIu64
-                " span_index=%zu observations=%zu duration_s=%.3f station_m=%.2f "
-                "span_station_m=(%.2f,%.2f) position=(%.2f,%.2f,%.2f) "
-                "maximum_cross_track_m=%.3f maximum_vertical_error_m=%.3f "
-                "vertical_window_preserved=%s",
-                config_.planning.vehicle_id.c_str(), event.sequence,
-                passageTraversalEvidenceStatusName(event.status).data(),
-                passageTraversalEvidenceReasonName(event.reason).data(),
-                event.passage_traversal_id.c_str(), event.route_generation,
-                event.span_index, event.traversal_observation_count, event.duration_s,
-                event.station_m, event.begin_station_m, event.end_station_m,
-                event.actual_position.x, event.actual_position.y,
-                event.actual_position.z, event.maximum_cross_track_error_m,
-                event.maximum_absolute_vertical_error_m,
-                event.vertical_window_preserved ? "true" : "false");
-  }
-  if (planning.effects.passage_geometry_proximity.has_value()) {
-    const PassageGeometryProximity3D& proximity =
-        planning.effects.passage_geometry_proximity.value();
-    RCLCPP_INFO_THROTTLE(
-        get_logger(), *get_clock(), 1000,
-        "PASSAGE_GEOMETRY_PROXIMITY vehicle_id='%s' passage='%s' "
-        "entry_distance_m=%.2f projection_station_m=%.2f "
-        "projection_cross_track_m=%.2f minimum_clearance_m=%.2f "
-        "within_corridor=%s",
-        config_.planning.vehicle_id.c_str(), proximity.passage_traversal_id.c_str(),
-        proximity.entry_distance_m, proximity.projection_station_m,
-        proximity.projection_cross_track_m, proximity.minimum_clearance_m,
-        proximity.within_corridor ? "true" : "false");
-  }
-  for (const PassageGeometryEvidenceEvent& event :
-       planning.effects.passage_geometry_events) {
-    RCLCPP_INFO(get_logger(),
-                "PASSAGE_GEOMETRY_EVENT vehicle_id='%s' sequence=%" PRIu64
-                " status=%s reason=%s passage='%s' observations=%zu "
-                "duration_s=%.3f station_m=%.2f traversal_length_m=%.2f "
-                "maximum_station_m=%.2f position=(%.2f,%.2f,%.2f) "
-                "maximum_cross_track_m=%.3f",
-                config_.planning.vehicle_id.c_str(), event.sequence,
-                passageTraversalEvidenceStatusName(event.status).data(),
-                passageTraversalEvidenceReasonName(event.reason).data(),
-                event.passage_traversal_id.c_str(), event.observation_count,
-                event.duration_s, event.station_m, event.traversal_length_m,
-                event.maximum_station_m, event.actual_position.x,
-                event.actual_position.y, event.actual_position.z,
-                event.maximum_cross_track_error_m);
-  }
+  reportPassageEvidence(planning);
   if (cooperative_passage_state_pub_) {
     cooperative_passage_state_pub_->publish(
         cooperativePassageIntentMessage(planning.controller.cooperative.passage));
   }
 
+  // A cycle whose preparation outlasted half the execution input's age limit
+  // would publish a horizon the commit then refuses as planned from an input
+  // no longer fresh, tick after tick: a route pending activation is
+  // recertified against the raw world in every tick's route selection, 170 to
+  // 184 ms on a route of 200 m, and r5444 stood 30 s at a patrol point with a
+  // certified route home, 25 horizons refused. The controller starts instead
+  // from an input captured afresh, as a refused stop is prepared once more
+  // (K86); the route and its certification answer to the world and stay
+  // (K124). A rearm at rest commits its hold's own input and is left alone.
+  const std::int64_t prepared_ns = get_clock()->now().nanoseconds();
+  if (!stationary_capture_rearm && !stationary_rest_rearm &&
+      static_cast<double>(prepared_ns - execution_input->poseReceiveStampNs()) >
+          0.5 * config_.execution.maximum_pose_age_ms * 1.0e6) {
+    if (const auto recaptured =
+            recaptureExecutionInput(*execution_input, prepared_ns, now_ns)) {
+      rebaseControllerInput3D(planning.controller.request.input,
+                              *recaptured->second.execution_input);
+      execution_input = recaptured->second.execution_input;
+      previous_control_source = recaptured->second.previous_control_source;
+      navigation = recaptured->first;
+    }
+  }
   const double snapshot_ms = std::chrono::duration<double, std::milli>(
                                  std::chrono::steady_clock::now() - snapshot_started)
                                  .count();
@@ -678,13 +570,213 @@ void ProductionMppiNode::planningTick() {
       .tick_started = snapshot_started,
       .route_execution_status = planning.route.execution_status,
       .planning_state = planning.controller.planning_state,
-      .previous_control_source = execution_input_preparation.previous_control_source,
+      .previous_control_source = previous_control_source,
       .route_required_risk_tier = planning.controller.route_required_risk_tier,
       .executed_horizon_clearance = planning.controller.executed_horizon_clearance,
       .route_usable = planning.route.usable,
       .local_route_stop_is_terminal = planning.route.local_stop_is_terminal,
       .pose_predicted = pose_predicted,
   });
+}
+
+// Why a vehicle at its captured goal is not rearmed (moved out of the tick,
+// whose size the logging macros dominated).
+void ProductionMppiNode::reportCaptureRearmIneligible(const char* const failure) {
+  RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000,
+                       "STATIONARY_CAPTURE_REARM eligible=false reason=%s", failure);
+}
+
+// The route selection's effects applied and logged (moved out of the tick,
+// whose size the logging macros dominated).
+void ProductionMppiNode::applyRouteExecutionEffects(
+    const PlanningCycleOutcome3D& planning) {
+  for (const RouteExecutionSelectorEffect3D& effect :
+       planning.effects.route_execution) {
+    switch (effect.kind) {
+      case RouteExecutionSelectorEffectKind3D::kRequestRouteRelease:
+        requestRouteRelease(effect.release_reason, effect.route_generation);
+        break;
+      case RouteExecutionSelectorEffectKind3D::kHandlePhysicalTrajectoryCollision:
+        handlePhysicalTrajectoryCollision(
+            effect.route_generation, effect.observed_raw_world,
+            residentObstacleSource(effect.obstacle_disposition),
+            ProductionMppiPhysicalTrajectoryAuthority::kResidentOwner);
+        break;
+    }
+    RCLCPP_INFO_THROTTLE(
+        get_logger(), *get_clock(), 1000,
+        "ROUTE_EXECUTION3D route_generation=%" PRIu64
+        " status=%.*s effect=%s obstacle_source=%s pending=%.*s",
+        effect.route_generation,
+        static_cast<int>(
+            routeExecutionStatus3DName(planning.route.execution.status).size()),
+        routeExecutionStatus3DName(planning.route.execution.status).data(),
+        effect.kind == RouteExecutionSelectorEffectKind3D::kRequestRouteRelease
+            ? "request_route_release"
+            : "handle_physical_trajectory_collision",
+        residentObstacleSource(effect.obstacle_disposition),
+        static_cast<int>(
+            pendingRouteEligibility3DName(planning.route.execution.pending_eligibility)
+                .size()),
+        pendingRouteEligibility3DName(planning.route.execution.pending_eligibility)
+            .data());
+  }
+}
+
+// The horizon supersession's decision acted on and logged (moved out of the
+// tick, whose size the logging macros dominated): false where the tick ends.
+bool ProductionMppiNode::proceedPastSupersession(
+    const ProductionMppiHorizonSupersessionDecision supersession,
+    const char* const owner_witness_failure,
+    const ExecutionOwnerIdentity3D& execution_horizon_owner,
+    const ProductionMppiHorizonAcknowledgement& horizon_acknowledgement,
+    const std::int64_t now_ns) {
+  switch (supersession) {
+    case ProductionMppiHorizonSupersessionDecision::kDeferredAwaitingAcknowledgement:
+      horizon_supersession_deferrals_.fetch_add(1U, std::memory_order_relaxed);
+      RCLCPP_INFO_THROTTLE(
+          get_logger(), *get_clock(), 1000,
+          "EXECUTION_HORIZON_SUPERSESSION deferred=true "
+          "reason=awaiting_acknowledgement witness_failure=%s "
+          "producer=%" PRIu64 " sequence=%" PRIu64 " acknowledged_sequence=%" PRIu64
+          " acknowledgement_age_ms=%.1f owner_age_ms=%.1f",
+          owner_witness_failure != nullptr ? owner_witness_failure : "none",
+          execution_horizon_owner.producer_instance_id,
+          execution_horizon_owner.sequence,
+          horizon_acknowledgement.valid ? horizon_acknowledgement.horizon_sequence : 0U,
+          horizon_acknowledgement.valid
+              ? static_cast<double>(now_ns - horizon_acknowledgement.receive_stamp_ns) *
+                    1.0e-6
+              : -1.0,
+          static_cast<double>(now_ns - execution_horizon_owner.valid_from_ns) * 1.0e-6);
+      return false;
+    case ProductionMppiHorizonSupersessionDecision::kAllowedAcknowledgementGraceElapsed:
+      horizon_supersession_grace_replacements_.fetch_add(1U, std::memory_order_relaxed);
+      RCLCPP_WARN_THROTTLE(
+          get_logger(), *get_clock(), 1000,
+          "EXECUTION_HORIZON_SUPERSESSION allowed=true "
+          "reason=acknowledgement_grace_elapsed witness_failure=%s "
+          "producer=%" PRIu64 " sequence=%" PRIu64 " acknowledged_sequence=%" PRIu64,
+          owner_witness_failure != nullptr ? owner_witness_failure : "none",
+          execution_horizon_owner.producer_instance_id,
+          execution_horizon_owner.sequence,
+          horizon_acknowledgement.valid ? horizon_acknowledgement.horizon_sequence
+                                        : 0U);
+      break;
+    case ProductionMppiHorizonSupersessionDecision::kRejectedOwnerNotCurrent:
+      RCLCPP_WARN_THROTTLE(
+          get_logger(), *get_clock(), 1000,
+          "EXECUTION_HORIZON_SUPERSESSION rejected=true reason=owner_not_current "
+          "action=%s "
+          "producer=%" PRIu64 " sequence=%" PRIu64,
+          config_.planning.optional_constraints.nonphysical_execution_revocation_enabled
+              ? "revoke"
+              : "replace_expired_owner",
+          execution_horizon_owner.producer_instance_id,
+          execution_horizon_owner.sequence);
+      if (config_.planning.optional_constraints
+              .nonphysical_execution_revocation_enabled) {
+        publishFailClosedExecutionRevocation(
+            ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
+        return false;
+      }
+      break;
+    case ProductionMppiHorizonSupersessionDecision::kAllowedNoPlannedOwner:
+    case ProductionMppiHorizonSupersessionDecision::kAllowedWitnessedOwner:
+    case ProductionMppiHorizonSupersessionDecision::kAllowedAcknowledgedPredecessor:
+      break;
+  }
+  return true;
+}
+
+// The passage evidence the cycle observed, to the log (moved out of the tick,
+// whose size the logging macros dominated).
+void ProductionMppiNode::reportPassageEvidence(const PlanningCycleOutcome3D& planning) {
+  for (const PassageTraversalEvidenceEvent& event :
+       planning.effects.passage_traversal_events) {
+    RCLCPP_INFO(get_logger(),
+                "PASSAGE_TRAVERSAL_EVENT vehicle_id='%s' sequence=%" PRIu64
+                " status=%s reason=%s passage='%s' route_generation=%" PRIu64
+                " span_index=%zu observations=%zu duration_s=%.3f station_m=%.2f "
+                "span_station_m=(%.2f,%.2f) position=(%.2f,%.2f,%.2f) "
+                "maximum_cross_track_m=%.3f maximum_vertical_error_m=%.3f "
+                "vertical_window_preserved=%s",
+                config_.planning.vehicle_id.c_str(), event.sequence,
+                passageTraversalEvidenceStatusName(event.status).data(),
+                passageTraversalEvidenceReasonName(event.reason).data(),
+                event.passage_traversal_id.c_str(), event.route_generation,
+                event.span_index, event.traversal_observation_count, event.duration_s,
+                event.station_m, event.begin_station_m, event.end_station_m,
+                event.actual_position.x, event.actual_position.y,
+                event.actual_position.z, event.maximum_cross_track_error_m,
+                event.maximum_absolute_vertical_error_m,
+                event.vertical_window_preserved ? "true" : "false");
+  }
+  if (planning.effects.passage_geometry_proximity.has_value()) {
+    const PassageGeometryProximity3D& proximity =
+        planning.effects.passage_geometry_proximity.value();
+    RCLCPP_INFO_THROTTLE(
+        get_logger(), *get_clock(), 1000,
+        "PASSAGE_GEOMETRY_PROXIMITY vehicle_id='%s' passage='%s' "
+        "entry_distance_m=%.2f projection_station_m=%.2f "
+        "projection_cross_track_m=%.2f minimum_clearance_m=%.2f "
+        "within_corridor=%s",
+        config_.planning.vehicle_id.c_str(), proximity.passage_traversal_id.c_str(),
+        proximity.entry_distance_m, proximity.projection_station_m,
+        proximity.projection_cross_track_m, proximity.minimum_clearance_m,
+        proximity.within_corridor ? "true" : "false");
+  }
+  for (const PassageGeometryEvidenceEvent& event :
+       planning.effects.passage_geometry_events) {
+    RCLCPP_INFO(get_logger(),
+                "PASSAGE_GEOMETRY_EVENT vehicle_id='%s' sequence=%" PRIu64
+                " status=%s reason=%s passage='%s' observations=%zu "
+                "duration_s=%.3f station_m=%.2f traversal_length_m=%.2f "
+                "maximum_station_m=%.2f position=(%.2f,%.2f,%.2f) "
+                "maximum_cross_track_m=%.3f",
+                config_.planning.vehicle_id.c_str(), event.sequence,
+                passageTraversalEvidenceStatusName(event.status).data(),
+                passageTraversalEvidenceReasonName(event.reason).data(),
+                event.passage_traversal_id.c_str(), event.observation_count,
+                event.duration_s, event.station_m, event.traversal_length_m,
+                event.maximum_station_m, event.actual_position.x,
+                event.actual_position.y, event.actual_position.z,
+                event.maximum_cross_track_error_m);
+  }
+}
+
+std::optional<
+    std::pair<ProductionMppiNavigation, ProductionMppiExecutionInputPreparation>>
+ProductionMppiNode::recaptureExecutionInput(const VersionedExecutionInput3D& captured,
+                                            const std::int64_t prepared_ns,
+                                            const std::int64_t tick_now_ns) {
+  if (execution_input_capture_sequence_ == std::numeric_limits<std::uint64_t>::max()) {
+    return std::nullopt;
+  }
+  ProductionMppiNavigation navigation;
+  std::shared_ptr<const CommittedExecutionAuthority3D> authority;
+  {
+    const auto lock = evidence_boundary_.input();
+    navigation = navigation_;
+    navigation.valid = navigation.valid && !navigation_revision_exhausted_ &&
+                       !navigation_frame_reset_unresolved_;
+    authority = execution_supervisor_.authority();
+  }
+  if (!navigation.valid ||
+      navigation.receive_stamp_ns <= captured.poseReceiveStampNs()) {
+    return std::nullopt;
+  }
+  ProductionMppiExecutionInputPreparation input = prepareExecutionInputForPlanningTick(
+      navigation, authority, ++execution_input_capture_sequence_, prepared_ns,
+      config_.execution.maximum_control_feedback_age_ms, /*pose_predicted=*/false,
+      /*stationary_capture_rearm=*/false);
+  if (input.execution_input == nullptr) {
+    return std::nullopt;
+  }
+  RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000,
+                       "PLANNING_TICK input_recaptured=true prepared_ms=%.1f",
+                       static_cast<double>(prepared_ns - tick_now_ns) * 1.0e-6);
+  return std::pair{navigation, std::move(input)};
 }
 
 void ProductionMppiNode::reportUnadoptedPendingRoute(

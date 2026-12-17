@@ -155,6 +155,25 @@ TEST(PlanningCycleCoordinator3DTest,
   EXPECT_EQ(result.controller.target_source, "mission_command_position_hold");
 }
 
+// r5444: the controller starts from the input captured after a cycle whose
+// route selection outlasted the first one (K124).
+TEST(PlanningCycleCoordinator3DTest, AControllerInputIsRebasedOnALaterExecutionInput) {
+  mppi::MppiTickInput input;
+  input.initial_state = mppi::State{.x = 1.0F};
+  input.pose_revision = 3U;
+  input.planning_stamp_ns = 1;
+  const std::shared_ptr<const VersionedExecutionInput3D> later = executionInput();
+  ASSERT_NE(later, nullptr);
+
+  rebaseControllerInput3D(input, *later);
+
+  EXPECT_FLOAT_EQ(input.initial_state.x, 2.0F);
+  EXPECT_FLOAT_EQ(input.initial_state.z, 4.0F);
+  EXPECT_EQ(input.pose_revision, 13U);
+  EXPECT_EQ(input.planning_stamp_ns, 5'020'000'000);
+  EXPECT_TRUE(input.previous_applied_control.has_value());
+}
+
 TEST(PlanningCycleCoordinator3DTest, NamesEveryCycleDisposition) {
   EXPECT_STREQ(planningCycleStatus3DName(PlanningCycleStatus3D::kReady), "ready");
   EXPECT_STREQ(planningCycleStatus3DName(PlanningCycleStatus3D::kInvalidRequest),

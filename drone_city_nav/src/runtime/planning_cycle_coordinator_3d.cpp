@@ -170,6 +170,14 @@ bool PlanningCycleRequest3D::valid() const noexcept {
          now_ns > 0;
 }
 
+void rebaseControllerInput3D(mppi::MppiTickInput& input,
+                             const VersionedExecutionInput3D& execution_input) {
+  input.initial_state = execution_input.state();
+  input.pose_revision = execution_input.poseRevision();
+  input.previous_applied_control = execution_input.previousControl();
+  input.planning_stamp_ns = execution_input.effectiveStampNs();
+}
+
 const char* planningCycleStatus3DName(const PlanningCycleStatus3D status) noexcept {
   switch (status) {
     case PlanningCycleStatus3D::kReady:

@@ -6,6 +6,10 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- A planning tick whose preparation took longer than half its execution input's age limit starts the controller
+  from an input captured afresh (specification K124). A route pending activation is recertified in every tick,
+  and on a 200 m route from a prior map that took 170 to 184 ms: every horizon was refused as planned from a
+  stale input, and a patrol flight stood 33.5 s at a patrol point with its route home certified (r5444).
 - A route search's start no longer keeps the anchor it was seeded with through a climb (specification K123).
   A search that took 27 s from a prior map was anchored on the ground before the take-off and kept that node
   0.8 m under the hover; its first route began with the way back down to it, and a patrol flight on the lidar
