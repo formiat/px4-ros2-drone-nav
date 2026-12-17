@@ -96,4 +96,7 @@ gazeRestHeading(const std::optional<RouteReference>& route,
 [[nodiscard]] std::optional<float> gazeRestHeading(const MppiTickInput& input,
                                                    float minimum_horizontal_share);
 
+// The rule that heading is named by.
+[[nodiscard]] GazeRule gazeRestRule(const MppiTickInput& input) noexcept;
+
 } // namespace drone_city_nav::mppi

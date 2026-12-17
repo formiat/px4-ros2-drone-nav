@@ -6,6 +6,9 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- The heading a blind vehicle turns to for its way out is not kept as the heading of its arrival (specification
+  K126). On the stereo set a vehicle blind for a fraction of a second at its goal finished the arrival turned
+  away from what it had come to face: three inspection frames of 42 (r5510, r5511).
 - A turn into a climb or a descent is taken at a speed its vertical part can be flown at (specification K125).
   The curvature law gave every turn 4 m/s^2; the vertical part has only the thrust above hover, 1.4 m/s^2
   guaranteed. A patrol flight on the lidar bent from level flight up a shaft at 2 m/s, went 1.6 m past the

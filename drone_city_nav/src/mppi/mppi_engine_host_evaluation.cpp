@@ -109,6 +109,9 @@ void fillResultFromEvaluation(MppiTickResult& result,
                   .frame_half_rad = in.config.gaze_body_frame_half_rad,
                   .turn_rad = in.config.gaze_body_turn_rad}}
             : std::nullopt);
+    if (result.gaze.rule == GazeRule::kRest) {
+      result.gaze.rule = gazeRestRule(in.input);
+    }
     result.controls.assign(in.controls.begin(), in.controls.end());
   }
   State state = result.horizon.front();

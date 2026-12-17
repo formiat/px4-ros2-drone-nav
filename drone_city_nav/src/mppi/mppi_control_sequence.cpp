@@ -886,4 +886,11 @@ std::optional<float> gazeRestHeading(const MppiTickInput& input,
                          minimum_horizontal_share);
 }
 
+GazeRule gazeRestRule(const MppiTickInput& input) noexcept {
+  return !input.gaze_place.has_value() && !input.route.has_value() &&
+                 input.held_route.has_value()
+             ? GazeRule::kHeld
+             : GazeRule::kRest;
+}
+
 } // namespace drone_city_nav::mppi

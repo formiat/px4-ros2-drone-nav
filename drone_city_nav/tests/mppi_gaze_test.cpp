@@ -112,6 +112,17 @@ TEST(MppiGazeTest, AVehicleHeldOffItsRouteFacesWhereThatRouteLeaves) {
   EXPECT_NEAR(gazeRestHeading(input, 0.38F).value_or(0.0F), -1.5707964F, 1.0e-5F);
 }
 
+// r5510: blind at its viewpoint, the last centimetres of the route it was held
+// off named the heading its arrival then kept, 173 degrees from the surface.
+TEST(MppiGazeTest, AHeadingOffAHeldRouteIsNotNamedARest) {
+  MppiTickInput input;
+  EXPECT_EQ(gazeRestRule(input), GazeRule::kRest);
+  input.held_route = RouteReference{};
+  EXPECT_EQ(gazeRestRule(input), GazeRule::kHeld);
+  input.route = RouteReference{};
+  EXPECT_EQ(gazeRestRule(input), GazeRule::kRest);
+}
+
 TEST(MppiGazeTest, TheGazeSurveysTheWallsOfAShaftTheVehicleClimbs) {
   // A climb at 1 m/s with no heading to face: the heading turns at the survey
   // rate, inside the yaw limits, and keeps turning the way it already turns.

@@ -36,6 +36,9 @@ enum class GazeRule : std::uint8_t {
   kRest,
   kSurvey,
   kBody,
+  // At rest off a route a blind vehicle is held from: a way out of the
+  // blindness, never the heading of an arrival (K126).
+  kHeld,
 };
 
 // Where a body the memory read and no longer shows stood (specification K87):
@@ -62,6 +65,8 @@ struct GazeDecision {
       return "survey";
     case GazeRule::kBody:
       return "body";
+    case GazeRule::kHeld:
+      return "held";
   }
   return "unknown";
 }
