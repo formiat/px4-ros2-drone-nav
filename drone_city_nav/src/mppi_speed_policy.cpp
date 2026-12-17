@@ -32,12 +32,19 @@ nearestGuideIndex(const mppi::State& state,
   return nearest_index;
 }
 
-[[nodiscard]] double turnCurvature(const Point3& first, const Point3& center,
-                                   const Point3& last) noexcept {
+// A turn's curvature, and the share of its change of direction that is
+// vertical: what of the turning acceleration the thrust above hover owes.
+struct TurnMeasure {
+  double curvature_1pm{0.0};
+  double vertical_share{0.0};
+};
+
+[[nodiscard]] TurnMeasure turnMeasure(const Point3& first, const Point3& center,
+                                      const Point3& last) noexcept {
   const double first_length = distance3D(first, center);
   const double second_length = distance3D(center, last);
   if (first_length <= 1.0e-6 || second_length <= 1.0e-6) {
-    return 0.0;
+    return {};
   }
   const Vec3 first_direction{(center.x - first.x) / first_length,
                              (center.y - first.y) / first_length,
@@ -49,14 +56,22 @@ nearestGuideIndex(const mppi::State& state,
                                     first_direction.y * second_direction.y +
                                     first_direction.z * second_direction.z,
                                 -1.0, 1.0);
-  return std::acos(dot) / (0.5 * (first_length + second_length));
+  const Vec3 change{second_direction.x - first_direction.x,
+                    second_direction.y - first_direction.y,
+                    second_direction.z - first_direction.z};
+  const double change_norm = std::hypot(std::hypot(change.x, change.y), change.z);
+  return TurnMeasure{
+      .curvature_1pm = std::acos(dot) / (0.5 * (first_length + second_length)),
+      .vertical_share = change_norm > 1.0e-9 ? std::abs(change.z) / change_norm : 0.0,
+  };
 }
 
-[[nodiscard]] double windowedTurnCurvature(const std::span<const RouteSample3D> route,
-                                           const std::size_t center_index,
-                                           const double measurement_window_m) noexcept {
+[[nodiscard]] TurnMeasure
+windowedTurnMeasure(const std::span<const RouteSample3D> route,
+                    const std::size_t center_index,
+                    const double measurement_window_m) noexcept {
   if (center_index == 0U || center_index + 1U >= route.size()) {
-    return 0.0;
+    return {};
   }
   const double half_window_m = 0.5 * measurement_window_m;
   std::size_t first_index = center_index;
@@ -74,10 +89,10 @@ nearestGuideIndex(const mppi::State& state,
     ++last_index;
   }
   if (first_index == center_index || last_index == center_index) {
-    return 0.0;
+    return {};
   }
-  return turnCurvature(route[first_index].position, route[center_index].position,
-                       route[last_index].position);
+  return turnMeasure(route[first_index].position, route[center_index].position,
+                     route[last_index].position);
 }
 
 // The direction the sensor-braking contract is assessed along: the velocity
@@ -686,15 +701,27 @@ MppiSpeedPolicyResult evaluateMppiSpeedPolicy(const MppiSpeedPolicyConfig& confi
          ++index) {
       distance_to_turn_m +=
           distance3D(input.route[index - 1U].position, input.route[index].position);
-      const double curvature = windowedTurnCurvature(
+      const TurnMeasure turn = windowedTurnMeasure(
           input.route, index, config.curvature_measurement_window_m);
+      const double curvature = turn.curvature_1pm;
       result.maximum_preview_curvature_1pm =
           std::max(result.maximum_preview_curvature_1pm, curvature);
       if (curvature <= 1.0e-6) {
         continue;
       }
-      const double turn_speed =
-          std::sqrt(config.maximum_lateral_acceleration_mps2 / curvature);
+      // The vertical part of a turn is flown on the thrust above hover, the
+      // guaranteed vertical deceleration's (K125): a level leg bending up a
+      // shaft at 2.5 m/s under the lateral 4 m/s^2 was turned at 1.3 to
+      // 1.7 m/s^2, carried 1.6 m past the bend into the shaft's wall, and a
+      // rotor met it under the offboard's brake (r5446).
+      const double turn_acceleration_mps2 =
+          turn.vertical_share > 1.0e-6
+              ? std::min(
+                    config.maximum_lateral_acceleration_mps2,
+                    config.stopping_capability.guaranteed_vertical_deceleration_mps2 /
+                        turn.vertical_share)
+              : config.maximum_lateral_acceleration_mps2;
+      const double turn_speed = std::sqrt(turn_acceleration_mps2 / curvature);
       const double approach_limit = stoppingLimitedSpeed(
           distance_to_turn_m, turn_speed, along_motion.stopping_capability,
           along_motion.sensor_braking_contract, input.forward_acceleration_mps2);

@@ -958,6 +958,22 @@ TEST(MppiSpeedPolicyTest, UpcomingTurnReducesReferenceSpeedBeforeTurn) {
   EXPECT_LT(result.reference_speed_mps, config.cruise_speed_mps);
 }
 
+// r5446: a turn into a climb owes its vertical part to the thrust above hover.
+TEST(MppiSpeedPolicyTest, ATurnIntoAClimbIsTakenSlowerThanTheSameTurnInThePlane) {
+  MppiSpeedPolicyConfig config;
+  allowHighSensorBrakingSpeed(config);
+  const auto limit = [&](const Point3& after) {
+    const std::array<RouteSample3D, 3> route{RouteSample3D{.position = {0.0, 0.0, 0.0}},
+                                             RouteSample3D{.position = {8.0, 0.0, 0.0}},
+                                             RouteSample3D{.position = after}};
+    MppiSpeedPolicyInput input;
+    input.mission_goal = Point3{8.0, 100.0, 18.0};
+    input.route = route;
+    return evaluateMppiSpeedPolicy(config, input).curvature_limit_mps;
+  };
+  EXPECT_LT(limit(Point3{8.0, 0.0, 8.0}), limit(Point3{8.0, 8.0, 0.0}));
+}
+
 TEST(MppiSpeedPolicyTest, RouteConstraintAndGoalApplyIndependentCaps) {
   MppiSpeedPolicyConfig config;
   config.cruise_speed_mps = 20.0;

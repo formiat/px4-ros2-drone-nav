@@ -6,6 +6,10 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- A turn into a climb or a descent is taken at a speed its vertical part can be flown at (specification K125).
+  The curvature law gave every turn 4 m/s^2; the vertical part has only the thrust above hover, 1.4 m/s^2
+  guaranteed. A patrol flight on the lidar bent from level flight up a shaft at 2 m/s, went 1.6 m past the
+  bend, and a rotor touched the shaft's wall under the brake (r5446).
 - A planning tick whose preparation took longer than half its execution input's age limit starts the controller
   from an input captured afresh (specification K124). A route pending activation is recertified in every tick,
   and on a 200 m route from a prior map that took 170 to 184 ms: every horizon was refused as planned from a
