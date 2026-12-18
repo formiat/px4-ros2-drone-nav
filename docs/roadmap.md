@@ -62,8 +62,9 @@ reached when all of the following hold on one commit:
    map, the picture and the link's model may follow in a 1.x release. (The
    two modules exist since 2026-12-09, flown on both sensor sets and ordered
    through the interface by the scripted station of stage 0; the station of
-   stage 1 is not built, and one criterion of the patrol's, a later lap not
-   under the first, is not met in two flights of four.)
+   stage 1 is not built. The patrol's condition on its laps, by the measure
+   the owner set on 2026-12-18 (specification R10), is met by the group of
+   four flights of 2026-12-17 and 18.)
 5. **People can come in.** Item 46 runs (the build, the tests, the replay
    gate and a short flight). Item 49's guide and map are written on the
    release's code. Item 57's benchmark is published with this stack as its
