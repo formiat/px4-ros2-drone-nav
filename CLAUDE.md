@@ -3,8 +3,8 @@
 All development work in this repository must follow the code requirements and
 guidelines described in [docs/cpp_best_practices.md](docs/cpp_best_practices.md).
 
-Use the repository-approved workflow documented in [README.md](README.md) and
-[CONTRIBUTING.md](CONTRIBUTING.md). This is a ROS 2 workspace; prefer `colcon`
+Use the repository-approved workflow documented in [README.md](README.md),
+[docs/commands.md](docs/commands.md) and [CONTRIBUTING.md](CONTRIBUTING.md). This is a ROS 2 workspace; prefer `colcon`
 through the provided `Makefile` and scripts, not ad-hoc top-level CMake
 commands.
 

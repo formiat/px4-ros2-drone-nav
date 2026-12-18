@@ -40,6 +40,30 @@ real-aircraft operation.
 - A configured half-open flight envelope, currently `1.0 <= z < 32.0 m`.
 - RViz, JSONL, lidar snapshots, and mission diagnostics.
 
+## What The Ordinary Flight Is
+
+No onboard computer has run it: the resource figures are from a workstation
+([docs/resource_budget.md](resource_budget.md)). By default the vehicle
+carries no lidar: it navigates on a forward stereo pair and two time-of-flight
+sensors ([docs/camera_perception.md](camera_perception.md)), and it flies
+without GNSS: a visual-inertial estimator on the same pair replaces the
+simulated GNSS, the magnetometer and the simulation heading source
+(`LOCALIZATION_PROFILE=visual_inertial`, the default,
+[docs/localization.md](localization.md)). On the 3D lidar profile
+(`CAMERA_PROFILE=none NAVIGATION_SENSOR_PROFILE=lidar`) a lidar-inertial
+estimator does the same (`lidar_inertial`). `gnss` is a request, and what the
+multi-vehicle missions fly until the vehicles share a frame (roadmap item 15). The ordinary flight is dark since roadmap item 17: the location has no light
+of its own, the cameras carry noise, and the vehicle flies by a light it
+carries (steady in the ordinary flight; its failures are scenarios of their
+own since 2026-11-05, specification F1); the smoke of roadmap items 18 and
+23 is in the simulator and the vehicle reads it, but since 2026-10-24 no
+flight carries it: the ordinary flight is the clear location (specification
+F4, the owner's rule); when that light fails, or its battery
+will not last to the goal, the vehicle comes home, and with the light gone it
+descends and stays whole ([docs/scenarios.md](scenarios.md)). A blank
+surface the matcher cannot match returns no depth, measured and without a
+remedy.
+
 ## Main Runtime Nodes
 
 - `obstacle_memory_3d_node` owns lidar ingestion, memory, and raw world snapshots.

@@ -6,6 +6,10 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- The README is the front page and no longer the manual: what the stack is, the recording, the measured figures,
+  the quick start, the invariants and the index, 220 lines for 852. Its long sections moved as they were into
+  `docs/commands.md`, `docs/build_system.md`, `docs/flight_speed_profile.md`, `docs/spectator_demos.md` and
+  `docs/integration_notes.md`; the ordinary flight's description into `docs/overview.md`.
 - The weekly pruning reaches the host's heavy data directory (`DRONE_GAZEBO_HEAVY_DATA_DIR`,
   `scripts/prune_sim_logs.sh`; `--heavy-only` for a host's timer): a directory there with a `.keep` at its top
   stays, everything else older than a week goes. Until now nothing outside the repository was ever pruned, and the

@@ -4,7 +4,7 @@ All C++ development must follow `docs/cpp_best_practices.md`.
 
 ## C++ Workflow Decision Tree
 
-1. Prefer repository-approved commands from `README.md`, this file, `Makefile`,
+1. Prefer repository-approved commands from `docs/commands.md`, this file, `Makefile`,
    scripts, and CI configuration.
 2. The default and only supported workflow is the container workflow. Use
    `./scripts/build.sh`, `./scripts/test.sh`,
