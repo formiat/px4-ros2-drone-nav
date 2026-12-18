@@ -235,6 +235,8 @@ flights that count):
 | cameras | r5183's map | r5526 | 1.489, 1.474, 1.503 | 17.2, 23.8, 18.2 | 6.0, 5.7, 9.1 | 4.2 | 0.78 | 0.09, 0.07, 0.06 |
 | cameras | nothing | r5534 | 1.420, 1.546, 1.458 | 30.8, 12.1, 20.8 | 11.0, 6.6, 8.0 | 1.3 | 1.16 | 0.19, 0.04, 0.11 |
 | cameras | nothing | r5535 | 1.313, 1.542, 1.508 | 50.1, 12.7, 11.1 | 14.3, 5.7, 4.0 | 1.1 | 0.89 | 0.21, 0.19, 0.08 |
+| 3D lidar | r5453's map | r5542 | 2.198, 2.149, 2.220 | 26.5, 24.5, 29.1 | 14.2, 4.7, 6.8 | 6.6 | 0.59 | 0.06, 0.02, 0.03 |
+| cameras | r5525's map | r5543 | 1.413, 1.500, 1.512 | 27.3, 15.6, 17.7 | 9.8, 11.5, 6.6 | 1.5 | 0.81 | 0.22, 0.07, 0.11 |
 
 Every flight landed and disarmed with no contact. Two later laps of the
 sixteen read under their first, r5450's second by 2.8 percent and r5526's
@@ -244,6 +246,12 @@ cameras 429.0 s against 709.8, 1025.3 and 834.3 s; on the lidar 309.5,
 slower, and all three read under r5453's first lap by the mean speed. The
 first objective of a flight from a map still waits 28 to 29 s on the lidar
 and 15 s on the cameras.
+The last two rows are the flights from the maps of this measurement's own
+first flights (r5453, r5525), as the patrol's acceptance defines its group;
+the four above them started from the maps of 2026-12-13. Of that group of
+four (r5453, r5525, r5542, r5543) the lidar's flight from the map reads its
+second lap 2.2 percent under its first and its first lap 16.8 s longer than
+r5453's; the other three meet every condition.
 
 **To fly it in the simulator** (the scripted station's steps: the link at
 40 s, the patrol at 45 s, three laps, no period, the points north, east and

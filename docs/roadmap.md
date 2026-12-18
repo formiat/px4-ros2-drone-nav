@@ -2512,6 +2512,18 @@ interface by its scripted station. Not yet in a release (after v0.9.0).
   builds, and sixteen attempts of up to 45 minutes were stopped by the watchdog of
   the real-time factor, cut by the host's restart or annulled by the
   cargo-gc timer, and flown again.
+  The part's own group is four flights, the second pair from the maps of
+  the first: those maps were of 2026-12-13 above, so the pair was flown
+  again from the maps of r5453 and r5525 (`tools/survey_map.py`, coverage
+  0.892 and 0.847, each check passed). On the cameras r5543: 1.413, 1.500,
+  1.512 m/s, the first lap 464.9 s against r5525's 709.8 s, every goal
+  within 0.81 m. On the lidar r5542: 2.198, 2.149, 2.220 m/s, every goal
+  within 0.59 m, no contact; its second lap reads 2.2 percent under the
+  first with no stand of its own, and its first lap took 346.9 s against
+  r5453's 330.1 s, its way home made longer twice by a route replaced on
+  the way. So of the four flights of the group as the part defines it
+  (r5453, r5525, r5542, r5543) three meet every condition and the lidar's
+  flight from the map does not meet the two on the laps.
 - **The inspection** (`8a1347aa`, `af70df6a`, `000c4798`, `145ec791`) is the
   survey node's mode: the box grown by the distance surveyed, then
   viewpoints at the distance along the normals of the measured surface,
