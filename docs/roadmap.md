@@ -3468,7 +3468,12 @@ Google, LinkedIn, Reddit and the ROS Discourse post).
    academic indexes. The owner's account.
 3. A documentation site on GitHub Pages built from `docs/`, the repository's
    homepage set to it, with a sitemap, an `llms.txt` and the comparison of
-   [related_work.md](related_work.md) as a page.
+   [related_work.md](related_work.md) as a page. **Built on 2026-12-18**
+   (`tools/docs_site.py`, `.github/workflows/pages.yml`): the site is a
+   rendering of `main` by GitHub's own Jekyll, the README its front page,
+   every page of `docs/` a page of it, the links that leave `docs/` led to
+   the repository, `llms.txt` generated from the pages' first sentences.
+   Not yet in a release (after v0.9.0).
 4. A social preview picture in the repository's settings (every link's
    preview shows it), and a short clip at the head of the README.
 5. What other items bring: the technical report (item 58), recordings or

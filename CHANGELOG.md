@@ -6,6 +6,9 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **A documentation site** (roadmap item 62, step 3): the pages of `docs/` and the README rendered on GitHub Pages at
+  every push of `main`, with a sitemap and an `llms.txt` for assistants that read sites (`tools/docs_site.py`,
+  `.github/workflows/pages.yml`).
 - The README is the front page and no longer the manual: what the stack is, the recording, the measured figures,
   the quick start, the invariants and the index, 220 lines for 852. Its long sections moved as they were into
   `docs/commands.md`, `docs/build_system.md`, `docs/flight_speed_profile.md`, `docs/spectator_demos.md` and

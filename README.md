@@ -145,6 +145,9 @@ version and `git describe`.
 
 ## Documentation
 
+The same pages as a site, with an `llms.txt` for assistants:
+<https://formiat.github.io/px4-ros2-drone-nav/>.
+
 The main documentation set starts at `docs/overview.md`. A newcomer's path of six steps starts at
 [`docs/guide/01_basics.md`](docs/guide/01_basics.md), with a map of the architecture beside it
 ([`docs/guide/architecture_map.md`](docs/guide/architecture_map.md)); how other open projects solve the same
