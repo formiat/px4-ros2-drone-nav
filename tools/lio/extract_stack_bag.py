@@ -10,7 +10,7 @@ files, as tools/lio/extract_bag.py writes them and tools/lio/replay_lio.cpp read
 simulation's faults when the bag carries it, PX4's own otherwise; the stamps PX4's, the simulation's clock with
 UXRCE_DDS_SYNCT=0), attitude.csv (stamp_ns,qw,qx,qy,qz: the autopilot's vehicle_attitude, body FRD to NED) and
 baro.csv (stamp_ns,pressure_pa). Read with the mcap library and its ROS 2 decoder (host:
-/data/gazebo/tools/bagpy/bin/python -I); logs the messages done every thousand scans or hundred thousand samples."""
+$DRONE_GAZEBO_HEAVY_DATA_DIR/tools/bagpy/bin/python -I); logs the messages done every thousand scans or hundred thousand samples."""
 import os
 import struct
 import sys

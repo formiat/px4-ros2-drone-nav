@@ -43,7 +43,7 @@ of the stereo pair through EGL (unverified on a data-centre GPU such as the
 L4: the first check on any trial machine), about 25 GB of images
 (`drone-gazebo-dev` 9.1 GB, the PX4 base 6.1, the tool image 6.0, the
 onboard stages 4.1) plus 3.8 GB of environment artifacts and 36 GB of the
-datasets of roadmap item 25 under `/data/gazebo/`. The agent (Claude Code)
+datasets of roadmap item 25 in the heavy data directory. The agent (Claude Code)
 works on such a host through `ssh` and `tmux` as it does here; the
 repository and its logs move with `git` and `rsync`.
 

@@ -19,7 +19,7 @@ the scheduled failures (IMU `holes`, frames `moderate`, the signal `lost@30:90`)
 the runtime starts (scripts/runtime_evidence_runtime.sh); the tool appends each relay's own arguments.
 
 Host: runs itself in the dev container (`--inner`), then reads the run with the mcap library
-(`/data/gazebo/tools/bagpy/bin/python -I tools/relay_jitter.py ...`, the environment of tools/view_flight.sh
+(`$DRONE_GAZEBO_HEAVY_DATA_DIR/tools/bagpy/bin/python -I tools/relay_jitter.py ...`, the environment of tools/view_flight.sh
 --install). `relay_jitter.py --table OUT_DIR LABEL...` prints the rows of runs already made;
 `--verdict OUT_DIR OLD_A OLD_B NEW...` reads new runs against the old code's two (roadmap item 56: no worse than
 the worse of the two plus the difference between them). Nothing else may run beside a run: it is a timing

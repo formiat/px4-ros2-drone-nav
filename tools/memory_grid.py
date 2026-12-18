@@ -3,7 +3,7 @@
 probe reads (`drone_city_nav/tools/persistent_planner_probe.cpp`): the last raw snapshot before T with the chunks of
 the deltas after it. The bag is a flight's or a replay's that recorded the memory
 (`tools/replay_stack.sh DIR RATE /drone_city_nav/raw_obstacle_snapshot_3d /drone_city_nav/raw_obstacle_delta_3d`).
-Host, with the mcap library and its ROS 2 decoder (`/data/gazebo/tools/bagpy/bin/python -I`)."""
+Host, with the mcap library and its ROS 2 decoder (`$DRONE_GAZEBO_HEAVY_DATA_DIR/tools/bagpy/bin/python -I`)."""
 import sys
 
 from mcap.reader import NonSeekingReader

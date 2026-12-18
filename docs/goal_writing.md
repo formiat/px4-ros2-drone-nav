@@ -21,7 +21,7 @@ has, nothing is renamed back and forth, and a new goal never collides with
 an old one (the owner, 2026-11-17).
 
 One active goal a working folder, outside the repository (the owner names
-the folder; here `~/Downloads/gazebo/`). A finished goal is archived by the
+the folder). A finished goal is archived by the
 owner, never deleted and never by the agent: the agent does not rename,
 copy, move, delete or edit the file once the work is done (an agent that
 renamed its own goal left the stop hook with no goal to read and it looped;

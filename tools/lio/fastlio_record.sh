@@ -7,7 +7,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 bag=$1; out=$2; rate=${3:-1.0}
-docker run --rm --user "$(id -u):$(id -g)" -v "$(pwd):/workspace" -v /data/gazebo:/data/gazebo -w /workspace \
+heavy=${DRONE_GAZEBO_HEAVY_DATA_DIR:?the heavy data directory of the host, mounted at its own path}
+docker run --rm --user "$(id -u):$(id -g)" -v "$(pwd):/workspace" -v "$heavy:$heavy" -w /workspace \
   -e HOME=/tmp drone-gazebo-tools:latest bash -c '
     set -eo pipefail
     source /opt/ros/jazzy/setup.bash; source /opt/fast_lio_ws/install/setup.bash

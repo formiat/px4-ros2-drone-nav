@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import re
 import struct
 import sys
@@ -25,11 +26,12 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
 X500_SDF = REPO / "external/PX4-Autopilot/Tools/simulation/gz/models/x500_base/model.sdf"
-EUROC = Path("/data/gazebo/datasets/euroc/V1_01_easy/mav0")
+HEAVY = Path(os.environ["DRONE_GAZEBO_HEAVY_DATA_DIR"])  # the host's heavy data directory, where the datasets are
+EUROC = HEAVY / "datasets/euroc/V1_01_easy/mav0"
 NTU_RECORD = REPO / "log/tools/part5/eee_01_record"
 VIO_NODE = REPO / "drone_city_nav/src/visual_inertial_odometry_node.cpp"
-NTU_MAGNETOMETER = Path("/data/gazebo/datasets/ntu_viral/eee_01_magnetometer/magnetometer.csv")
-NTU_FASTLIO = Path("/data/gazebo/datasets/ntu_viral/eee_01_fastlio_odom.csv")
+NTU_MAGNETOMETER = HEAVY / "datasets/ntu_viral/eee_01_magnetometer/magnetometer.csv"
+NTU_FASTLIO = HEAVY / "datasets/ntu_viral/eee_01_fastlio_odom.csv"
 
 
 def x500_imu_noise() -> list[tuple[str, str, str]]:

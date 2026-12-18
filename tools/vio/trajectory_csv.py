@@ -17,7 +17,7 @@ position is written in place of the body origin's: a reference measured at a pri
 compared with where the estimator puts the prism. Host.
 
   python3 tools/vio/trajectory_csv.py orbslam3 f_V101.txt orbslam3_V101.csv \\
-      --truth=/data/gazebo/datasets/euroc/V1_01_easy/mav0/state_groundtruth_estimate0/data.csv
+      --truth=$DRONE_GAZEBO_HEAVY_DATA_DIR/datasets/euroc/V1_01_easy/mav0/state_groundtruth_estimate0/data.csv
 """
 from __future__ import annotations
 

@@ -6,13 +6,13 @@
 # (drone-gazebo-tools:kimera; both images by tools/tools_image.sh STAGE). The three systems run a sequence side by
 # side, the sequences one after another; OUT_DIR (log/tools/vio/closure_references) holds every log and trajectory
 # and table.txt: a line a sequence and system with the absolute trajectory error and the closures taken. The data
-# are read from /data/gazebo/datasets/euroc (DATASETS); Kimera-VIO reads a view of each sequence beside it
+# are read from DATASETS (the datasets of DRONE_GAZEBO_HEAVY_DATA_DIR unless set); Kimera-VIO reads a view of each sequence beside it
 # (euroc_kimera: the data linked, the sensor files copied with the "%YAML:1.0" header its parser wants).
 # ORB-SLAM3 and Kimera-VIO start in frames of their own: their trajectories are laid on the reference by a rigid
 # fit (tools/vio/trajectory_csv.py); ours starts on the reference's pose and is aligned about the vertical alone.
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-data=${DATASETS:-/data/gazebo/datasets}
+data=${DATASETS:-${DRONE_GAZEBO_HEAVY_DATA_DIR:?name the datasets: DATASETS or DRONE_GAZEBO_HEAVY_DATA_DIR}/datasets}
 out=${1:-log/tools/vio/closure_references}
 mkdir -p "$out/orbslam3" "$out/kimera"; touch "$(dirname "$out")/.keep"
 table=$out/table.txt

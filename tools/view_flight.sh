@@ -9,17 +9,18 @@
 # set (tools/viewer/stereo_tof.json or lidar.json: the memory with the true and the estimated pose, the frames, the
 # mission's events and the speed limiter, the speeds, the estimate's error, the budgets) is copied to
 # ~/.lichtblick-suite/layouts under a name with its digest and chosen; SECONDS seeks the simulation clock there.
-# --install fetches the viewer's pinned release and the `mcap` Python package into VIEWER_ROOT (/data/gazebo/tools
-# unless set); LICHTBLICK and VIEWER_PYTHON name a viewer and a Python that are elsewhere; VIEWER_ARGS passes
+# --install fetches the viewer's pinned release and the `mcap` Python package into VIEWER_ROOT (the tools of
+# DRONE_GAZEBO_HEAVY_DATA_DIR unless set); LICHTBLICK and VIEWER_PYTHON name a viewer and a Python that are elsewhere; VIEWER_ARGS passes
 # arguments to the viewer (a virtual display's, for a screenshot). Host.
 set -eu
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-root=${VIEWER_ROOT:-/data/gazebo/tools}
+root=${VIEWER_ROOT:-${DRONE_GAZEBO_HEAVY_DATA_DIR:+$DRONE_GAZEBO_HEAVY_DATA_DIR/tools}}
 version=1.30.0
 sha256=a8970972fd6b9fa2e197055821a385db230969acf4f5fb2e80c7f164f610ae38
 viewer=${LICHTBLICK:-$root/lichtblick/lichtblick-$version-linux-x64/lichtblick}
 python=${VIEWER_PYTHON:-$root/viewer/venv/bin/python}
 if [[ ${1:-} == --install ]]; then
+  [[ -n $root ]] || { echo "name where the viewer goes: VIEWER_ROOT or DRONE_GAZEBO_HEAVY_DATA_DIR" >&2; exit 2; }
   mkdir -p "$root/lichtblick" "$root/viewer"
   if [[ ! -x $viewer ]]; then
     archive=$root/lichtblick/lichtblick-$version-linux-x64.tar.gz

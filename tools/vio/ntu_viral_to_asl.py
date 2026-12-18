@@ -20,8 +20,8 @@ Kimera-VIO are all lost on the sequence this writes (roadmap item 41 stage 3, th
 the dataset's extrinsics leave the rectified pair 1.3 px apart vertically (docs/localization.md). Reads
 the bag with the rosbags library; logs its progress every 500 frames.
 
-  /data/gazebo/tools/bagpy/bin/python -I tools/vio/ntu_viral_to_asl.py /data/gazebo/datasets/ntu_viral/eee_01_unzip/eee_01 \\
-      /data/gazebo/datasets/ntu_viral/ground_truth/eee_01/ground_truth.csv /data/gazebo/datasets/ntu_viral/eee_01_asl
+  $DRONE_GAZEBO_HEAVY_DATA_DIR/tools/bagpy/bin/python -I tools/vio/ntu_viral_to_asl.py $DRONE_GAZEBO_HEAVY_DATA_DIR/datasets/ntu_viral/eee_01_unzip/eee_01 \\
+      $DRONE_GAZEBO_HEAVY_DATA_DIR/datasets/ntu_viral/ground_truth/eee_01/ground_truth.csv $DRONE_GAZEBO_HEAVY_DATA_DIR/datasets/ntu_viral/eee_01_asl
 """
 from __future__ import annotations
 

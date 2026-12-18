@@ -5,7 +5,7 @@ tools/vio/ntu_viral_to_asl.py), from the sequence's sensor files (mav0/cam0, cam
 The cameras, the pair's extrinsic, the left camera in the body and the IMU's noise are the sequence's; the ORB
 extractor's and the viewer's values are those of the project's Examples/Stereo-Inertial/EuRoC.yaml. Host.
 
-  python3 tools/vio/orbslam3_settings.py /data/gazebo/datasets/ntu_viral/eee_01_asl ntu_eee_01.yaml ntu_eee_01_times.txt
+  python3 tools/vio/orbslam3_settings.py $DRONE_GAZEBO_HEAVY_DATA_DIR/datasets/ntu_viral/eee_01_asl ntu_eee_01.yaml ntu_eee_01_times.txt
 """
 from __future__ import annotations
 

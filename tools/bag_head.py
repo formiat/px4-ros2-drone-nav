@@ -2,7 +2,7 @@
 """bag_head.py IN.mcap OUT.mcap SECONDS: the first SECONDS of a stack's bag written as a closed bag, read as a stream,
 so a bag whose recorder was killed (no summary, no metadata.yaml) reads too; `ros2 bag reindex -s mcap DIR` in the
 container then gives the directory of OUT its metadata, and tools/replay_stack.sh plays it. Logs its start, every
-200 000 messages and its end. Host, with the mcap library (`/data/gazebo/tools/bagpy/bin/python -I`)."""
+200 000 messages and its end. Host, with the mcap library (`$DRONE_GAZEBO_HEAVY_DATA_DIR/tools/bagpy/bin/python -I`)."""
 import sys
 import time
 

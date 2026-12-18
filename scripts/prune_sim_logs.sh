@@ -19,8 +19,7 @@
 #
 #   DRONE_GAZEBO_HEAVY_DATA_DIR  the directory outside the repository that
 #                               holds what is too large for log/ (bags,
-#                               records, datasets; /data/gazebo on the
-#                               development host). Unset, nothing of it is
+#                               records, datasets). Unset, nothing of it is
 #                               read. A directory in it with a .keep at its
 #                               top stays whole; one that holds a .keep
 #                               somewhere beneath is entered; everything else

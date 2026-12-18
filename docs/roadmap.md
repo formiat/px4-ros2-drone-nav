@@ -7283,7 +7283,7 @@ written into this item from memory):
 One command opens a flight: `./tools/view_flight.sh <run>` for a run flown with `RECORD_STACK_BAG=true`, or the
 directory of a kept bag (`./tools/view_flight.sh log/tools/replay/regression/r2944`, `.../r2918`: the camera set's
 and the lidar set's kept bags open so, nothing built or sourced); `./tools/view_flight.sh --install` fetches the
-pinned release (its digest checked) and the `mcap` Python package into `/data/gazebo/tools`. The layouts are in the
+pinned release (its digest checked) and the `mcap` Python package into the heavy data directory's `tools`. The layouts are in the
 repository, one a sensor set (`tools/viewer/stereo_tof.json`, `tools/viewer/lidar.json`), with these panels: the
 scene (the obstacle memory's occupied voxels, the true pose and path, the estimate's pose, the lidar's or the
 time-of-flight returns), the pair's frames (the thermal frame on the lidar set), the mission's events and the active

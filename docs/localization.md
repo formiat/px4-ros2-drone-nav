@@ -980,7 +980,7 @@ shutter stereo pair at 20 Hz, 752 x 480, an ADIS16448 IMU at 200 Hz, a Vicon
 reference) is published on the ETH Research Collection (DOI
 10.3929/ethz-b-000690084) as one archive per room; the Vicon room 1 archive
 holds V1_01_easy, V1_02_medium and V1_03_difficult. The data stay in
-`/data/gazebo/datasets/euroc/`; `tools/vio/euroc_to_replay.py` turns a
+`$DRONE_GAZEBO_HEAVY_DATA_DIR/datasets/euroc/`; `tools/vio/euroc_to_replay.py` turns a
 sequence into the replay's record (the sensor's IMU frame has x up, so every
 stream is turned into a forward-left-up vehicle frame, as the simulated
 vehicle's) and `tools/vio/euroc_report.py` measures a replay against the

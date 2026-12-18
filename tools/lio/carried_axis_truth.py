@@ -7,8 +7,8 @@ drag reads (the accelerometer's mean across the rotor axis over 0.104 1/s, no of
 a second each. RECORD is what tools/lio/extract_stack_bag.py --inertial writes, GZ_POSE the flight's gz_pose.csv.
 Host python, numpy.
 
-  python3 tools/lio/carried_axis_truth.py /data/gazebo/scm/stage7/records/r5112 \\
-      /data/gazebo/scm/stage7/bags/r5112/gz_pose.csv 380 475 4
+  python3 tools/lio/carried_axis_truth.py $DRONE_GAZEBO_HEAVY_DATA_DIR/scm/stage7/records/r5112 \\
+      $DRONE_GAZEBO_HEAVY_DATA_DIR/scm/stage7/bags/r5112/gz_pose.csv 380 475 4
 """
 import csv
 import math
