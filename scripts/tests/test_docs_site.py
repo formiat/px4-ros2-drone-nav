@@ -43,6 +43,21 @@ class DocsSiteTest(unittest.TestCase):
                         resolved = (built.parent / target.split("#")[0]).resolve()
                         self.assertTrue(resolved.is_relative_to(out.resolve()), "the link leaves the site")
                         self.assertTrue(resolved.exists(), "the link leads to no page")
+            # "Improve this page" leads to the file a page was rendered from: the README for the front page, a
+            # page of docs/ with its directory (the theme's own link named the page's place in the site's source:
+            # 404 on every page).
+            for built in [*(out / page for page in pages), out / "index.md"]:
+                with self.subTest(page=str(built.relative_to(out))):
+                    front = re.match(r"---\nsource_path: (\S+)\n---\n", built.read_text(encoding="utf-8"))
+                    self.assertIsNotNone(front)
+                    self.assertTrue((REPOSITORY / front.group(1)).is_file())
+            self.assertTrue((out / "index.md").read_text(encoding="utf-8").startswith(
+                "---\nsource_path: README.md\n---\n"))
+            self.assertTrue((out / "specification.md").read_text(encoding="utf-8").startswith(
+                "---\nsource_path: docs/specification.md\n---\n"))
+            layout = (out / "_layouts/default.html").read_text(encoding="utf-8")
+            self.assertIn('href="https://github.com/example/stack/edit/main/{{ page.source_path }}"', layout)
+            self.assertNotIn("github_edit_link", layout)
             index = (out / "index.md").read_text(encoding="utf-8")
             self.assertIn("](https://github.com/example/stack/blob/main/CHANGELOG.md)", index)
             config = yaml.safe_load((out / "_config.yml").read_text(encoding="utf-8"))

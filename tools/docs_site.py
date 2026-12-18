@@ -8,7 +8,10 @@ index.md, a _config.yml (the theme, the sitemap plugin, the site's address) and 
 that read a site (llmstxt.org: a title, a summary, a link a page with its first sentence). A link that stays
 inside docs/ is left as it is, and the site's builder turns it into the page's address; a link that leaves docs/
 (a script, a tool, the changelog) would lead nowhere on the site and becomes that file's address in the
-repository. The pages are not edited in the tree: the site is their rendering, nothing else is its source.
+repository. Every page carries the path of the file it was rendered from, and the layout's "Improve this page"
+leads there: the theme's own link is built from the page's place in OUT, which is no file of the repository (the
+front page is the README, a page of docs/ stands without its directory). The pages are not edited in the tree:
+the site is their rendering, nothing else is its source.
 The repository and the site's address are arguments, so a fork builds its own site with the same command."""
 from __future__ import annotations
 
@@ -21,6 +24,38 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 DOCS = REPO / "docs"
 LINK = re.compile(r"\]\(([^)\s]+)\)")
+# jekyll-theme-primer's default layout (0.6.0, MIT), its footer's link led to the page's source in the repository.
+LAYOUT = """<!DOCTYPE html>
+<html lang="{{ site.lang | default: "en-US" }}">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+{% seo %}
+    <link rel="stylesheet" href="{{ "/assets/css/style.css?v=" | append: site.github.build_revision | relative_url }}">
+    {% include head-custom.html %}
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      {% if site.title and site.title != page.title %}
+      <h1><a href="{{ "/" | absolute_url }}">{{ site.title }}</a></h1>
+      {% endif %}
+
+      {{ content }}
+
+      {% if page.source_path %}
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is rendered from the repository.
+        <a href="https://github.com/REPOSITORY/edit/main/{{ page.source_path }}">Improve this page</a>.
+      </div>
+      {% endif %}
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/anchor-js/4.1.0/anchor.min.js" integrity="sha256-lZaRhKri35AyJSypXXs4o6OPFTbTmUoltBbDCbdzegg=" crossorigin="anonymous"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>
+"""
 EXTERNAL = ("http://", "https://", "mailto:", "#")
 
 
@@ -45,6 +80,11 @@ def rewritten(text: str, page: Path, repository: str) -> str:
         return f"](https://github.com/{repository}/{kind}/main/{resolved.relative_to(REPO).as_posix()}{suffix})"
 
     return LINK.sub(replace, text)
+
+
+def with_source(text: str, source: Path) -> str:
+    """The page with the path of the file it comes from, for the layout's link."""
+    return f"---\nsource_path: {source.relative_to(REPO).as_posix()}\n---\n{text}"
 
 
 def title_and_sentence(text: str) -> tuple[str, str]:
@@ -80,12 +120,16 @@ def main() -> None:
         text = page.read_text(encoding="utf-8")
         target = out / page.relative_to(DOCS)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(rewritten(text, page, arguments.repository), encoding="utf-8")
+        target.write_text(with_source(rewritten(text, page, arguments.repository), page), encoding="utf-8")
         title, sentence = title_and_sentence(text)
         entries.append((page.relative_to(DOCS).with_suffix(".html").as_posix(), title, sentence))
 
     readme = (REPO / "README.md").read_text(encoding="utf-8")
-    (out / "index.md").write_text(rewritten(readme, REPO / "README.md", arguments.repository), encoding="utf-8")
+    front = with_source(rewritten(readme, REPO / "README.md", arguments.repository), REPO / "README.md")
+    (out / "index.md").write_text(front, encoding="utf-8")
+    (out / "_layouts").mkdir()
+    (out / "_layouts" / "default.html").write_text(LAYOUT.replace("REPOSITORY", arguments.repository),
+                                                   encoding="utf-8")
     name, _ = title_and_sentence(readme)
     description = next(paragraph for paragraph in readme.split("\n\n") if paragraph.startswith("An autonomous UAV"))
     description = " ".join(description.split())
@@ -115,7 +159,7 @@ def main() -> None:
         lines += [f"- [{title}]({site}/{path}): {sentence}" for path, title, sentence in group]
         lines.append("")
     (out / "llms.txt").write_text("\n".join(lines), encoding="utf-8")
-    print(f"docs_site: {len(pages)} pages, index.md, llms.txt and _config.yml in {out}")
+    print(f"docs_site: {len(pages)} pages, index.md, llms.txt, the layout and _config.yml in {out}")
 
 
 if __name__ == "__main__":
