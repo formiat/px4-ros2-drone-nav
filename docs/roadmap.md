@@ -2182,9 +2182,21 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   lidar estimator ended in a rotor on the staging area's base at 3.3 m/s
   (r4196). The safety area is not built: it needs a position the failsafe can
   trust, the autopilot's geofence's (docs/px4_parameters.md).
-  **Defined by the owner on 2026-12-18**: the safety area is the autopilot's
-  geofence on the position estimate with the supervisor's answer to its
-  breach, flown in the simulator.
+  **Decided by the owner on 2026-12-18.** First defined that day as "the
+  autopilot's geofence on the position estimate with the supervisor's
+  answer"; read in the autopilot's source the same day, its geofence is
+  evaluated only on a valid global position of home
+  (`src/modules/navigator/geofence.cpp`), which a flight without the
+  satellite signal does not have. Of the two ways, an origin given to the
+  autopilot so that its own fence works, or the area checked by the flight
+  supervisor, the owner took the second: the supervisor reads the
+  autopilot's local position, holds an area given to it at launch, and
+  declares a rung of the ladder when the vehicle is outside it; the
+  autopilot is not touched, and its own geofence stays what a vehicle with a
+  global position has (`drone_city_nav/config/px4/real_vehicle.params`). The
+  supervisor reads no position today (it watches five processes' silence,
+  the battery and the station's link). Not built; it is flight code: gates,
+  its own scenario three times a set, Urban five and five.
 - **A flight supervisor of its own process**: the safety of item 27's block 1
   (arming, the pilot's priority, the battery, the geofence, the lost link, the
   planner's heartbeat) independent of what it watches, speaking MAVLink to the
@@ -2349,15 +2361,26 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   r5396, r5446), and in every one of them the barrier was negative before
   the contact, by 0.1 to 1.1 s (0.65 s at the median). So the measurement
   does not close the layer: before each contact in flight a filter that
-  read the truth had something to correct. What it leaves unmeasured, and
-  what decides whether a filter of the memory's field would have had it
-  too: whether the surface touched stood in the memory at that moment (the
-  truth is the upper bound of any field); and which of the sixteen were
-  descents in the dark of October's code, whose logs carry no line of a
-  landing (r1258 to r1320 flew with the light's faults on). Each of the
-  contacts named in the register was repaired by its cause (K70, K123,
-  K125); the filter would be a second net under them, at the price of the
-  2371 brakings and of every acceptance flown again. Not decided.
+  read the truth had something to correct.
+  **Whether the memory held what was touched**, measured the same day at the
+  owner's word (the same tool: the planner's own record of the last 1.5 s
+  before each of the sixteen contacts, `mppi/mppi_track.jsonl`). Seven have
+  no tick of the planner in that time (r1258, r1283, r1288, r1294, r1296:
+  October's flights with the light's faults; r3914, r3929: the lidar
+  estimate withdrawn, K70): the vehicle was being landed and not flown, and
+  they are no contacts in flight. In the nine that do (r1053, r1066, r1260,
+  r1306, r1320, r2297, r5317, r5396, r5446) the memory held a surface on the
+  motion under execution within a metre of path in every one, the body's
+  clearance to it 0.00 to 0.17 m at the vehicle itself, and the planner's
+  state reads "no executable horizon" or "no executable route" among its
+  ticks: the stack knew the surface and had no certified motion, and the
+  vehicle went on. A filter of the memory's own field would have had the
+  surface in nine of nine. By the owner's rule that is what the filter would
+  have corrected: the layer is not closed by its measurement. Each of those
+  contacts was repaired by its cause since (K70, K123, K125 and the rules
+  before them); the filter would be a second net under them, at the price of
+  the 2371 brakings of the flights without a contact and of every acceptance
+  flown again. To build or not is the owner's.
 - **The sensors' synchronisation** is no layer of this item since
   2026-12-18 (the owner's decision): it cannot be built without the sensors
   and kept the item open for as long as there are none. It stands in item

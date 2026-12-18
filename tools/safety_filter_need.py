@@ -24,7 +24,15 @@ to a voxel nearer than in the world) and how long before it the barrier was nega
 flight counts by its host (host_verdict.py, A7). A contact is told apart by what the stack was doing in the half
 minute before it: under the failsafe ladder (the supervisor's or the offboard's rung, K90, K104) or in a landing by
 dead reckoning the vehicle descends onto whatever is under it, which is what those rungs are, and no filter of the
-distance field has anything to correct there; a contact "in flight" is one a plan was being flown into. The truth grid is the world's of refused_stops.py (0.25 m in the
+distance field has anything to correct there; a contact "in flight" is one a plan was being flown into.
+
+The truth is the upper bound of any field. What the filter that would be built reads is the memory, so for every
+contact in flight the planner's own record of its last second and a half is read too (mppi/mppi_track.jsonl): the
+body's clearance to the memory's evidence at the first constrained sample of the motion under execution and the
+path to it (`constrained_clearance_m`, `distance_to_constraint_m`), the least clearance of the horizon chosen
+(`minimum_esdf_m`), the speed limiter and the planner's state. A surface the memory held within a metre of path of
+the vehicle is one a filter of the memory's field had before it; where the record shows no constraint at all, the
+memory did not hold what the vehicle touched, and no such filter would have seen it. The truth grid is the world's of refused_stops.py (0.25 m in the
 caves, 0.5 m over the open sky), so the barrier errs toward "needed". The summary goes to stdout, the table to --table; the batch logs its
 start, its total and every fifty flights done. Evaluation only."""
 from __future__ import annotations
@@ -89,6 +97,32 @@ def nearest(occupancy, x: float, y: float, z: float, reach: float) -> tuple[floa
                     norm = math.hypot(dx * scale, dy * scale, dz)
                     toward = (dx * scale / norm, dy * scale / norm, dz / norm) if norm > 0.0 else (0.0, 0.0, 0.0)
     return best, toward
+
+
+def memory_before(directory: Path, contact: float) -> dict:
+    """What the planner's record says the memory held on the executed motion in the 1.5 s before the contact."""
+    ticks = []
+    try:
+        with open(directory / "mppi" / "mppi_track.jsonl") as track:
+            for line in track:
+                # A cheap reject before the parse: the stamp is the record's second field.
+                try:
+                    stamp = int(line.split('"stamp_ns":', 1)[1].split(",", 1)[0]) * 1e-9
+                except (IndexError, ValueError):
+                    continue
+                if contact - 1.5 <= stamp <= contact + 0.05:
+                    ticks.append(json.loads(line))
+    except OSError:
+        return {"ticks": 0}
+    def least(name: str) -> float:
+        values = [t[name] for t in ticks if isinstance(t.get(name), (int, float)) and t[name] >= 0.0]
+        return min(values, default=math.nan)
+    near = [t for t in ticks if isinstance(t.get("constrained_clearance_m"), (int, float))
+            and t["constrained_clearance_m"] >= 0.0 and 0.0 <= t.get("distance_to_constraint_m", -1.0) <= 1.0]
+    return {"ticks": len(ticks), "held": len(near), "clearance": least("constrained_clearance_m"),
+            "path": least("distance_to_constraint_m"), "horizon": least("minimum_esdf_m"),
+            "limiters": sorted({str(t.get("limiter")) for t in ticks}),
+            "states": sorted({f"{t.get('planning_state')}/{t.get('execution_reason')}" for t in ticks})}
 
 
 def read_run(run: str) -> dict:
@@ -192,6 +226,7 @@ def read_run(run: str) -> dict:
             "capped_s": (len(samples) - len(judged)) * SAMPLE_S, "under_s": len(under) * SAMPLE_S,
             "runs_under": runs_under, "worst": worst, "contact": contact, "landed_by": landed_by,
             "approach": [(s[0] - contact, s[1], s[2], s[3]) for s in judged[-11:]] if contact is not None else [],
+            "memory": memory_before(directory, contact) if contact is not None and not landed_by else {},
             "warning_s": warning, "least_clearance": min((s[1] for s in judged), default=math.nan)}
 
 
@@ -258,6 +293,18 @@ def main() -> int:
         print(f"     {f['run']} ({f['world']}, {f['set']}), the last two seconds, t to the contact / clearance / "
               "closing / barrier: "
               + "; ".join(f"{dt:+.1f} s {d:.2f} m {c:.2f} m/s {b:+.2f}" for dt, d, c, b in f["approach"]))
+        m = f["memory"]
+        if m.get("ticks"):
+            print(f"       the memory in the last 1.5 s ({m['ticks']} ticks): a surface within a metre of path on "
+                  f"the executed motion in {m['held']} ticks, its least body clearance {m['clearance']:.2f} m at "
+                  f"{m['path']:.2f} m of path; the chosen horizon's least clearance {m['horizon']:.2f} m; limiters "
+                  f"{', '.join(m['limiters'])}; states {', '.join(m['states'])}")
+        else:
+            print("       the memory in the last 1.5 s: no record of the planner's ticks")
+    held = [f for f in flown if f["memory"].get("held")]
+    print(f"     The memory held a surface within a metre of path on the executed motion before the contact in "
+          f"{len(held)} of {len(flown)} ({', '.join(f['run'] for f in held) or 'none'}); in the others the record "
+          "shows none, or there is no record.")
     print(f"  3. Not judged (the reach capped at {MAXIMUM_REACH_M:.0f} m at speed): "
           f"{sum(f['capped_s'] for f in counted):.1f} s of {sum(f['airborne_s'] for f in counted):.1f} s.")
     print("\nThe twenty deepest moments under the barrier (flights that count, no contact):")
