@@ -276,10 +276,20 @@ this project; "take" is a proposal, nothing of it is built.
   without a ROS installation (`cloudini_rosbag_converter`) and measures
   itself on a bag (`mcap_codec_benchmark BAG.mcap --mode V6 --zstd`). It
   bears on what filled the development host's data disk: a lidar flight's
-  stack bag is 8 to 40 GB. Take: its benchmark on one kept bag first. A bag
-  quantised at 1 mm is not the flight's input bit for bit, so the replay
-  gate's bags stay as they are, and a kept evidence bag is converted only if
-  its replay stays inside K62's 0.05 m.
+  stack bag is 8 to 40 GB. Measured the same day on one kept bag (r5111, a
+  survey of the finals world on the lidar; the converter 1.5.1 at its
+  defaults): the 5705 clouds are 96.9 percent of the bag's messages by
+  bytes (11.90 GB of 12.27), the encoding takes them to 3.48 GB (0.29), and
+  the file, which the recorder already wrote in ZSTD chunks, goes from 4.28
+  GB to 2.81, a third less, in 22 s; decoded again in 41 s, 19.5 million
+  points of 300 clouds differ from the flight's by 0.5 mm at the most, the
+  intensities not at all, and the points without a return stay where they
+  were. Not taken: a third of the lidar bags is some 50 GB of the 480 kept,
+  the converted cloud is another message type that the stack's replay does
+  not read without decoding, and a bag quantised at 1 mm is not the
+  flight's input bit for bit, so the replay gate's bags would stay as they
+  are in any case. What freed the disk was a rule for what is kept
+  ([`tools/README.md`](../tools/README.md)).
 - **visloc-rs** again (it is in the nearest stacks above): by its README of
   this day a port of Basalt whose absolute trajectory error is within 0.1
   percent of Basalt's on the eleven EuRoC sequences, 0.031 m at the mean
