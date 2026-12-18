@@ -253,6 +253,13 @@ four (r5453, r5525, r5542, r5543) the lidar's flight from the map reads its
 second lap 2.2 percent under its first and its first lap 16.8 s longer than
 r5453's; the other three meet every condition.
 
+By the measure the owner set on 2026-12-18 (specification R10: a later lap
+not under its first by more than 3 percent, and the first laps compared
+with an excursion through unseen space left out) the group of four meets
+the patrol's conditions: r5542's second lap is 2.2 percent under its first,
+and its first lap took 308.4 s without the 38.5 s and 83.3 m it spent on a
+way through unseen space that proved closed, against r5453's 330.1 s.
+
 **To fly it in the simulator** (the scripted station's steps: the link at
 40 s, the patrol at 45 s, three laps, no period, the points north, east and
 down of the autopilot's origin, which is the start):

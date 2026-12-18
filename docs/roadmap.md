@@ -2524,6 +2524,11 @@ interface by its scripted station. Not yet in a release (after v0.9.0).
   the way. So of the four flights of the group as the part defines it
   (r5453, r5525, r5542, r5543) three meet every condition and the lidar's
   flight from the map does not meet the two on the laps.
+  The owner's measure of 2026-12-18 (specification R10) reads a later lap
+  against its first within the laps' scatter of 3 percent and leaves out of
+  a first lap an excursion through unseen space: by it the group of four
+  meets the patrol's conditions (r5542's first lap 308.4 s without its
+  excursion of 38.5 s, against 330.1 s).
 - **The inspection** (`8a1347aa`, `af70df6a`, `000c4798`, `145ec791`) is the
   survey node's mode: the box grown by the distance surveyed, then
   viewpoints at the distance along the normals of the measured surface,
