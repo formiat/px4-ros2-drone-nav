@@ -126,5 +126,16 @@ jobs:
       - name: The external sources the build needs
         run: ./scripts/setup_px4_ros2_interface_lib.sh
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # The image's packages come from mirrors that fail now and then (2026-12-08: apt-get, 36 s into the job, the
+      # one failure of 95 runs that was not the code's). The image alone is tried three times: a mirror's failure
+      # does not fail the run, and a failing test is not built three times.
+      - name: The onboard image, tried three times
+        run: |
+          for attempt in 1 2 3; do
+            tools/onboard_image.sh --arm64 --image-only && exit 0
+            echo "attempt ${attempt} of the onboard image failed"
+            sleep 30
+          done
+          exit 1
       - name: The onboard image, the package without the simulator, the flight supervisor, their unit tests
         run: tools/onboard_image.sh --arm64

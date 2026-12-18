@@ -72,6 +72,10 @@ class CiWorkflowTest(unittest.TestCase):
                 self.assertIn(target, targets)
         arm64 = [step.get("run", "") for step in jobs["arm64"]["steps"]]
         self.assertIn("tools/onboard_image.sh --arm64", arm64)
+        # A mirror's failure during the image's build is tried again; the tests are not.
+        retried = [run for run in arm64 if "for attempt in 1 2 3" in run]
+        self.assertEqual(1, len(retried))
+        self.assertIn("tools/onboard_image.sh --arm64 --image-only && exit 0", retried[0])
         for name, job in jobs.items():
             with self.subTest(job=name):
                 runs = [step.get("run", "") for step in job["steps"]]
