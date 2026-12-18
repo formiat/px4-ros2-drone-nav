@@ -6,6 +6,8 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- The README opens with twelve seconds of a flight (`docs/media/flight_hall.gif`, r4287 on the stereo set, real
+  time: the world and the camera's frame beside the obstacle memory and the route); the site shows it too.
 - **A documentation site** (roadmap item 62, step 3): the pages of `docs/` and the README rendered on GitHub Pages at
   every push of `main`, with a sitemap and an `llms.txt` for assistants that read sites (`tools/docs_site.py`,
   `.github/workflows/pages.yml`).

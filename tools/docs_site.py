@@ -3,8 +3,8 @@
 
     python3 tools/docs_site.py OUT --repository OWNER/NAME --site https://OWNER.github.io/NAME
 
-OUT receives what GitHub Pages' Jekyll builds: every Markdown page of docs/ where it stands, the README as
-index.md, a _config.yml (the theme, the sitemap plugin, the site's address) and llms.txt, the index for assistants
+OUT receives what GitHub Pages' Jekyll builds: every Markdown page of docs/ where it stands with the pictures
+beside them, the README as index.md, a _config.yml (the theme, the sitemap plugin, the site's address) and llms.txt, the index for assistants
 that read a site (llmstxt.org: a title, a summary, a link a page with its first sentence). A link that stays
 inside docs/ is left as it is, and the site's builder turns it into the page's address; a link that leaves docs/
 (a script, a tool, the changelog) would lead nowhere on the site and becomes that file's address in the
@@ -123,6 +123,12 @@ def main() -> None:
         target.write_text(with_source(rewritten(text, page, arguments.repository), page), encoding="utf-8")
         title, sentence = title_and_sentence(text)
         entries.append((page.relative_to(DOCS).with_suffix(".html").as_posix(), title, sentence))
+
+    # What the pages show and is not a page (a picture, a recording's clip) goes where it stands.
+    for asset in sorted(path for path in DOCS.rglob("*") if path.is_file() and path.suffix != ".md"):
+        target = out / asset.relative_to(DOCS)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(asset, target)
 
     readme = (REPO / "README.md").read_text(encoding="utf-8")
     front = with_source(rewritten(readme, REPO / "README.md", arguments.repository), REPO / "README.md")

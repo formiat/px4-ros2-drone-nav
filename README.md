@@ -2,6 +2,13 @@
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/formiat/px4-ros2-drone-nav)
 
+![An autonomous drone flies through an unlit hall: the world and the frame of its camera on the left, the obstacle memory it builds and the route it flies on the right](docs/media/flight_hall.gif)
+
+Twelve seconds of an ordinary flight in real time (r4287: the stereo set, no
+GNSS, no lidar, no map). On the left the unlit hall and the frame of the
+vehicle's camera; on the right what the vehicle knows, the obstacle memory it
+builds, and where it goes, its route.
+
 This repository is a ROS 2 workspace for a PX4/Gazebo drone navigation stack.
 The main package is `drone_city_nav`, an ament CMake package built with
 `colcon`.

@@ -59,6 +59,9 @@ class DocsSiteTest(unittest.TestCase):
             self.assertIn('href="https://github.com/example/stack/edit/main/{{ page.source_path }}"', layout)
             self.assertNotIn("github_edit_link", layout)
             index = (out / "index.md").read_text(encoding="utf-8")
+            # The clip at the README's head is on the site too: what is not a page is copied where it stands.
+            self.assertIn("](media/flight_hall.gif)", index)
+            self.assertTrue((out / "media/flight_hall.gif").is_file())
             self.assertIn("](https://github.com/example/stack/blob/main/CHANGELOG.md)", index)
             config = yaml.safe_load((out / "_config.yml").read_text(encoding="utf-8"))
             self.assertEqual("https://example.github.io", config["url"])
