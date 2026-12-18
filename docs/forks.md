@@ -9,6 +9,26 @@ named (`git cherry-pick -x` for a commit taken as it is; `Based-on:` and
 only after it has been read, gated and flown as any change is. A report of the
 code flown on a real vehicle is recorded here and may be cited.
 
+## 2026-12-18 (a catalogue's card, and where the visitors come from)
+
+Not a review of the forks: two things read that day.
+
+- **OpenMHS** (`PKU-YuanGroup/OpenMHS`, MIT; a registry of hardware and
+  simulators for agents) carries a card of this repository, pinned to
+  `2f2e220` of 2026-10-10: skipped as "not a device", which is right, with
+  the reason "the scan finds no device or simulation evidence" and
+  `simulation: false`, which is not (its own scan counts 11 Gazebo and 29
+  ROS 2 markers). The owner asked for the card to read as a simulation
+  environment: their issue 86.
+- **The visitors** (`tools/github_traffic.sh`, the 14 days to 2026-12-18):
+  555 views by 248 visitors and 1607 clones by 451. By referrer, visitors:
+  GitHub itself 30, Google 14, LinkedIn 10, chatgpt.com 9, Bing 4, Zhihu 3,
+  YouTube 2, the ROS Discourse post 2, airobotnews.com 1, Baidu 1. Of the
+  248, 219 opened the front page and 8 the package's directory: the README
+  is what nearly every visitor reads and all that most read, and it was cut
+  that day from 852 lines to 220 (roadmap item 62). An assistant's answer
+  sends as many people as LinkedIn does.
+
 ## 2026-11-22 (whose vehicle could fly it)
 
 A flight of this code on someone else's vehicle was weighed in the owner's

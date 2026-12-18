@@ -113,6 +113,36 @@ the one profile, the guide and CI, a stable point before the supervisor's
 rework);
 whether the external PX4 mode becomes the default.
 
+**The partly done items, read for what would finish each** (the owner's
+discussion of 2026-12-08, read again on 2026-12-18; proposals, none decided:
+the composition and every rewording of an item are the owner's).
+
+- Item 46: the replay gate in CI with its bags as the files of a release of
+  their own, checked by their digests and cached by the job; the flight "on
+  a GPU runner" reworded as a short flight on the CPU engine of the MPPI in a
+  slowed simulation on a free runner, since no free runner has a GPU and a
+  runner of the owner's own would execute the code of others' pull requests.
+  Whether the sensors render there at all is not measured.
+- Item 52: the node cut by meaning is a refactoring the replay guards (the
+  outputs on the kept bags have to stay). The ablation as written, one rule
+  off at a time on the held-out worlds, is hundreds of series for 126 rules;
+  its cheap form is to count in the kept flights' logs which rules never
+  acted and to fly without those alone.
+- Item 44: the safety filter's measurement over the kept flights is offline
+  and decides whether it is built; the safety area can be built in the
+  simulator (the autopilot's geofence on the estimate and the supervisor's
+  answer); the sensors' synchronisation needs the sensors and belongs with
+  item 27; the manager of estimators is measured and not built (K108).
+- Item 59: stage 1 for 1.0; stage 4's model of the link is the component
+  item 15's stage 1 needs, one simulator of a channel for both.
+- Item 57: stage 1, the harness parted from the stack under test, is the
+  heavy one; the rest is mostly writing; another stack's table completes the
+  item and does not hold 1.0.
+- Item 39's stages 3 and 4 stand behind item 63 (a ground that can be told
+  apart); item 36's stage 3 changes what every acceptance stands on and is
+  for after 1.0 or not at all, its reason (flights in CI) being answered by
+  item 46's rewording.
+
 ## 15. Realistic Cooperative Communication
 
 **Type:** dependent realism stage.
@@ -2373,6 +2403,15 @@ and the runners have four (they skip there).
 Left: the replay gate in CI (its bags are not under git), the flight on a GPU
 runner (no free one).
 
+**The runs read on 2026-12-18** (the owner's question whether CI flaps): of
+95 runs since 2026-11-25, 83 ended in success, 9 were cancelled by the push
+that followed them (one run a branch), 3 failed on 2026-11-25 to 27 (the
+first runs, repaired on 2026-11-28) and one failed once and passed on its
+second attempt: the arm64 job's image, `apt-get` 36 s into the job on
+2026-12-08, a mirror and not the code. The arm64 job now builds its image
+alone up to three times before the tests (`02237606`); the tests are never
+repeated.
+
 ## 47. Mission Modules On One Core
 
 **Type:** product, general (the owner's discussion of 2026-11-10; an answer
@@ -2603,8 +2642,29 @@ relay and the dock are not begun.
 
 ## 48. The Fleet Layer
 
-**Type:** swarm; the continuation of item 15 (the owner's discussion of
+**Type:** fleet, a hybrid of central tasking and decentralised execution
+(the terms below); the continuation of item 15 (the owner's discussion of
 2026-11-09).
+
+**The terms, and what is planned by them** (the owner's discussion of
+2026-12-14, recorded on 2026-12-18). What tells a fleet from a swarm is
+where the decisions are taken, not whether the vehicles talk: in a fleet a
+centre decides and the vehicles execute; in a swarm each decides from its
+own data and its neighbours' and no centre exists; a formation keeps a
+geometry. A show of lights is the opposite of a swarm. What this roadmap
+plans is the usual hybrid, central planning with decentralised execution:
+the avoidance between vehicles is decentralised already (item 6: each
+vehicle chooses its own manoeuvre from the others' intents, no centre), item
+15 makes it survive a radio channel and shares the memory between vehicles,
+and the station of item 59 is the centre that hands out tasks. What a swarm
+would add and this item leaves unsaid is the decision without a centre: who
+surveys which part, who is in the group and who takes a lost vehicle's
+part, and how two halves of a parted network avoid surveying the same
+place. Proposed for this item: while the link holds the station assigns;
+when it is lost the vehicles reassign among themselves over the mesh (an
+auction, or consensus-based bundles), so that the honest description is "a
+fleet that works as a swarm without its link". The word "swarm" is used for
+this project only when that exists.
 
 The task: a joint survey in SubT's manner. The fleet's coordination (the
 division of the area, membership and failures, behaviour that knows the
@@ -3377,6 +3437,17 @@ Google, LinkedIn, Reddit and the ROS Discourse post).
    rule for an entry without a binary release is to be read first).
 6. `tools/github_traffic.sh` run with the weekly review of the forks, so
    that a step is read by the referrers it brings.
+
+**Read by the referrers on 2026-12-18** ([forks.md](forks.md)): 219 of 248
+visitors in 14 days opened the front page and little else, so the README was
+cut to what a visitor decides by (852 lines to 220: what the stack is, the
+recording, the measured figures, the quick start, the invariants, the
+index), its manual moved into documents of their own. An assistant's answer
+(chatgpt.com) brought 9 visitors, as LinkedIn's 10: step 3's site with an
+`llms.txt` stands. Zhihu and Baidu brought 4: a short README in Chinese is
+proposed, against the repository's rule that its documentation is in
+English, so the owner's to decide. A short clip at the README's head (step
+4) is the largest thing left on the page.
 
 Never: stars bought or exchanged, automated posting, pull requests to lists
 the project does not belong in.

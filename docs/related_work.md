@@ -262,6 +262,90 @@ taken from either: FlightBench and five of its six planners are GPL-3.0 ("The Li
 The honest wording: the most complete open stack of GNSS-denied autonomy on
 ROS 2 and PX4, proven in simulation.
 
+## Read On 2026-12-18: Tools, A Patent, A Rule And A Company
+
+Links the owner sent, each read on its own page that day and weighed against
+this project; "take" is a proposal, nothing of it is built.
+
+- **Cloudini** (`facontidavide/cloudini`, Apache-2.0; Davide Faconti's):
+  compression of point clouds in two stages, an encoding channel by channel
+  (X, Y and Z quantised at a chosen resolution, 1 mm by default; integer and
+  colour fields lossless) and then LZ4 or ZSTD. By its README it encodes 2.1
+  to 2.6 times faster than ZSTD alone on Ouster and Velodyne clouds, and
+  about half of a `PointCloud2`'s bytes are padding; it converts an MCAP bag
+  without a ROS installation (`cloudini_rosbag_converter`) and measures
+  itself on a bag (`mcap_codec_benchmark BAG.mcap --mode V6 --zstd`). It
+  bears on what filled the development host's data disk: a lidar flight's
+  stack bag is 8 to 40 GB. Take: its benchmark on one kept bag first. A bag
+  quantised at 1 mm is not the flight's input bit for bit, so the replay
+  gate's bags stay as they are, and a kept evidence bag is converted only if
+  its replay stays inside K62's 0.05 m.
+- **visloc-rs** again (it is in the nearest stacks above): by its README of
+  this day a port of Basalt whose absolute trajectory error is within 0.1
+  percent of Basalt's on the eleven EuRoC sequences, 0.031 m at the mean
+  against ORB-SLAM3's 0.035, in real time on two x86 cores, with
+  localisation in a saved map (3039 of 3040 frames of MH_02 at 1.9 cm) and
+  ROS 2 nodes built without a ROS installation; no lidar. Take: a third
+  reference beside ours on EuRoC's Vicon room (roadmap items 25 and 41,
+  stage 3), and the evidence roadmap item 56 names that an estimator in Rust
+  holds its figures.
+- **Anneal** (`google/anneal`; BSD-2-Clause, Apache-2.0 or MIT) and
+  **Aeneas** (`AeneasVerif/aeneas`, Apache-2.0): formal verification of Rust
+  against a specification, proofs checked by Lean 4 (Aeneas also F\*, Coq
+  and HOL4). Anneal calls itself alpha and "not yet a trustworthy oracle";
+  its default profile covers a pointer-free scalar subset. Aeneas translates
+  a subset of safe Rust, without unsafe code or concurrency, and loops in
+  part. They bear on the flight supervisor (roadmap item 44, in Rust): what
+  either could prove today is a pure function from the supervisor's state
+  and inputs to a rung of the ladder, which the unit tests hold now; the
+  process itself is timers, messages and a serial link. Not taken; read
+  again when one leaves alpha. What costs nothing meanwhile: the ladder's
+  decision kept a pure function.
+- **XTEND's patent** US 12,832,313, "Methods and Systems for Opening
+  Detection and Tracking", to issue on 2026-12-15 (the company's release, as
+  DroneXL printed it; the claims were not found that day and are not read):
+  doors and windows found in camera images, their corners located for range
+  and viewing angle, points tracked and an opening associated between
+  frames, the operator picks one and the vehicle is guided through it. This
+  stack passes an opening by the free space its memory measured, not by
+  finding the opening in a picture, so it is not that method. It bears on
+  roadmap items 21 (doors), 50 (recognition) and 59 (the station's picture):
+  "the operator points at a door in the picture and the vehicle flies
+  through it" is the patent's subject, and its claims are read before any
+  such thing is built.
+- **ADS-B In and BVLOS.** ADS-B In is the reception of the position reports
+  crewed aircraft broadcast (ADS-B Out, 1090 MHz and 978 MHz); BVLOS is
+  flight beyond the pilot's line of sight. The FAA's proposed Part 108 (the
+  notice of 2025-08-07; the comments on electronic conspicuity and right of
+  way opened again on 2026-01-28; no final rule was found published) would
+  have an unmanned aircraft yield to an aircraft that broadcasts ADS-B Out
+  or an approved alternative, and its detect-and-avoid of everything else is
+  the contested part. It bears on the open sky (roadmap items 39 and 53) and
+  on item 55: the cooperative avoidance of item 6 already flies on another
+  vehicle's intent (position, velocity, predicted path), and a crewed
+  aircraft's report is the same message from one that never yields. Take, as
+  a proposal for after 1.0: an adapter from such reports to that intent in
+  the simulator; the receiver is hardware (item 27).
+- **SkaiAlly** (skaially.ai; India; proprietary): by its page onboard
+  navigation, obstacle avoidance and precision landing, flight without GNSS
+  "proven in simulation", a swarm commanded from one station "in
+  development", and a flight computer and a battery of its own in build; no
+  figure, no code, a test airframe on the bench. The same scope in words and
+  the same stage, simulation; nothing to take, and nothing to compare by.
+- **ros2-agent-kit** (`fujitatomoya/ros2-agent-kit`, Apache-2.0) and
+  **ros2-claude-code-template** (`harunkurtdev/ros2-claude-code-template`,
+  Apache-2.0): rules, skills and hooks for agents that write ROS 2 code.
+  Nothing to install: the gate, the registers and the goal of
+  [`autonomous_development.md`](autonomous_development.md) do here what they
+  do, and the template works through sub-agents, which this project's owner
+  does not use. One idea to take: the kit's ledger ties a claim "built and
+  tested" to the tree it was true of, and this repository's gate flag reads
+  `X=0` without the commit.
+- **ROS News of the week of 2026-12-07**: nothing to act on. Of its items
+  the thread on a CPU lidar in Gazebo Harmonic bears on a flight in CI
+  without a GPU (roadmap item 46), and the note on SBOMs for ROS 2 packages
+  on the security page.
+
 ## The Licence Rule
 
 This project is MIT. Code may be taken, with its copyright notice kept, from
