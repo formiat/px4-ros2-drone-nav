@@ -2437,6 +2437,12 @@ simulation on a free runner, if a measurement shows that the sensors render
 there; if they do not, that part is closed by the record of the measurement,
 with its figures.
 
+**The bags' publication approved by the owner on 2026-12-18**: the replay
+gate's two bags (7.1 GB: r2918 on the lidar 1.3 GB, r4868 on the stereo set
+5.8 GB) go out as a release of their own, a storage and no release of the
+code, in the manner of the `environment-assets-*` tags; a release's file is
+2 GB at the most, so each bag is cut. Not done yet.
+
 **The jobs written and checked locally on 2026-11-25**
 (`.github/workflows/ci.yml`; [`testing.md`](testing.md), "Continuous
 Integration"). Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. The x86-64 job: the dev
