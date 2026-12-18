@@ -135,10 +135,12 @@ seconds its controller had nothing to execute.
 
 **Done** (R10) when every point of every lap is acknowledged within the
 capture radius by the truth, the estimate's error at a lap's end grows by no
-more than 0.5 m from lap to lap, the later laps are neither under the first
-lap's mean speed nor under the set's floor, a first lap from a map is not
-slower than the first lap without it, with no contact, landed and disarmed
-after the last lap.
+more than 0.5 m from lap to lap, no later lap is under the first lap's mean
+speed by more than 3 percent nor under the set's floor, a first lap from a
+map is not slower than the first lap without it (an excursion through unseen
+space that the planner gave up left out), with no contact, landed and
+disarmed after the last lap. The measure of the laps is the owner's of
+2026-12-18; until then it read "not under the first lap's".
 
 **Measured** (2026-12-09, commit 76d0992a; Urban, three laps between the
 point-to-point scenario's start and its goal, 62 m apart in a straight line,
