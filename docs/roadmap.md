@@ -46,7 +46,7 @@ reached when all of the following hold on one commit:
    filter is in only if a measurement over the kept flights shows what it
    would have corrected: it stands between the horizon and every command,
    and every acceptance is flown again for it. The sensors' synchronisation
-   stays a design, since it needs the sensors.
+   stays a design, since it needs the sensors (item 27 since 2026-12-18).
 2. **One vehicle, one profile.** Item 45 is done: the cave and the open sky
    are flown by one launch. Item 39's register rows that touch an acceptance
    are closed or named.
@@ -114,8 +114,9 @@ rework);
 whether the external PX4 mode becomes the default.
 
 **The partly done items, read for what would finish each** (the owner's
-discussion of 2026-12-08, read again on 2026-12-18; proposals, none decided:
-the composition and every rewording of an item are the owner's).
+discussion of 2026-12-08, read again on 2026-12-18). The rewordings of items
+44, 46 and 52 below were approved by the owner on 2026-12-18 and stand in
+those items; the rest are proposals.
 
 - Item 46: the replay gate in CI with its bags as the files of a release of
   their own, checked by their digests and cached by the job; the flight "on
@@ -1081,7 +1082,11 @@ command retraces the trail.
    camera-to-IMU extrinsics are to be estimated online, as OpenVINS and
    VINS-Fusion do); the map is anchored to Gazebo's spawn (origin 54, 54; the
    345 x 525 x 40 m grid of the Urban Circuit); the initial heading is a
-   parameter.
+   parameter. The sensors' synchronisation, moved here from item 44 on
+   2026-12-18 (the owner's decision): one trigger for both cameras, stamps of
+   frames, IMU and time-of-flight samples from one clock, the infrared strobe
+   on the exposure; first PX4's own camera trigger (to be read in its
+   documentation), then a microcontroller hub; an FPGA only for raw video.
 5. The vehicle model: every constant is fitted to the x500 in Gazebo
    (accelerations, lags, the body, the rotor drag 0.106, the yaw-rate lead
    marked to fit again); a real frame is identified by hand first. The
@@ -2177,6 +2182,9 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   lidar estimator ended in a rotor on the staging area's base at 3.3 m/s
   (r4196). The safety area is not built: it needs a position the failsafe can
   trust, the autopilot's geofence's (docs/px4_parameters.md).
+  **Defined by the owner on 2026-12-18**: the safety area is the autopilot's
+  geofence on the position estimate with the supervisor's answer to its
+  breach, flown in the simulator.
 - **A flight supervisor of its own process**: the safety of item 27's block 1
   (arming, the pilot's priority, the battery, the geofence, the lost link, the
   planner's heartbeat) independent of what it watches, speaking MAVLink to the
@@ -2311,7 +2319,8 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   downwards (specification K106, `c51ad177`; the five deepest dips after a
   takeoff in the week carried the same charge).
 - **A manager of estimators** switching by health (VIO, LIO, GNSS), on item
-  39's hybrid. **Measured on 2026-12-08, not built** (specification K108; the goal of 2026-12-07, part 3): on the
+  39's hybrid. **Closed by its measurement** (the owner's decision of 2026-12-18: a switch pays nowhere).
+  **Measured on 2026-12-08, not built** (specification K108; the goal of 2026-12-07, part 3): on the
   one record that carries both sensors (r4867, the full set over the open sky with the signal lost for 90 s), the
   lidar estimator replayed beside the flight's stereo one is never the better by the metre and the half the rule
   asks: before the loss by 0.89 m at the median (the signal holds the estimate there), alike through the brake,
@@ -2319,10 +2328,13 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   record of a tunnel with both exists, and the launch runs the two estimators never together.
 - **A safety filter** after the MPPI horizon that corrects a command by the
   distance field (a CBF), beside the supervisor that accepts or refuses.
-- **The sensors' synchronisation**: one trigger for both cameras, stamps of
-  frames, IMU and time-of-flight samples from one clock, the infrared strobe
-  on the exposure. First PX4's own camera trigger (to be read in its
-  documentation), then a microcontroller hub; an FPGA only for raw video.
+  **The owner's rule of 2026-12-18**: it is built only if a measurement over
+  the kept flights, made offline, shows what it would have corrected;
+  otherwise this layer is closed by that measurement's record.
+- **The sensors' synchronisation** is no layer of this item since
+  2026-12-18 (the owner's decision): it cannot be built without the sensors
+  and kept the item open for as long as there are none. It stands in item
+  27, block 4, with its text.
 - **A law for a slow computer**: at a planner that ticks at 0.6 Hz instead of
   50 the vehicle flew on (item 36); too slow means slower or a hover.
   **Done on 2026-11-24**, shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) (the flight code of `94598d99`; specification K89,
@@ -2362,8 +2374,18 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
 
 GitHub Actions: the build, the unit and script tests, the replay gate on the
 kept bags; the arm64 build on the free runners (item 27's block 2); then a
-short flight of a minute or two on a GPU runner (AirStack's way). The
-acceptance series stay on the workstation.
+short flight of a minute or two (AirStack's way). The acceptance series stay
+on the workstation.
+
+**Reworded by the owner on 2026-12-18** (the agent's proposal of
+2026-12-08). The replay gate's bags are the files of a release of their own,
+each with its digest; the job fetches them, checks the digests and caches
+them. The flight is no longer "on a GPU runner" (no free runner has a GPU,
+and a runner of the owner's own would execute the code of others' pull
+requests): it is a short flight on the CPU engine of the MPPI in a slowed
+simulation on a free runner, if a measurement shows that the sensors render
+there; if they do not, that part is closed by the record of the measurement,
+with its figures.
 
 **The jobs written and checked locally on 2026-11-25**
 (`.github/workflows/ci.yml`; [`testing.md`](testing.md), "Continuous
@@ -2809,9 +2831,18 @@ to "simulation only". The purchase is the owner's.
 **Type:** engineering.
 
 `production_mppi_node` cut by meaning (one class in 37 files); an ablation of
-the K rules on the held-out worlds, one off at a time, and those that change
-no outcome removed; the fault relays of the simulator in Python measured for
-the jitter they add to the streams (item 36) before any is rewritten.
+the K rules, and those that change no outcome removed; the fault relays of
+the simulator in Python measured for the jitter they add to the streams
+(item 36) before any is rewritten.
+
+**Reworded by the owner on 2026-12-18** (the agent's proposal of
+2026-12-08). The ablation was "on the held-out worlds, one rule off at a
+time": with 126 rules that is hundreds of series, and one flight a rule
+decides nothing. It is now: the kept flights' logs are counted for the rules
+that never acted; only those are switched off in flights; a rule whose
+switching off changes no outcome is removed. The node's cut stands as it
+was, with its condition written: the outputs on the kept bags are the same
+after the cut (`tools/gates.sh --replay`).
 
 **The relays' jitter, measured on 2026-12-07** (`tools/relay_jitter.py`, on the
 recorded streams of r4867, two runs of each; `957c18b5` to `89ce1e0d`). The
