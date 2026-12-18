@@ -2331,6 +2331,33 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   **The owner's rule of 2026-12-18**: it is built only if a measurement over
   the kept flights, made offline, shows what it would have corrected;
   otherwise this layer is closed by that measurement's record.
+  **Measured on 2026-12-18** (`tools/safety_filter_need.py`, over the 904
+  kept flights that carry a truth, 86 h in the air; the table in
+  `log/tools/aos/safety_filter/`). The measurement gives the filter the best
+  field it could have, the world's truth, and asks where the true vehicle
+  could no longer stop short of the nearest surface by braking (the
+  clearance less the latency's path and the braking distance of the closing
+  speed, at 1.4 m/s^2 toward a surface over or under the body and the
+  profile's 4 or 5 beside it). Of the 860 flights that count, 809 have no
+  contact: the barrier is crossed in 509 of them, 2371 times, 646 s in
+  72.8 h (0.25 percent of the time), each a motion that ended short of the
+  surface, and each a braking the filter would have added. 51 have the
+  simulator's contact line: 35 under the failsafe ladder or in a landing by
+  dead reckoning, a descent onto what is under the vehicle, where such a
+  filter has nothing to correct; 16 in flight (r1053, r1066, r1258, r1260,
+  r1283, r1288, r1294, r1296, r1306, r1320, r2297, r3914, r3929, r5317,
+  r5396, r5446), and in every one of them the barrier was negative before
+  the contact, by 0.1 to 1.1 s (0.65 s at the median). So the measurement
+  does not close the layer: before each contact in flight a filter that
+  read the truth had something to correct. What it leaves unmeasured, and
+  what decides whether a filter of the memory's field would have had it
+  too: whether the surface touched stood in the memory at that moment (the
+  truth is the upper bound of any field); and which of the sixteen were
+  descents in the dark of October's code, whose logs carry no line of a
+  landing (r1258 to r1320 flew with the light's faults on). Each of the
+  contacts named in the register was repaired by its cause (K70, K123,
+  K125); the filter would be a second net under them, at the price of the
+  2371 brakings and of every acceptance flown again. Not decided.
 - **The sensors' synchronisation** is no layer of this item since
   2026-12-18 (the owner's decision): it cannot be built without the sensors
   and kept the item open for as long as there are none. It stands in item
