@@ -220,6 +220,31 @@ against the 678.0 s of r5183's, over 684 m against 979 m, and reads 1.441
 against 1.445 m/s. The first objective of a flight from a map waits 28 s on
 the lidar and 16 s on the cameras (the technical debt).
 
+**Measured a fourth time** (2026-12-17 and 18; the lidar on 41f7823d, the
+cameras on eaf437f4, after the repairs K123 to K126 that these flights'
+own contacts and stands asked for; the same route and command; eight
+flights that count):
+
+| Sensors | The memory's first content | Flight | Mean speed of laps 1, 2, 3, m/s | Stood in laps 1, 2, 3, s | Nothing to execute in laps 1, 2, 3, s | Longest wait for a lap's first route, s | Worst goal by the truth, m | The estimate at the ends of laps 1, 2, 3, m |
+|---|---|---|---|---|---|---|---|---|
+| 3D lidar | nothing | r5453 | 2.301, 2.323, 2.359 | 22.4, 15.8, 23.4 | 10.3, 12.5, 4.9 | 5.5 | 0.84 | 0.02, 0.05, 0.03 |
+| 3D lidar | r5181's map | r5450 | 2.186, 2.124, 2.491 | 30.0, 39.7, 19.8 | 12.9, 8.7, 6.5 | 6.6 | 0.88 | 0.03, 0.06, 0.05 |
+| 3D lidar | r5181's map | r5451 | 2.226, 2.466, 2.321 | 20.9, 16.8, 24.0 | 6.3, 10.1, 7.7 | 5.4 | 0.62 | 0.03, 0.04, 0.06 |
+| 3D lidar | r5181's map | r5452 | 2.051, 2.165, 2.266 | 32.1, 29.5, 17.3 | 6.1, 6.2, 6.0 | 3.3 | 0.77 | 0.05, 0.06, 0.06 |
+| cameras | nothing | r5525 | 1.430, 1.447, 1.491 | 18.2, 26.3, 17.7 | 9.2, 9.8, 5.7 | 1.3 | 0.79 | 0.26, 0.03, 0.06 |
+| cameras | r5183's map | r5526 | 1.489, 1.474, 1.503 | 17.2, 23.8, 18.2 | 6.0, 5.7, 9.1 | 4.2 | 0.78 | 0.09, 0.07, 0.06 |
+| cameras | nothing | r5534 | 1.420, 1.546, 1.458 | 30.8, 12.1, 20.8 | 11.0, 6.6, 8.0 | 1.3 | 1.16 | 0.19, 0.04, 0.11 |
+| cameras | nothing | r5535 | 1.313, 1.542, 1.508 | 50.1, 12.7, 11.1 | 14.3, 5.7, 4.0 | 1.1 | 0.89 | 0.21, 0.19, 0.08 |
+
+Every flight landed and disarmed with no contact. Two later laps of the
+sixteen read under their first, r5450's second by 2.8 percent and r5526's
+by 1.0, each on one stand more in a shaft. The first lap from a map: on the
+cameras 429.0 s against 709.8, 1025.3 and 834.3 s; on the lidar 309.5,
+309.8 and 340.1 s against 330.1 s, so one of the three is ten seconds the
+slower, and all three read under r5453's first lap by the mean speed. The
+first objective of a flight from a map still waits 28 to 29 s on the lidar
+and 15 s on the cameras.
+
 **To fly it in the simulator** (the scripted station's steps: the link at
 40 s, the patrol at 45 s, three laps, no period, the points north, east and
 down of the autopilot's origin, which is the start):

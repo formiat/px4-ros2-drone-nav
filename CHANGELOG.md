@@ -6,6 +6,9 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- The acceptance flights of the supervisor, the lidar's loop closure and the mission modules on their last flight
+  code (2026-12-17 and 18): the patrol, the inspection, the injection matrix, the tunnels, the cave, the surveys
+  and Urban five and five, recorded in the roadmap's items 41, 44 and 47 and in `docs/missions.md`.
 - The heading a blind vehicle turns to for its way out is not kept as the heading of its arrival (specification
   K126). On the stereo set a vehicle blind for a fraction of a second at its goal finished the arrival turned
   away from what it had come to face: three inspection frames of 42 (r5510, r5511).

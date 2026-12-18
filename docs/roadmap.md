@@ -2096,6 +2096,25 @@ and 1116 m (on `72fc1204`: 1.40, 0.31 and 0.21 m, 1.857, 1.742 and 2.027 m/s ove
 4 closures accepted and none false by the truth, the estimate 0.62, 0.93 and 0.34 m off at the 95th percentile
 (`tools/lio/survey_closures.py`).
 
+Flown again on 2026-12-17 and 18 on the goal's last flight code (`41f7823d`; the surveys' last two on `eaf437f4`,
+whose one change since acts on the stereo set alone). The finals world's goal on the lidar was reached in two
+flights of three (r5454: 0.79 m by the truth, 1.878 m/s; r5455: 0.41 m, 2.591 m/s; r5456 ended its 900 s on the
+lower level, 1.9 m from the goal in the plane and 17 m under it, the register's row of the maze of two levels),
+10, 6 and 18 closures accepted and none false, the estimate 0.70, 0.33 and 0.65 m off at the 95th percentile. The
+cave's goal in three flights of three (r5474 to r5476: 0.69, 0.70 and 0.53 m; 1.820, 1.928 and 1.992 m/s; 0, 38
+and 0 closures, none false; 0.84, 0.76 and 0.58 m at the 95th percentile). The surveys:
+
+| Flight | World | Commit | Path, m | Closures (false) | Estimate's error p50 / p95 / end, m | Home by the truth, m | Vantages, the farthest by the truth, m |
+|---|---|---|---|---|---|---|---|
+| r5497 | finals | `41f7823d` | 834 | 40 (0) | 0.12 / 0.49 / 0.01 | 0.22 | 19, 0.86 |
+| r5536 | finals | `eaf437f4` | 1302 | 118 (0) | 0.38 / 0.70 / 0.03 | 0.06 | 49, 0.93 |
+| r5505 | cave | `41f7823d` | 1749 | 151 (0) | 0.28 / 0.93 / 0.01 | 0.04 | 56, 1.10 |
+| r5537 | cave | `eaf437f4` | 2608 | 317 (0) | 0.13 / 0.38 / 0.02 | 0.28 | 67, 0.93 |
+
+The paths are the truth's track. No contact and no false closure in the ten flights. Urban five and five without a failed check on both commits
+(the ten counted of r5458 to r5468: the stereo set 1.382 m/s, the lidar 2.226; r5514 to r5523: 1.415 and 2.208), every goal within
+1.10 m by the truth. The lidar's mean is under R3's 2.28 in both (the register's row of the lidar's speed).
+
 This item is complete when, on routes that return over seen ground, the
 estimate's error at the return is bounded by the closure on both sensor
 sets (the figure measured against stage 0's), no closure is accepted
@@ -2212,6 +2231,19 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   again (r5262), and the planner now takes the memory's verdict from
   its status (specification K77). On the stereo set the offboard killed and the supervisor killed
   end as on the lidar (r4960, r4961).
+  Flown again whole on the goal's last flight code (2026-12-17 and 18: the
+  lidar's seventeen cells on `41f7823d`, r5478 to r5494; the cameras' four
+  on `eaf437f4`, r5538 to r5541), each at its first attempt: no vehicle
+  collided in any of the twenty-one; rung 1 at 1.02 to 1.05 s and rung 2 at
+  5.00 to 5.05 s of a planner's, a monitor's or a memory's silence, an
+  estimator's or the agent's rung 1 at 0.54 to 0.55 s and rung 3 at 3.54 s;
+  the offboard's and the agent's four cells end in the autopilot's own
+  landing as before; the station lost, the battery drained and the
+  operator's commands end landed and disarmed 0.39 to 0.51 m from their
+  goals. Beside it Urban five and five declared no rung in twenty flights
+  (the ten counted of r5458 to r5468, and r5514 to r5523), and the open sky with the signal lost
+  at 30 s for 90 s acknowledged its goals 4.21 m (5.14 allowed under the
+  fault), 1.06 and 0.96 m from the truth without a failed check (r5477).
 
   **What no process of the stack closes** (the offboard and the agent,
   killed or hung): the vehicle is the autopilot's, which lands it where it
@@ -2449,6 +2481,37 @@ interface by its scripted station. Not yet in a release (after v0.9.0).
   item 41 flown after the change are in that item; Urban five and five on
   `968b9a05`: ten goals, no contact, the stereo set 1.428 m/s (r5197, r5199
   to r5202), the lidar 2.235 (r5203 to r5207).
+  Flown a fifth time on 2026-12-17 and 18, after four repairs its own
+  flights asked for. A flight from a map touched the start hall's floor
+  3.6 s after its first route (r5396): the search's anchor, taken on the
+  ground, had been kept through the take-off (K123). A flight stood 33.5 s
+  at a patrol point with its route home certified, every horizon refused as
+  planned from a stale input (r5444, K124; the repair's first form lost
+  every such horizon and r5449 stood 435 s, found in its first flight and
+  corrected). A rotor touched a shaft's wall under the offboard's brake
+  after a bend from level flight into the climb was passed by 1.6 m (r5446,
+  K125). Eight counted flights, laps 1, 2 and 3 in m/s: on the lidar
+  (`41f7823d`, each at its first attempt) r5453 2.301, 2.323, 2.359 and
+  from r5181's map r5450 2.186, 2.124, 2.491, r5451 2.226, 2.466, 2.321,
+  r5452 2.051, 2.165, 2.266; on the cameras (`eaf437f4`) r5525 1.430,
+  1.447, 1.491, r5534 1.420, 1.546, 1.458, r5535 1.313, 1.542, 1.508 and
+  from r5183's map r5526 1.489, 1.474, 1.503. No contact; every goal within
+  1.16 m by the truth; the estimate at a lap's end 0.02 to 0.26 m off and
+  growing 0.07 m at most; eight landings; the floors kept; no objective of
+  a lap waited more than 6.6 s for its route. Two later laps of sixteen
+  read under their first: r5450's second by 2.8 percent and r5526's by
+  1.0, each with one stand more in a shaft under the clearance laws (14.3 s
+  against 7.6 s at (54, -6), 13.7 s against 5.1 s at (54, -24): the
+  register's row of the holds at surfaces). The first lap from a map: on
+  the cameras 429.0 s against 709.8, 1025.3 and 834.3 s without; on the
+  lidar 309.5, 309.8 and 340.1 s against r5453's 330.1 s, r5452 ten seconds
+  the slower with 10.5 s more of the same stands, and all three under
+  r5453's first lap by the mean speed over a way 62 to 83 m shorter. The
+  shafts' climbs are entered at 1.95 m/s in the plane at the most (2.2 to
+  2.7 before K125). On the cameras the host carried another session's
+  builds, and sixteen attempts of up to 45 minutes were stopped by the watchdog of
+  the real-time factor, cut by the host's restart or annulled by the
+  cargo-gc timer, and flown again.
 - **The inspection** (`8a1347aa`, `af70df6a`, `000c4798`, `145ec791`) is the
   survey node's mode: the box grown by the distance surveyed, then
   viewpoints at the distance along the normals of the measured surface,
@@ -2475,6 +2538,21 @@ interface by its scripted station. Not yet in a release (after v0.9.0).
   from it by the truth: the route to it stalled 3.0 s with the vehicle at
   rest 1.86 m from the point and the vehicle was captured there, the
   register's row of a vehicle at rest at the rim of the capture radius.
+  Flown again on 2026-12-16 to 18 after three repairs of the stereo set's
+  flight: a vehicle held blind before the wall it had framed faced it on,
+  and three seconds of that stand inside the radius captured the next goal
+  from 1.0 to 1.9 m (r5371: two frames 2.3 and 2.4 m from the surface, the
+  distance 0.60 m off at the 95th percentile; K122); the heading that turn
+  names was then kept as an arrival's (r5510, r5511: three frames 86 to 173
+  degrees from the surface; K126). Counted on the final code: the lidar's
+  r5495 and r5496 (`41f7823d`) covered 1.000 and 0.982, the distance within
+  0.34 and 0.36 m of d at the 95th percentile and never under 1.05 m; the
+  cameras' r5512 and r5513 (`eaf437f4`) 0.938 and 0.997, 0.29 and 0.30 m,
+  never under 1.11 m; no contact, four landings. Ten more flights between
+  the repairs keep the same bounds (0.940 to 1.000; 0.19 to 0.34 m). In
+  r5439 the memory had seen the wall's far face and the plan put viewpoints
+  behind it: the vehicle flew round the city for 820 s to reach them and
+  three viewpoints were given up at their 400 s (the register).
 
 **The part's acceptance** (2026-12-09, `6201a87a`: the flight code of
 `145ec791`; Urban five and five, r5041 to r5051): ten counted of ten, no
