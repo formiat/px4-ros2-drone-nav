@@ -2412,6 +2412,31 @@ second attempt: the arm64 job's image, `apt-get` 36 s into the job on
 alone up to three times before the tests (`02237606`); the tests are never
 repeated.
 
+**Two things to keep in mind for this item** (read on 2026-12-18 in the ROS
+Discourse threads the weekly news of 2026-12-07 named; nothing of them is
+built).
+
+- **A lidar without a GPU.** Gazebo Harmonic has a CPU lidar since gz-sim
+  8.16.0 (the `CpuLidar` system, rays cast through the physics engine,
+  brought back from Jetty; thread 60463, where its author measured a scan at
+  7.0 to 7.4 Hz against 1.7 to 1.9 Hz of the GPU lidar rendered in software).
+  It bears on the flight in CI on a runner without a GPU: the lidar set's
+  sensor could be read there without a renderer. What stands in the way: the
+  dev image carries gz-sim 8.13.0 and is not rebuilt (every flight's base
+  stands on it), so a flight on the CPU lidar is a flight on another
+  simulator's version and on another sensor model, and proves that the stack
+  flies, not that the acceptance holds; the stereo set's cameras need a
+  renderer whatever the lidar is. CI builds its dev image from the
+  Dockerfile and so may already carry a newer gz-sim than the workstation's:
+  to be read before such a job is written.
+- **A bill of materials.** The EU's Cyber Resilience Act has the ROS
+  project looking at SBOMs for its packages (thread 60731; the ROS PMC's
+  minutes of 2026-08-25; SPDX in the OpenEmbedded working group's meta-ros).
+  Nothing asks one of this repository today. If one is wanted, it is a job
+  of this workflow: the two `Cargo.lock` files and the images' package
+  lists are what it would be generated from, and Dependabot's alerts (on
+  since 2026-12-18) read the same lock files.
+
 ## 47. Mission Modules On One Core
 
 **Type:** product, general (the owner's discussion of 2026-11-10; an answer
@@ -2797,6 +2822,20 @@ of it the transport's own. None lost or reordered a message beyond its
 schedule. They were then rewritten in Rust by item 56's order (the IMU relay
 0.09 ms and 2 percent of a core; specification A16). The node's cut and the
 ablation of the K rules stand as they were.
+
+**The gate's verdict tied to what it judged** (an idea from
+`fujitatomoya/ros2-agent-kit`'s evidence ledger, [related_work.md](related_work.md);
+recorded on 2026-12-18, not built). `log/tools/gate_flag.txt` reads `X=0`
+and nothing else: it does not say which tree was green, so a flag left by an
+earlier gate satisfies `tools/release_check.sh`'s "the last gate is green"
+on a tree no gate has seen, and an agent that reads the flag after a
+compaction cannot tell either. The way, size S to M: the gate writes beside
+its flag the hash of the tree it judged, and the release's check compares it
+with the tree it stands on. The tree's hash and not the commit's, because
+the gate runs before the commit it permits (`git write-tree` over a
+temporary index of the working tree, taken after `make format`, which
+changes files; after the commit it equals `HEAD^{tree}`). The flag's own
+line stays `X=0`: the goals, the documents and the tests read it so.
 
 ## 53. The Open Sky Beyond 10 m/s
 

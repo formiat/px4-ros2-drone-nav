@@ -340,11 +340,11 @@ this project; "take" is a proposal, nothing of it is built.
   do, and the template works through sub-agents, which this project's owner
   does not use. One idea to take: the kit's ledger ties a claim "built and
   tested" to the tree it was true of, and this repository's gate flag reads
-  `X=0` without the commit.
+  `X=0` without the commit (written out in roadmap item 52).
 - **ROS News of the week of 2026-12-07**: nothing to act on. Of its items
   the thread on a CPU lidar in Gazebo Harmonic bears on a flight in CI
-  without a GPU (roadmap item 46), and the note on SBOMs for ROS 2 packages
-  on the security page.
+  without a GPU, and the note on SBOMs for ROS 2 packages on the security
+  page; both are written out in roadmap item 46.
 
 ## The Licence Rule
 
