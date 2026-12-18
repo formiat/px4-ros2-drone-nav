@@ -56,7 +56,10 @@ Logs are pruned after a week (`scripts/prune_sim_logs.sh`: `log/`,
 Anything worth more than a week — a recording, a journal, a series table, a
 run cited as evidence — goes into a directory that holds a `.keep` file at
 its top, which is never deleted; a loose file cannot be kept
-([tools/README.md](tools/README.md)).
+([tools/README.md](tools/README.md)). The heavy data directory outside the
+repository (`DRONE_GAZEBO_HEAVY_DATA_DIR`, `/data/gazebo` on the development
+host) is pruned by the same rule: a bag or a record moved there gets a
+`.keep` in its own directory when it is worth more than a week.
 
 A script that a tracked document cites lives under git in `tools/` (C++ built
 against the package in `drone_city_nav/tools/`) with a line in

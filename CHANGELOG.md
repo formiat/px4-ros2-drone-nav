@@ -6,6 +6,10 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- The weekly pruning reaches the host's heavy data directory (`DRONE_GAZEBO_HEAVY_DATA_DIR`,
+  `scripts/prune_sim_logs.sh`; `--heavy-only` for a host's timer): a directory there with a `.keep` at its top
+  stays, everything else older than a week goes. Until now nothing outside the repository was ever pruned, and the
+  development host's data disk filled with 836 GB of bags.
 - The acceptance flights of the supervisor, the lidar's loop closure and the mission modules on their last flight
   code (2026-12-17 and 18): the patrol, the inspection, the injection matrix, the tunnels, the cave, the surveys
   and Urban five and five, recorded in the roadmap's items 41, 44 and 47 and in `docs/missions.md`.

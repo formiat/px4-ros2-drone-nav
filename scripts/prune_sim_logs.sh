@@ -14,9 +14,23 @@
 # directory holding a .keep file at its top level is never deleted: that is how
 # recordings, journals and anything else worth more than a week are kept, in
 # log/tools above all. A loose file cannot be kept; it belongs in such a directory.
-# Symbolic links are left alone. Nothing outside the repository is ever touched.
+# Symbolic links are left alone. Nothing outside the repository is touched,
+# but for the heavy data directory when the host names one:
 #
-#   ./scripts/prune_sim_logs.sh [--dry-run] [--older-than-days N] [--root DIR]
+#   DRONE_GAZEBO_HEAVY_DATA_DIR  the directory outside the repository that
+#                               holds what is too large for log/ (bags,
+#                               records, datasets; /data/gazebo on the
+#                               development host). Unset, nothing of it is
+#                               read. A directory in it with a .keep at its
+#                               top stays whole; one that holds a .keep
+#                               somewhere beneath is entered; everything else
+#                               goes by the same window. A bag moved there
+#                               without a .keep lives a week.
+#
+#   ./scripts/prune_sim_logs.sh [--dry-run] [--older-than-days N] [--root DIR] [--heavy-only]
+#
+# --heavy-only prunes the heavy data directory and leaves the logs alone (the
+# host's daily timer, which is not a simulation run).
 #
 # Environment: DRONE_GAZEBO_PRUNE_LOGS=false disables the pruning (the sim
 # wrappers call this before every run); DRONE_GAZEBO_PRUNE_LOGS_DAYS sets the
@@ -25,11 +39,13 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 dry_run="false"
+heavy_only="false"
 days="${DRONE_GAZEBO_PRUNE_LOGS_DAYS:-7}"
 
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
     --dry-run) dry_run="true" ;;
+    --heavy-only) heavy_only="true" ;;
     --older-than-days)
       shift
       days="${1:-}"
@@ -39,7 +55,7 @@ while [[ "$#" -gt 0 ]]; do
       root="$(cd "${1:-}" && pwd)"
       ;;
     -h | --help)
-      sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      sed -n '2,37p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -62,10 +78,28 @@ if ! [[ "${days}" =~ ^[0-9]+$ ]] || [[ "${days}" -lt 1 ]]; then
 fi
 
 px4_root="${PX4_AUTOPILOT_DIR:-${root}/external/PX4-Autopilot}"
-parents=("${root}/log" "${root}/log/runs" "${root}/log/tools")
-for instance_log in "${px4_root}"/build/px4_sitl_default/rootfs/*/log; do
-  [[ -d "${instance_log}" ]] && parents+=("${instance_log}")
-done
+parents=()
+if [[ "${heavy_only}" == "false" ]]; then
+  parents=("${root}/log" "${root}/log/runs" "${root}/log/tools")
+  for instance_log in "${px4_root}"/build/px4_sitl_default/rootfs/*/log; do
+    [[ -d "${instance_log}" ]] && parents+=("${instance_log}")
+  done
+fi
+
+# The heavy data directory, when the host names one: never the file system's
+# root, never a directory that holds the repository.
+heavy=""
+if [[ -n "${DRONE_GAZEBO_HEAVY_DATA_DIR:-}" ]]; then
+  if [[ ! -d "${DRONE_GAZEBO_HEAVY_DATA_DIR}" ]]; then
+    echo "DRONE_GAZEBO_HEAVY_DATA_DIR is not a directory: '${DRONE_GAZEBO_HEAVY_DATA_DIR}'" >&2
+    exit 2
+  fi
+  heavy="$(realpath -e "${DRONE_GAZEBO_HEAVY_DATA_DIR}")"
+  if [[ "${heavy}" == "/" || "${root}/" == "${heavy}/"* ]]; then
+    echo "DRONE_GAZEBO_HEAVY_DATA_DIR must not hold the repository: '${heavy}'" >&2
+    exit 2
+  fi
+fi
 
 # True when the entry is a real directory or file inside the repository whose
 # contents were all last modified before the window, with no .keep on top.
@@ -85,6 +119,21 @@ prunable() {
 deleted=0
 kept=0
 bytes_kib=0
+
+# Deletes one entry, or names it in a dry run.
+drop() {
+  local entry="$1"
+  local size_kib
+  size_kib="$(du -sk "${entry}" 2>/dev/null | cut -f1)"
+  bytes_kib=$((bytes_kib + ${size_kib:-0}))
+  deleted=$((deleted + 1))
+  if [[ "${dry_run}" == "true" ]]; then
+    echo "would delete ${entry#"${root}"/} (${size_kib:-0} KiB)"
+  else
+    rm -rf -- "${entry}"
+  fi
+}
+
 for parent in "${parents[@]}"; do
   [[ -d "${parent}" ]] || continue
   for entry in "${parent}"/* "${parent}"/.[!.]*; do
@@ -93,16 +142,32 @@ for parent in "${parents[@]}"; do
       kept=$((kept + 1))
       continue
     fi
-    size_kib="$(du -sk "${entry}" 2>/dev/null | cut -f1)"
-    bytes_kib=$((bytes_kib + ${size_kib:-0}))
-    deleted=$((deleted + 1))
-    if [[ "${dry_run}" == "true" ]]; then
-      echo "would delete ${entry#"${root}"/} (${size_kib:-0} KiB)"
-    else
-      rm -rf -- "${entry}"
-    fi
+    drop "${entry}"
   done
 done
+
+# The heavy data directory: a directory with a .keep at its top stays whole,
+# one with a .keep somewhere beneath is entered, a link is left alone, and
+# anything else goes when nothing inside it was modified within the window.
+prune_heavy() {
+  local parent="$1"
+  local entry
+  for entry in "${parent}"/* "${parent}"/.[!.]*; do
+    [[ -e "${entry}" || -L "${entry}" ]] || continue
+    if [[ -L "${entry}" || -e "${entry}/.keep" ]]; then
+      kept=$((kept + 1))
+    elif [[ -d "${entry}" && -n "$(find "${entry}" -name .keep -print -quit 2>/dev/null)" ]]; then
+      prune_heavy "${entry}"
+    elif [[ -n "$(find "${entry}" -mtime "-${days}" -print -quit 2>/dev/null)" ]]; then
+      kept=$((kept + 1))
+    else
+      drop "${entry}"
+    fi
+  done
+}
+if [[ -n "${heavy}" && ! -e "${heavy}/.keep" ]]; then
+  prune_heavy "${heavy}"
+fi
 
 verb="deleted"
 [[ "${dry_run}" == "true" ]] && verb="would delete"

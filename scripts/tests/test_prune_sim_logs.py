@@ -107,6 +107,55 @@ class PruneSimLogsTest(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 self.run_script(root, "--older-than-days", "0")
 
+    def test_the_heavy_data_directory_is_pruned_by_the_same_rule(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "repo"
+            root.mkdir()
+            self.layout(root)
+            heavy = Path(directory) / "heavy"
+            # A bag nobody kept, a kept bag beside it, a kept directory, a fresh bag, a loose old file.
+            write(heavy / "goal/bags/r010/stack_bag.mcap", 20)
+            write(heavy / "goal/bags/r011/stack_bag.mcap", 20)
+            write(heavy / "goal/bags/r011/.keep", 20)
+            write(heavy / "datasets/euroc/data.zip", 90)
+            write(heavy / "datasets/.keep", 90)
+            write(heavy / "goal/bags/r012/stack_bag.mcap", 1)
+            write(heavy / "goal/notes.txt", 20)
+            write(heavy / "unkept/old/bag.mcap", 20)
+            for old in ("goal/bags/r010", "goal/bags/r011", "goal/bags", "goal", "datasets/euroc", "datasets",
+                        "unkept/old", "unkept"):
+                age(heavy / old, 30)
+            environment = {**os.environ, "DRONE_GAZEBO_HEAVY_DATA_DIR": str(heavy)}
+
+            def run(*arguments: str) -> str:
+                return subprocess.run([str(SCRIPT), "--root", str(root), *arguments], check=True,
+                                      capture_output=True, text=True, env=environment).stdout
+
+            self.assertIn("would delete 3 entries", run("--dry-run", "--heavy-only"))
+            self.assertTrue((heavy / "goal/bags/r010").exists())
+
+            # The timer's call leaves the logs alone; the wrappers' call prunes both.
+            self.assertIn("deleted 3 entries", run("--heavy-only"))
+            self.assertTrue((root / "log/runs/r001").exists())
+            self.assertFalse((heavy / "goal/bags/r010").exists())
+            self.assertFalse((heavy / "goal/notes.txt").exists())
+            self.assertFalse((heavy / "unkept").exists())
+            self.assertTrue((heavy / "goal/bags/r011/stack_bag.mcap").exists())
+            self.assertTrue((heavy / "goal/bags/r012/stack_bag.mcap").exists())
+            self.assertTrue((heavy / "datasets/euroc/data.zip").exists())
+            self.assertIn("deleted 4 entries", run())
+            self.assertFalse((root / "log/runs/r001").exists())
+
+            # Unset, nothing outside the repository is read; a directory that holds the repository is refused.
+            write(heavy / "later/bag.mcap", 20)
+            age(heavy / "later", 30)
+            self.run_script(root, "--older-than-days", "1")
+            self.assertTrue((heavy / "later/bag.mcap").exists())
+            refused = subprocess.run([str(SCRIPT), "--root", str(root), "--dry-run"], capture_output=True, text=True,
+                                     env={**os.environ, "DRONE_GAZEBO_HEAVY_DATA_DIR": directory})
+            self.assertEqual(refused.returncode, 2)
+            self.assertTrue((root / "log").is_dir())
+
 
 if __name__ == "__main__":
     unittest.main()

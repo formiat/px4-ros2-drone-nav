@@ -34,6 +34,19 @@ A loose file cannot be kept: check logs (`run_rNNN.log`), gate logs and
 flags go after a week. A new recording or result that has to stay goes into
 a kept directory, or into a new directory with its own `.keep`.
 
+What is too large for `log/` (stack bags, extracted records, datasets) lives
+in the host's heavy data directory outside the repository
+(`DRONE_GAZEBO_HEAVY_DATA_DIR`; `/data/gazebo` on the development host) and
+is pruned by the same script and the same week: a directory there with a
+`.keep` at its top stays whole, one that holds a `.keep` somewhere beneath is
+entered, and everything else goes. A bag moved there without a `.keep` lives
+a week, so the `.keep` goes into the bag's own directory the day a document
+cites it (until 2026-12-18 nothing there was ever pruned, and 836 GB of bags
+filled the disk). The variable is the host's to set: the development host
+sets it in a daily timer that calls
+`scripts/prune_sim_logs.sh --heavy-only` when no flight holds the checkout's
+lock; unset, nothing outside the repository is read.
+
 Runs are named `rNNN`; a flight's artifacts are in `log/runs/rNNN/` and its
 mission check's output in `log/tools/run_rNNN.log`.
 

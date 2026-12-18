@@ -285,7 +285,9 @@ a `.keep` file; the weekly pruning deletes the rest.
   that runs the search (exit 144, several times in October 2026). Kill in a
   separate command, with a bracketed pattern (`[s]eries2.sh`), and never
   name the script in the same command line.
-- Downloads land in their own directory (`/data/gazebo/` for heavy data);
+- Downloads land in their own directory (`/data/gazebo/` for heavy data,
+  which is pruned after a week as `log/` is: what has to stay gets a `.keep`
+  in its own directory, [`tools/README.md`](../tools/README.md));
   scripts that read downloaded data run with `python3 -I`; nothing is
   executed from inside a downloaded tree.
 - Credentials come from the keyring, never from a prompt, a file, a log or a

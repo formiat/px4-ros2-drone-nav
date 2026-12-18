@@ -236,7 +236,8 @@ pruned after a week (`scripts/prune_sim_logs.sh`, before every flight):
 anything that has to outlive it — a series table, a journal, a recording, a
 run a document cites — goes into a directory with a `.keep` file at its top
 (`log/tools/journal/`, `log/tools/diagnostics/`); a loose file cannot be
-kept.
+kept. The same holds for the host's heavy data directory
+(`DRONE_GAZEBO_HEAVY_DATA_DIR`; [tools/README.md](tools/README.md)).
 
 ## Releases
 
