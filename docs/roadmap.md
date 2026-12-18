@@ -2743,6 +2743,23 @@ two series: the register's row on its goal stands as it was.
 The item stays open: the search by heat, the following of a target, the
 relay and the dock are not begun.
 
+**No demonstration video of the patrol or the inspection** (the owner's
+decision of 2026-12-18). A vehicle flying through points given beforehand
+shows nothing worth a video. A video of a mission is recorded when both of
+these exist:
+
+1. the following of a person: the vehicle is tied to the person and keeps to
+   them (this item's "following of a target", not begun);
+2. a mission ordered as an operator would order it: the task given in the
+   station's own panel (item 59, stages 1 to 3; today the operator is a
+   script), the target named by a place (a GNSS position or another
+   reference, not decided), the vehicle flying there, detecting the target
+   itself and then surveying or inspecting it.
+
+What detects the target is open: the thermal core finds a warm body today
+(item 21); a class in a picture is item 50's network, which is proposed to
+the owner and never added by an agent.
+
 ## 48. The Fleet Layer
 
 **Type:** fleet, a hybrid of central tasking and decentralised execution
