@@ -32,11 +32,13 @@ nearestGuideIndex(const mppi::State& state,
   return nearest_index;
 }
 
-// A turn's curvature, and the share of its change of direction that is
-// vertical: what of the turning acceleration the thrust above hover owes.
+// A turn's curvature, the share of its change of direction that is vertical,
+// and whether that change points up: what of the turning acceleration the
+// thrust above hover owes.
 struct TurnMeasure {
   double curvature_1pm{0.0};
   double vertical_share{0.0};
+  bool upward{false};
 };
 
 [[nodiscard]] TurnMeasure turnMeasure(const Point3& first, const Point3& center,
@@ -63,6 +65,7 @@ struct TurnMeasure {
   return TurnMeasure{
       .curvature_1pm = std::acos(dot) / (0.5 * (first_length + second_length)),
       .vertical_share = change_norm > 1.0e-9 ? std::abs(change.z) / change_norm : 0.0,
+      .upward = change.z > 0.0,
   };
 }
 
@@ -709,17 +712,23 @@ MppiSpeedPolicyResult evaluateMppiSpeedPolicy(const MppiSpeedPolicyConfig& confi
       if (curvature <= 1.0e-6) {
         continue;
       }
-      // The vertical part of a turn is flown on the thrust above hover, the
+      // The vertical part of a turn up is flown on the thrust above hover, the
       // guaranteed vertical deceleration's (K125): a level leg bending up a
       // shaft at 2.5 m/s under the lateral 4 m/s^2 was turned at 1.3 to
       // 1.7 m/s^2, carried 1.6 m past the bend into the shaft's wall, and a
-      // rotor met it under the offboard's brake (r5446).
+      // rotor met it under the offboard's brake (r5446). A turn down is flown
+      // on less thrust than hover, which the airframe always has: it owes the
+      // vertical acceleration the horizon plans with (K127; over forty
+      // flights a descent of 2 m/s^2 commanded for 0.4 s was flown at 2.2 or
+      // more in 95 samples of 100, a climb of as much at 1.2 at the median).
+      const double vertical_acceleration_mps2 =
+          turn.upward
+              ? config.stopping_capability.guaranteed_vertical_deceleration_mps2
+              : config.sensor_braking_contract.maximum_vertical_acceleration_mps2;
       const double turn_acceleration_mps2 =
           turn.vertical_share > 1.0e-6
-              ? std::min(
-                    config.maximum_lateral_acceleration_mps2,
-                    config.stopping_capability.guaranteed_vertical_deceleration_mps2 /
-                        turn.vertical_share)
+              ? std::min(config.maximum_lateral_acceleration_mps2,
+                         vertical_acceleration_mps2 / turn.vertical_share)
               : config.maximum_lateral_acceleration_mps2;
       const double turn_speed = std::sqrt(turn_acceleration_mps2 / curvature);
       const double approach_limit = stoppingLimitedSpeed(

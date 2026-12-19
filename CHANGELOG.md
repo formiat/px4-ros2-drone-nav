@@ -29,6 +29,12 @@ release names the asset tags it was validated with.
   The curvature law gave every turn 4 m/s^2; the vertical part has only the thrust above hover, 1.4 m/s^2
   guaranteed. A patrol flight on the lidar bent from level flight up a shaft at 2 m/s, went 1.6 m past the
   bend, and a rotor touched the shaft's wall under the brake (r5446).
+- A turn down is not charged the thrust above hover (specification K127). The law above bounded the vertical
+  part of every turn by 1.4 m/s^2; that is what a turn up has, while a turn down is flown on less thrust than
+  hover and is now bounded by the vertical acceleration the horizon plans with, 3 m/s^2. Read on fifty lidar
+  flights of Urban, article by article (`tools/speed_budget.py`): with the law above the curvature limit bound
+  13.6 s a flight more and the cruise was 0.12 m/s slower; a commanded descent of 2 m/s^2 is flown at 2.2 or
+  more, a commanded climb at 1.2 at the median (`tools/vertical_response.py`).
 - A planning tick whose preparation took longer than half its execution input's age limit starts the controller
   from an input captured afresh (specification K124). A route pending activation is recertified in every tick,
   and on a 200 m route from a prior map that took 170 to 184 ms: every horizon was refused as planned from a

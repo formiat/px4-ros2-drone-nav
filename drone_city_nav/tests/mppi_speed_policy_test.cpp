@@ -972,6 +972,8 @@ TEST(MppiSpeedPolicyTest, ATurnIntoAClimbIsTakenSlowerThanTheSameTurnInThePlane)
     return evaluateMppiSpeedPolicy(config, input).curvature_limit_mps;
   };
   EXPECT_LT(limit(Point3{8.0, 0.0, 8.0}), limit(Point3{8.0, 8.0, 0.0}));
+  // A turn down is flown on less thrust than hover (K127).
+  EXPECT_LT(limit(Point3{8.0, 0.0, 8.0}), limit(Point3{8.0, 0.0, -8.0}));
 }
 
 TEST(MppiSpeedPolicyTest, RouteConstraintAndGoalApplyIndependentCaps) {
