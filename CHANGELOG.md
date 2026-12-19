@@ -6,6 +6,14 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The whole set flown once on this section's flight code** (specification A14; `559a4333`, 2026-12-19, the flight
+  code of K127): forty-three counted flights, r5550 to r5592, none annulled, no contact. The eighteen meetings with
+  a walking body each with a positive stopping margin (+0.46 to +2.44 m on the stereo set, +0.64 to +4.44 m on the
+  lidar); the open sky 9.645 to 10.358 m/s (mean 10.144), with the satellite signal lost three goals of three inside
+  their bounds, on the stereo set alone 1.597 m/s; the cave on the lidar three goals of three; the finals world on
+  the lidar two of three (the third on the maze's lower level, the register's row); Urban five and five, every goal
+  within 1.07 m by the truth, the stereo set 1.358 m/s (the target 1.16) and the lidar 2.212 (the target 2.28: a
+  row of the register's attempts; a series of five reads within 0.07 m/s of its code's mean).
 - The README opens with twelve seconds of a flight (`docs/media/flight_hall.gif`, r4287 on the stereo set, real
   time: the world and the camera's frame beside the obstacle memory and the route); the site shows it too.
 - **A documentation site** (roadmap item 62, step 3): the pages of `docs/` and the README rendered on GitHub Pages at

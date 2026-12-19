@@ -73,7 +73,12 @@ reached when all of the following hold on one commit:
    submission is the owner's.
 6. **The whole acceptance.** Every world on both sensor sets is flown on the
    release's commit, with every R requirement of the specification met or its
-   gap named in the register, as v0.8.0 was cut.
+   gap named in the register, as v0.8.0 was cut. (The set is forty-three
+   flights since the owner's decision of 2026-12-06, the cave and the finals
+   world on the stereo set in none; flown once on 2026-12-19 on the code
+   after v0.9.0, r5550 to r5592 on `559a4333`: no contact, the gaps named in
+   the register: the lidar's Urban mean under R3's figure, the finals
+   world's maze.)
 
 **Not in 1.0.** These stay items and may land in a 1.x release or later:
 items 15 and 48 (the fleet, a project of its own), 22, 26, 27's later
@@ -131,8 +136,9 @@ those items; the rest are proposals.
   acted and to fly without those alone.
 - Item 44: the safety filter's measurement over the kept flights is offline
   and decides whether it is built; the safety area can be built in the
-  simulator (the autopilot's geofence on the estimate and the supervisor's
-  answer); the sensors' synchronisation needs the sensors and belongs with
+  simulator, checked by the flight supervisor on the autopilot's local
+  position (the owner's decision of 2026-12-18: the autopilot's geofence
+  needs a global position); the sensors' synchronisation needs the sensors and belongs with
   item 27; the manager of estimators is measured and not built (K108).
 - Item 59: stage 1 for 1.0; stage 4's model of the link is the component
   item 15's stage 1 needs, one simulator of a channel for both.
