@@ -35,6 +35,9 @@ release names the asset tags it was validated with.
   flights of Urban, article by article (`tools/speed_budget.py`): with the law above the curvature limit bound
   13.6 s a flight more and the cruise was 0.12 m/s slower; a commanded descent of 2 m/s^2 is flown at 2.2 or
   more, a commanded climb at 1.2 at the median (`tools/vertical_response.py`).
+  Flown after it: three Urban flights on the lidar (r5544 to r5546, 2.368, 2.501 and 1.929 m/s) and three patrols
+  through the shaft of r5446 (r5547 to r5549), no contact; the cruise is back at 33.0 s a hundred metres from
+  34.7.
 - A planning tick whose preparation took longer than half its execution input's age limit starts the controller
   from an input captured afresh (specification K124). A route pending activation is recertified in every tick,
   and on a 200 m route from a prior map that took 170 to 184 ms: every horizon was refused as planned from a
