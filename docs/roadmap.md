@@ -3585,8 +3585,11 @@ Google, LinkedIn, Reddit and the ROS Discourse post).
    the row's facts are in [related_work.md](related_work.md)) and one in a
    curated list or two that fit. A pull request to another project is the
    owner's to send.
-2. Zenodo linked to the repository: a DOI a release, picked up by the
-   academic indexes. The owner's account.
+2. ~~Zenodo linked to the repository: a DOI a release, picked up by the
+   academic indexes.~~ **Done on 2026-12-19** (the owner's account): every
+   release from v0.10.0 on is archived there as a version under one DOI,
+   [10.5281/zenodo.25420960](https://doi.org/10.5281/zenodo.25420960);
+   `CITATION.cff` carries it and the README its badge.
 3. A documentation site on GitHub Pages built from `docs/`, the repository's
    homepage set to it, with a sitemap, an `llms.txt` and the comparison of
    [related_work.md](related_work.md) as a page. **Built on 2026-12-18**

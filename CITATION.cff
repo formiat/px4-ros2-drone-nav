@@ -13,6 +13,7 @@ authors:
     given-names: Alexander
 repository-code: "https://github.com/formiat/px4-ros2-drone-nav"
 url: "https://github.com/formiat/px4-ros2-drone-nav"
+doi: 10.5281/zenodo.25420960
 license: MIT
 version: 0.10.0
 date-released: "2026-12-19"

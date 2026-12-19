@@ -6,6 +6,10 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- The repository has a DOI: every release from v0.10.0 on is archived on Zenodo as a version under
+  [10.5281/zenodo.25420960](https://doi.org/10.5281/zenodo.25420960) (roadmap item 62, step 2); `CITATION.cff`
+  carries it and the README its badge.
+
 ## v0.10.0 (2026-12-19)
 
 A stack watched by a process of its own, two missions more, and loops closed on the lidar. The flight's safety no

@@ -1,6 +1,7 @@
 # PX4 ROS 2 Drone Navigation
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/formiat/px4-ros2-drone-nav)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25420960.svg)](https://doi.org/10.5281/zenodo.25420960)
 
 ![An autonomous drone flies through an unlit hall: the world and the frame of its camera on the left, the obstacle memory it builds and the route it flies on the right](docs/media/flight_hall.gif)
 
