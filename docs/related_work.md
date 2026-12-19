@@ -571,6 +571,174 @@ K110).
    most of its precision from simulation to a real flight; here it stays a
    hint (item 50), proposed and never added by an agent.
 
+## How Products Follow A Moving Object
+
+What drones do where this project has "the following of a target" on its
+roadmap (item 47, not begun): police programmes that answer a call with a
+drone, the trackers of Skydio and DJI, the consumer "follow me", the standard
+messages and the research. Compiled on 2026-12-19 from the agent's search at
+the owner's word; **read it before the following is designed**. A statement
+stands on the page linked beside it, opened that day; "(the search's
+reading)" marks one read through a search's summary whose page refused or was
+not opened, "(the vendor's)" one that is marketing nobody checked. Nothing
+of it is built here; the last part is proposals.
+
+**In one sentence.** A person points at the target in the picture and
+watches; the drone keeps the target in view and keeps its place beside it by
+a detector and a tracker, in the open air, on GNSS, above what it could hit.
+Nobody's product finds a described target by itself, and nobody's follows
+one through a building without GNSS.
+
+### How The Operator Gives The Target
+
+- **A place first, from a call.** The police "drone as first responder": the
+  operator launches "to incidents with one click on a map populated with
+  calls for service from your Computer-Aided Dispatch (CAD)"; docked drones
+  are "ready to fly within 20 seconds", and the pilot flies from a browser,
+  one operator several drones
+  ([Skydio](https://www.skydio.com/solutions/dfr/how-dfr-works); the
+  vendor's). Flock sends a drone to the coordinates of a 911 call, of a
+  licence plate reader's alert or of a detected gunshot (the search's
+  reading). The drone arrives at a place, not at a target.
+- **Then the target, marked in the picture.** DJI's consumer ActiveTrack: a
+  box drawn round the subject on the screen (the search's reading). Flock's
+  Vehicle Follow: "With a single click, the drone and camera will
+  autonomously follow a vehicle"
+  ([Flock](https://www.flocksafety.com/blog/flock-aerodome-software-updates-fall--2025);
+  the vendor's). Skydio's tracker begins to follow, if set so, as soon as a
+  subject is selected (the search's reading).
+- **A target that reports itself.** PX4's Follow-Me: the target broadcasts
+  its position in MAVLink's `FOLLOW_TARGET` from a phone with a GNSS receiver
+  ([PX4](https://docs.px4.io/main/en/flight_modes_mc/follow_me)); Skydio 2's
+  Beacon let the drone "follow you when the cameras can't see you" (the
+  search's reading). Police tag a fleeing car with a GNSS dart that reports
+  every 2 to 5 s (StarChase; the search's reading).
+- **By a list.** A plate read from the air is run against the agency's hot
+  lists and the operator is told of a hit (Flock; the search's reading):
+  the list finds the car, a person decides to follow it.
+- **The standard has the messages.** MAVLink's camera protocol:
+  `MAV_CMD_CAMERA_TRACK_POINT`, `MAV_CMD_CAMERA_TRACK_RECTANGLE` and
+  `MAV_CMD_CAMERA_STOP_TRACKING` start and stop a track on a point or a box
+  of the picture; `CAMERA_TRACKING_IMAGE_STATUS` reports the tracked thing in
+  the picture and `CAMERA_TRACKING_GEO_STATUS` "the target's location in
+  physical coordinates"; three capability flags say what a camera can
+  ([MAVLink](https://mavlink.io/en/services/camera.html)). All of the common
+  set, no dialect.
+
+### What The Operator And The Vehicle Know Of The Place
+
+- **The operator has the city's map**, with the calls, the officers and the
+  vehicles on it, and the live picture with streets and addresses drawn over
+  it (Skydio; the vendor's).
+- **The vehicle has no map of the place**: GNSS, the route to the call's
+  coordinates and its obstacle avoidance. Skydio 2 builds a 3D map of what is
+  round it from six cameras as it flies and plans the shot through it (the
+  search's reading); DJI's ActiveTrack 360 leans on sensing in every
+  direction, and still "hard to see objects like power lines can be missed"
+  (the search's reading).
+- **GNSS is taken for granted**, and the flight is high and in the open,
+  under waivers for flight beyond the pilot's sight: over a thousand
+  agencies held them by February 2026 (EFF; the search's reading). PX4's
+  Follow-Me says of itself: it "does not implement any type of obstacle
+  avoidance", is for "wide-open areas", follows by default 8 m behind and 8 m
+  up, and a bias of 3 to 5 m between the two receivers can make it follow a
+  "ghost target".
+
+### How The Target Is Held
+
+- **A detector of a few classes and a tracker.** DJI's Matrice 4 carries "a
+  built-in model for detecting vehicles, vessels, and subjects" and
+  "supports switching to other models"
+  ([DJI](https://enterprise-insights.dji.com/blog/top-features-of-the-matrice-4-series)).
+  ActiveTrack's automatic mode works on people only and refuses a car or a
+  boat; in a test it took a cyclist for a pedestrian and lost him when he
+  sped up (the search's reading).
+- **Prediction through what hides the target.** Skydio's tracker "predicts
+  subject movement by analyzing speed, direction, and visual appearance" and
+  reacquires a subject "briefly hidden behind obstacles"; it passes between
+  the colour and the thermal sensor at night (the search's reading). Flock's
+  follow will "predict paths when vehicles go behind buildings or trees"
+  (the vendor's).
+- **Two things are called following.** The camera holds the target while the
+  drone stands ("track in place"), or the drone moves: it matches the
+  vehicle's "speed and direction" and trails behind it for the plate.
+- **A person holds it when the tracker does not.** San Francisco, 1 December
+  2026: a plate reader flagged a stolen car, the patrol units "terminated
+  the ground pursuit", the drone unit kept watching the car to where it
+  parked, and a second operator's drone followed the passenger on foot;
+  whether any of it was automatic the report does not say
+  ([DroneXL](https://dronexl.co/2026/12/12/sfpd-drone-pursuit-stolen-car-alpr-skydio-video/)).
+  At night suspects are found by a thermal camera in a person's hands
+  (the search's reading).
+- **The target's place goes to the people on the ground**: DJI's laser
+  rangefinder gives the coordinates of what the camera looks at (PinPoint;
+  the search's reading), MAVLink's geo status the same in the standard.
+
+### What The Research Adds
+
+The planners that follow a target through obstacles are a line of their own
+(the Zhejiang FAST lab's): Fast-Tracker predicts the target's motion from
+its observations and searches a path informed by it; Elastic-Tracker takes
+the target from an object detector, predicts it with no model of its
+intent, and optimises safety together with visibility by an analytical cost
+of occlusion ([arXiv 2109.07111](https://arxiv.org/abs/2109.07111));
+Eva-Tracker adds a path made to see the target again once it is lost (the
+search's reading). None is a product; all assume the detector.
+
+### What Else The Products Answer
+
+- **How long.** A battery is the limit of a follow; DJI's newest dock relays
+  a mission between drones (the search's reading) and Flock lets one pilot
+  hold "up to four drones at once" with a waiver.
+- **Whether it is allowed.** The following is the surveillance that critics
+  name: EFF warns of drones as flying plate readers that "make it easier
+  than ever for law enforcement to follow you", and of data kept and shared
+  beyond its use; four states' courts have held aerial surveillance without
+  a warrant unlawful (the search's reading). The police answer that a drone
+  ends a dangerous chase.
+- **What the target knows.** A follow from above works while the driver does
+  not know of it (Spokane; the search's reading).
+
+### What It Means For A Following Here (Proposals)
+
+1. **The products' following is not this project's place.** Theirs is high,
+   in the open, on GNSS, where the obstacle memory and the planner have
+   nothing to do. What nobody sells is the following of a person through a
+   building or underground without GNSS: there the memory, the planner and
+   the stopping laws are the whole of it.
+2. **The operator marks the target and watches; the vehicle does not search
+   by a description.** The interface is the standard's: the camera
+   protocol's track commands and statuses through the flight supervisor, as
+   every other command (roadmap item 59, stage 0: the common set, no
+   dialect). It needs the station's picture (item 59, stage 3).
+3. **A target that reports itself is the cheap first step.** A person
+   carrying a transmitter (`FOLLOW_TARGET`) can be followed with no
+   perception at all; it proves the continuous objective before any
+   detector exists. It needs a frame the two share.
+4. **What sees the target.** The thermal core and the moving layer already
+   give a walking warm body a track with no network (K64 to K66, K87): a
+   person can be held by heat and motion. A class in a picture, "the red
+   car", is item 50's network, proposed to the owner and never added by an
+   agent; the products' detectors are of a few classes and mistaken about
+   them.
+5. **The planner needs a continuous objective**: a goal that is a sample of
+   the target's follow point, a route that ends without a stop, a replan as
+   the target moves. The project outside that follows a car on this stack
+   added exactly that ([forks.md](forks.md), `cyan-ide7/vla_d`).
+6. **Visibility is a cost of its own.** A route that keeps the distance and
+   loses the sight is no following; the research's occlusion cost is the
+   thing to read.
+7. **The lost target has a law.** Predict from the last speed and direction,
+   go where the target would be, look, and say so to the operator; no latch
+   and no place closed by it (I3).
+8. **A standoff is owed.** Today a warm body is something the vehicle stops
+   for and turns to; a following keeps near one on purpose. The distance,
+   the height and what happens when the person turns round are to be
+   decided before any flight (item 55, the vehicle yields).
+9. **What the project says of the use is the owner's.** Following people is
+   surveillance wherever it is flown; the documents call the stack a
+   simulation and name no use.
+
 ## The Licence Rule
 
 This project is MIT. Code may be taken, with its copyright notice kept, from

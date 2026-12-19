@@ -2769,6 +2769,15 @@ distance stay; a taught inspection repeated frame by frame on the saved map;
 a reference picture for the framing; a cylinder beside the box; a fiducial
 at the start; coverage shown to the operator; the scan's volume as a fence.
 
+**Before the following of a target is designed** (the owner's word of
+2026-12-19): [related_work.md](related_work.md), "How Products Follow A
+Moving Object", holds how police and consumer drones are given their target
+and hold it, the standard's messages for it, and nine proposals: the
+operator marks the target in the picture through the camera protocol's
+track commands; a target that reports itself first; the thermal core and
+the moving layer as what sees a person; a continuous objective, visibility
+as a cost, a law for the lost target and a standoff from a body.
+
 **No demonstration video of the patrol or the inspection** (the owner's
 decision of 2026-12-18). A vehicle flying through points given beforehand
 shows nothing worth a video. A video of a mission is recorded when both of
