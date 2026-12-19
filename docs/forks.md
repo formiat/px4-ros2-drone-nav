@@ -9,6 +9,50 @@ named (`git cherry-pick -x` for a commit taken as it is; `Based-on:` and
 only after it has been read, gated and flown as any change is. A report of the
 code flown on a real vehicle is recorded here and may be cited.
 
+## 2026-12-19 (the third review; 35 forks, 188 stars)
+
+The window 2026-11-22 to 2026-12-19, read through GitHub's API (the forks' list and each fork's commits over
+`main`, the code search for the repository's name outside it, `tools/github_traffic.sh`).
+
+- **The forks:** 35, two of them new (`Yustnust`, 2026-12-16; `vankamaravind5-lang`, 2026-12-18). Thirty-four hold
+  no commit of their own; `hundong2/px4-ros2-drone-nav` holds its one of 2026-09-20 (the guide's idea, taken on
+  2026-11-26). `naipi11/PX4-ROS2-NAV` (the copy) stands at `9bde562b` of 2026-11-16, as at the last review;
+  `naipi11/px4-ros2-drone-nav` was last pushed on 2026-11-12. `Lotus56/the_interceptor_drone` is now
+  `Lotus56/S.A.M_Interception_Drone_Technical` (pushed 2026-11-22): the interception of aircraft, which this
+  project removed.
+- **A project that flies on this stack: `cyan-ide7/vla_d`** (published 2026-12-14; commits of 2026-12-04 by
+  `Theclasspro1`; no licence file, so nothing of it can be taken). "Follow a car with a drone by a spoken-style
+  command", in simulation: a detector (YOLO-World tuned on VisDrone) and a vision-language model (Florence-2-base)
+  find the car in the vehicle's camera, a tracker keeps its place, and a relay sends follow goals to this stack's
+  planner. The drone's side is `formiat/px4-ros2-drone-nav` at `00e837d7` (2026-10-05) under four patches of
+  theirs, the largest `drone_nav/vertical_safety.patch` (102 files, 11 860 lines). What that patch adds, by the
+  specification rows it carries: a navigation objective that is continuous (`continuous_tracking` with a target's
+  id: the goal is a sample of a moving target's follow point and the route to it ends in continuation, with no
+  terminal stop); a limit on the vertical speed toward the lowest height of the route ahead ("descending route
+  ends overrun by 0.9 to 1.9 m in the VLA test world", seven flights after it within 0.18 m); a floor above the
+  terrain a mission may set; a centering that does not lift a vertex over open ground; a bound on a route that
+  runs back behind the vehicle; a hold sent at speed as a velocity brought to zero; the lidar's clouds read
+  reliably. Their own words on the state: "the latest short live test reached takeoff but stopped when RTF
+  dropped to 0.29 ... mission completion is not yet verified". What it means here: (1) it is the first use of
+  the stack as a component of someone else's system that this review has found; (2) it is the following of a
+  target the operator names (roadmap item 47), built outside, with a network as the detector (item 50); (3) the
+  overrun of a descending route's end that their patch answers was answered here since their base by K68, K69
+  and K78 (the stopping laws along the motion and through the swept column, the descent bounded by where it
+  stops), by different means; whether their cases pass on today's code is not measured. Asking the authors for
+  a licence or for their flights' records is the owner's.
+- **Mentions** (the code search, repositories other than forks): `DroneWuKong/drone-integration-handbook` (30
+  stars) lists the repository in its watch of emerging technology at v0.9.0, "watch-only; capability
+  unverified"; `Kmedrano101/px4_drone_dev` names it as "the one natively Jazzy + PX4 1.17 stack found" among
+  planners with obstacle avoidance (by the Discourse post of v0.2.1); `Taz33m/FlyFireFighter` cites the smoke
+  model's range attenuation as "a stronger sensor-simulation reference than visual fog alone" and notes that
+  the thermal image is left untouched by smoke; `desboisGIT/Maverick` and `Bikash-Prem/AVIA` list it as a
+  simulation reference; `protkjj/drobot-research` read the README for the SubT Urban world under Harmonic;
+  `Ishan01official/AER` summarised the release v0.6.0; `SohamWalam11/RosFix` (a static analyser of ROS 2 code)
+  has it among its candidates; `hundong2/laboratory` links its Korean guide. `PKU-YuanGroup/OpenMHS` is the card
+  of 2026-12-18 above.
+- **Traffic** (14 days to 2026-12-19): 555 views by 248 visitors, 1607 clones by 451, as on 2026-12-18.
+- **No report of the code flown on a real vehicle.**
+
 ## 2026-12-18 (a catalogue's card, and where the visitors come from)
 
 Not a review of the forks: two things read that day.

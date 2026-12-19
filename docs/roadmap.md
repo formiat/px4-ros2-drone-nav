@@ -2749,6 +2749,15 @@ two series: the register's row on its goal stands as it was.
 The item stays open: the search by heat, the following of a target, the
 relay and the dock are not begun.
 
+The following of a target is flown on this stack by a project outside it
+(read on 2026-12-19, [forks.md](forks.md)): `cyan-ide7/vla_d` follows a car
+named in words, its detector and its vision-language model on the vehicle's
+camera and its relay sending follow goals to this planner, on the code of
+2026-10-05 under a patch of its own that adds a continuous objective (a goal
+that is a sample of a moving target's follow point, the route to it ending
+without a stop). It carries no licence and nothing of it is taken; it shows
+what this item's following needs of the planner.
+
 **No demonstration video of the patrol or the inspection** (the owner's
 decision of 2026-12-18). A vehicle flying through points given beforehand
 shows nothing worth a video. A video of a mission is recorded when both of
