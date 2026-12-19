@@ -37,6 +37,9 @@ release names the asset tags it was validated with.
   `brake_lead.py`, and for the lidar set's loop closure `tools/lio/closure_gates.cpp` with its readers,
   `closure_replay_error.py`, `survey_closures.py`, `weak_axis_slides.py` and `drag_offset_truth.py`; the package's
   `plane_normals` (the planes of the memory's surface, roadmap item 64).
+- The guide's six steps are on this section's code (`docs/guide/`): the flight supervisor, its ladder and the
+  station's interface in the step on safety, the replay gate and the Rust checks in the step on testing, where a
+  mission's mode and a process of its own go in the step on extending.
 - The README opens with twelve seconds of a flight (`docs/media/flight_hall.gif`, r4287 on the stereo set, real
   time: the world and the camera's frame beside the obstacle memory and the route); the site shows it too.
 - **A documentation site** (roadmap item 62, step 3): the pages of `docs/` and the README rendered on GitHub Pages at

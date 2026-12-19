@@ -398,6 +398,14 @@ removed (roadmap item 15 waits for them); the cave and the finals locations
 are imported and load but have not been flown; the point-to-point mission has
 been flown from one start to one goal. Where each lands: the cooperative flights are item 15's, on the lidar profile by its decision, so the camera defaults for several vehicles stay unflown; the cave and the finals locations are flown by item 11's survey acquisition; item 19 flew the mission back and to a goal outside the location (r721 to r731), the first flights in another direction and with another goal; other starts and goals stay unflown.
 
+A turn down at the bound of K127 (2026-12-19): the curvature law charges a
+turn whose change of direction points down the vertical acceleration the
+horizon plans with, 3 m/s^2, on a measurement of commanded descents of 2.4
+to 2.8 m/s^2 at the mean (flown at 2.16 m/s^2 or more in 95 windows of
+100); no scenario flies a climb into a level leg under a ceiling at that
+bound. What was flown after it: eight Urban flights on the lidar, three
+patrols on the lidar and the set of forty-three, without a contact.
+
 The smoke the simulated sensors see (specification A13, roadmap item 18
 stage 1) is a model checked against itself and against Gazebo's particles,
 not against a real sensor in real smoke: the smoke's albedo and phase (and
