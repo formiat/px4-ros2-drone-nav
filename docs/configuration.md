@@ -148,7 +148,11 @@ Mode policy:
   the acceleration a turn may demand for the curvature limiter and the route
   time profile — no more than the horizontal acceleration, since every
   published control is clamped to that magnitude as a vector and a turn shares
-  it with braking; `route_curvature_measurement_window_m` is the length of
+  it with braking; a turn whose change of direction has a vertical share is
+  bounded further over that share, by the guaranteed vertical deceleration
+  where it points up (the thrust above hover, K125) and by the vertical
+  acceleration the horizon plans with where it points down (K127);
+  `route_curvature_measurement_window_m` is the length of
   route a corner's turn is read over, the scale of the tightest fillet;
 - the conservative terminal-path horizontal deceleration limit, independently
   of the larger acceleration available to ordinary manoeuvres;

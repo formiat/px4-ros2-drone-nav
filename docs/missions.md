@@ -262,6 +262,23 @@ the patrol's conditions: r5542's second lap is 2.2 percent under its first,
 and its first lap took 308.4 s without the 38.5 s and 83.3 m it spent on a
 way through unseen space that proved closed, against r5453's 330.1 s.
 
+**Flown a fifth time** (2026-12-19, the lidar without a map on aa7bd37e,
+after K127's change of the curvature law, as the flights a change of that
+law owes; the same route and command; three flights that count):
+
+| Sensors | The memory's first content | Flight | Mean speed of laps 1, 2, 3, m/s | Stood in laps 1, 2, 3, s | Nothing to execute in laps 1, 2, 3, s | Longest wait for a lap's first route, s | Worst goal by the truth, m | The estimate at the ends of laps 1, 2, 3, m |
+|---|---|---|---|---|---|---|---|---|
+| 3D lidar | nothing | r5547 | 2.313, 2.369, 2.291 | 23.0, 15.8, 16.8 | 6.3, 5.6, 10.6 | 6.6 | 0.62 | 0.04, 0.06, 0.06 |
+| 3D lidar | nothing | r5548 | 2.216, 2.338, 2.231 | 45.3, 27.5, 28.0 | 14.9, 11.5, 6.2 | 18.4 | 0.85 | 0.04, 0.06, 0.04 |
+| 3D lidar | nothing | r5549 | 2.302, 1.985, 2.118 | 28.5, 53.9, 33.0 | 5.5, 9.8, 10.0 | 7.0 | 0.40 | 0.05, 0.02, 0.06 |
+
+Every flight landed and disarmed with no contact. Two later laps of the six
+read under their first by more than 3 percent, both r5549's (13.8 and 8.0
+percent): its second lap stood 18 s in the throat of the shaft at (58, -25,
+5), where r5453 stood 4 s and r5542 ten (the technical debt's row on the
+holds at surfaces). By R10's measure these three flights do not meet the
+condition on the laps; the group of four above did.
+
 **To fly it in the simulator** (the scripted station's steps: the link at
 40 s, the patrol at 45 s, three laps, no period, the points north, east and
 down of the autopilot's origin, which is the start):

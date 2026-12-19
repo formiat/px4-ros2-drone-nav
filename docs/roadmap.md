@@ -64,7 +64,10 @@ reached when all of the following hold on one commit:
    through the interface by the scripted station of stage 0; the station of
    stage 1 is not built. The patrol's condition on its laps, by the measure
    the owner set on 2026-12-18 (specification R10), is met by the group of
-   four flights of 2026-12-17 and 18.)
+   four flights of 2026-12-17 and 18; of three patrols on the lidar flown on
+   2026-12-19 after K127 one has two later laps under its first by more
+   than 3 percent, on a stand in a shaft's throat: the register's row on
+   the holds at surfaces.)
 5. **People can come in.** Item 46 runs (the build, the tests, the replay
    gate and a short flight). Item 49's guide and map are written on the
    release's code. Item 57's benchmark is published with this stack as its
@@ -3594,7 +3597,10 @@ Google, LinkedIn, Reddit and the ROS Discourse post).
    the repository, `llms.txt` generated from the pages' first sentences.
    Not yet in a release (after v0.9.0).
 4. A social preview picture in the repository's settings (every link's
-   preview shows it), and a short clip at the head of the README.
+   preview shows it), and a short clip at the head of the README (the clip
+   done on 2026-12-18: `docs/media/flight_hall.gif`, twelve seconds of
+   r4287 in real time; the preview picture is the owner's, in the
+   repository's settings).
 5. What other items bring: the technical report (item 58), recordings or
    truth grids on Hugging Face (item 51), a page on ROS Index (rosdistro's
    rule for an entry without a binary release is to be read first).
@@ -3609,8 +3615,8 @@ index), its manual moved into documents of their own. An assistant's answer
 (chatgpt.com) brought 9 visitors, as LinkedIn's 10: step 3's site with an
 `llms.txt` stands. Zhihu and Baidu brought 4: a short README in Chinese is
 proposed, against the repository's rule that its documentation is in
-English, so the owner's to decide. A short clip at the README's head (step
-4) is the largest thing left on the page.
+English, so the owner's to decide. The short clip at the README's head (step
+4) was added the same day.
 
 Never: stars bought or exchanged, automated posting, pull requests to lists
 the project does not belong in.
