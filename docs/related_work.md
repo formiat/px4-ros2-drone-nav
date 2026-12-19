@@ -356,6 +356,75 @@ this project; "take" is a proposal, nothing of it is built.
   without a GPU, and the note on SBOMs for ROS 2 packages on the security
   page; both are written out in roadmap item 46.
 
+## Read On 2026-12-19: How Products Inspect An Object
+
+The owner's question for the inspection mission (roadmap item 47): how
+industrial drones are told what to inspect, what they know of the place and
+how they find the object. Read from vendors' pages and manuals and a few
+papers that day; where a page is marketing it is said so. Nothing of it is
+built; what it means for the mission is a proposal.
+
+- **The object is given as a volume and never recognised.** Skydio 3D Scan:
+  the operator sets a scan volume in the field and the drone covers it by
+  itself, "without prior knowledge of the structure, including in GPS-denied
+  environments", building its map of the surfaces as it flies
+  ([the announcement](https://www.skydio.com/blog/introducing-skydio-3d-scan));
+  a telecom tower is a cylinder of four parameters, floor, ceiling, centre
+  and radius, flown as a spiral
+  ([3D Tower Capture](https://www.skydio.com/blog/announcing-3d-tower-capture)).
+  Emesent's Hovermap takes a bounding box and explores it, or a waypoint
+  tapped on the live point cloud, underground and without GNSS
+  ([its release of 2025](https://emesent.com/news/2025/04/29/emesent-enables-fully-autonomous-exploration-and-mapping-of-gps-denied-environments-with-latest-cortex-and-commander-releases)).
+  This is the mission as it is built here: a box and a distance.
+- **Teach once, repeat.** DJI's Live Mission Recording: a pilot flies to each
+  target once and frames it; the waypoints are stored, and on later flights
+  the drone compares its view with the stored picture and corrects the
+  framing (AI Spot-Check;
+  [FlytBase's description](https://www.flytbase.com/blog/live-mission-recording-and-ai-spot-check-create-once-execute-accurately)).
+  The positions are RTK GNSS; the picture closes the last error. Boston
+  Dynamics' Spot records a walk the same way and finds itself by AprilTag
+  fiducials at the start and the dock
+  ([GraphNav](https://dev.bostondynamics.com/docs/concepts/autonomy/graphnav_tech_summary)).
+- **Planned on a model made before.** DJI Terra and FlightHub 2 plan the
+  inspection's waypoints from points picked on a point cloud or a 3D model of
+  the site, with a simulated camera view
+  ([Terra](https://enterprise-insights.dji.com/blog/dji-terra-updates-faster-data-processing));
+  the papers on bridges generate the viewpoints from a BIM model, filter them
+  for safety and order them
+  ([ORBIT, ISPRS 2025](https://isprs-archives.copernicus.org/articles/XLVIII-2-W11-2025/25/2025/isprs-archives-XLVIII-2-W11-2025-25-2025.pdf)).
+  A first flight to make the model, then the inspection on it.
+- **A class of object found by its geometry.** SkySpecs' drone "locates the
+  turbine, flies to the top of the tower and identifies the blade positions"
+  with a lidar, without a routine by make and model
+  ([Vision Systems](https://www.vision-systems.com/embedded/article/16748274/wind-turbine-inspection-drones-utilize-machine-vision-for-consistent-results));
+  DJI's Power Line Follow flies along a line its lidar sees
+  ([DJI](https://enterprise.dji.com/inspection/powerline-inspection)). One
+  detector a class of asset, built for that asset.
+- **Indoors, without GNSS, the map is the product's own.** Flyability's
+  Elios 3 and ScoutDI's Scout 137 fly tanks and boilers on lidar SLAM, piloted,
+  and tag what the inspector found to a place in the live map
+  ([Elios 3](https://mfe-is.com/product/elios-3/),
+  [Scout 137](https://measur.ca/pages/learn/continuous-inspection-scoutdi-scout-137));
+  Corvus's warehouse drones fly on cameras alone with "no GPS, no
+  localization beacons or stickers on the racks", on a map the vendor makes
+  at installation and the drones update
+  ([IEEE Spectrum](https://spectrum.ieee.org/drone-warehouse-corvus-robotics)).
+- **Tags identify, they do not guide.** Barcodes and RFID are what a
+  warehouse drone reads off the goods, and an oil field's pipes were read by
+  RFID with the place taken from the drone's GNSS
+  ([RFID Journal](https://www.rfidjournal.com/?p=68570)); fiducials localise
+  a robot at a dock or a start. No product read here finds its object by a
+  tag.
+
+What it means for this project's inspection, as a proposal: the box and the
+distance are the industry's own interface and stay; the two things the
+products have and the mission lacks are the repeat of a taught inspection
+(the frames of a first flight as the order of the next, on the saved map,
+K71) and a shape that is not a box (a cylinder for a mast or a column).
+Recognising the object by a network is nobody's interface for inspection:
+it appears where a class of asset is flown in numbers (turbines, lines), as
+a detector of that asset.
+
 ## The Licence Rule
 
 This project is MIT. Code may be taken, with its copyright notice kept, from
