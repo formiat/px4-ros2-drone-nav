@@ -9,7 +9,8 @@ build, and find out what a flight did. The references are
 ## The Gate Before A Commit
 
 Everything a commit must pass is one script: the format, the build, the
-unit tests, the script tests and the static analysis, in the container.
+unit tests, the script tests and the static analysis of the C++ and of the
+Rust packages, in the container.
 
 ```bash
 ./tools/gates.sh
@@ -32,7 +33,22 @@ holds this guide's links to files that exist:
 python3 -m pytest -q scripts/tests/test_guide_links.py
 ```
 
-The same checks run as continuous integration
+A change of the planner, the memory, an estimator or the execution also
+passes the replay of two recorded flights through the stack, one of each
+sensor set:
+
+```bash
+./tools/gates.sh --replay
+```
+
+Its verdict compares the replay's outputs with the flight's; read
+`log/tools/replay/RUN/stack/ros_replay.log` beside it for errors the
+verdict does not look at. The two bags are kept on the host that records
+them (`log/tools/replay/regression/`), not under git
+([testing.md](../testing.md), "Continuous Integration"); a checkout
+without them records its own with `RECORD_STACK_BAG=true`.
+
+The same checks, the replay excepted, run as continuous integration
 ([ci.yml](../../.github/workflows/ci.yml)).
 
 ## A Flight That Counts

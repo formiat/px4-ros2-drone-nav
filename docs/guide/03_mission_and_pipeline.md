@@ -21,7 +21,9 @@ in flight: the patrol, the monitor's own mode, flies a route lap after lap
 measured surface from viewpoints at a set distance (F25).
 
 An operator can redirect the vehicle on one channel (K31): a new goal, home,
-land. The pilot arms and chooses the mode; the stack never does (K29).
+land. A ground station's commands reach that channel through the flight
+supervisor ([step 4](04_safety.md)). The pilot arms and chooses the mode;
+the stack never does (K29).
 
 ## 1. Where Am I
 
@@ -34,7 +36,8 @@ The estimators turn the sensors into a pose
   place seen again closes a loop (K92);
 - on the lidar set, each scan is registered against a submap of the last
   scans, with the IMU between (K51); where a tunnel gives the scans nothing
-  to hold on to along its axis, the estimator says so (K70).
+  to hold on to along its axis, the estimator says so (K70); a place flown
+  again closes a loop here too (K107).
 
 The pose goes to the autopilot as external odometry, and the stack flies by
 the autopilot's fused pose.

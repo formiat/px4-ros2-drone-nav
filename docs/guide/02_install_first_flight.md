@@ -23,7 +23,9 @@ cd px4-ros2-drone-nav
 The script does, in order, and skips whatever is already in place:
 
 1. checks the host;
-2. builds the development image, or takes the one that exists;
+2. builds the development image and the Rust layer over it (the flight
+   supervisor and the simulator's fault relays are Rust), or takes the ones
+   that exist;
 3. clones PX4 at the version the project flies, with its submodules, and
    builds its software-in-the-loop binary;
 4. fetches the library that lets the stack fly as a mode of PX4's own (K91);

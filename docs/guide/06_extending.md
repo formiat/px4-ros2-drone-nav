@@ -35,7 +35,9 @@ acceptance.
 | change how obstacles are remembered | the obstacle memory | [obstacle_mapping.md](../obstacle_mapping.md) |
 | change the route or the controller | the planner's tick | [trajectory_optimization.md](../trajectory_optimization.md), [replanning.md](../replanning.md) |
 | change how fast the vehicle may fly | the speed laws, never the contract's checks | [navigation_pipeline.md](../navigation_pipeline.md) |
-| add a mission | a node that chooses goals and sends them on the operator's channel (K31), as the survey does | [missions.md](../missions.md) |
+| add a mission | a node that chooses goals and sends them on the operator's channel (K31), as the survey does, or a mode of one that exists (the patrol is the mission monitor's, the inspection the survey node's); its order comes through the flight supervisor's interface | [missions.md](../missions.md), [supervisor_interface.md](../supervisor_interface.md) |
+| change what the vehicle does when a process is lost | the flight supervisor's law, never the process it guards (K104) | [flight_supervisor.md](../flight_supervisor.md) |
+| add a process of its own beside the stack | a Rust package next to `flight_supervisor` and `drone_fault_relays`; the gate checks it (`make quality-rust`) | [roadmap.md](../roadmap.md), item 56 |
 | add a world | the environment's manifest and a scenario proven inside the world (K63) | [environment_candidates.md](../environment_candidates.md), [scenarios.md](../scenarios.md) |
 | add a parameter | the node's declaration and [urban_mvp.yaml](../../drone_city_nav/config/urban_mvp.yaml) together: the file overrides the default | [configuration.md](../configuration.md) |
 | add a tool that reads flights | [tools](../../tools), with a row in [tools/README.md](../../tools/README.md) | [tools/README.md](../../tools/README.md) |

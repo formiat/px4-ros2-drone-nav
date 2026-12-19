@@ -34,10 +34,27 @@ a computer slower than the promise makes the vehicle slower, not blind.
 
 ## When Something Fails
 
-The offboard node descends a ladder by what it has lost (K90): with the
-planner gone it holds and then lands by itself; with the estimate gone it
-holds level and descends level; and under the stack stands the autopilot's
-own failsafe. A reset of the autopilot's position is flown on when small
+What the vehicle does when a part of the stack is lost is a ladder of four
+rungs (K90), and the rung is declared by a process of its own, the flight
+supervisor (K104, [flight_supervisor.md](../flight_supervisor.md)). It is
+written in Rust and links nothing of the planner, the memory or the
+controller, so that what guards the flight does not run inside what it
+guards. It hears the planner, the offboard node, the obstacle memory, the
+estimator and the mission monitor: a process heard once and silent for a
+second is a hover, silent for five a landing where the vehicle stands; with
+the estimate gone the vehicle holds level and descends level. The offboard
+node executes the declared rung and reads the supervisor's own silence as
+the same rungs, and under the stack stands the autopilot's own failsafe.
+The law was measured by killing and hanging each process in flight: a
+silent obstacle memory was a crash before it and is a landing now.
+
+The supervisor is also where a ground station's commands enter (a new goal,
+a stop, a landing, a return home, a patrol, an inspection: standard MAVLink
+through the autopilot, [supervisor_interface.md](../supervisor_interface.md)).
+A station heard once and then silent turns the mission home, and so does a
+main battery that no longer covers the way back (K32).
+
+A reset of the autopilot's position is flown on when small
 (K1) and ends the navigation when large (K77). The vehicle judges its own
 light (K12), knows darkness from unexplored space (F6), does not enter
 dense smoke (R7, F19) and treats a warm body as something that may walk
@@ -52,9 +69,11 @@ arms, the stack never does (K29).
 The register of what is known to be wrong is
 [technical_debt.md](../technical_debt.md), kept beside the code and as
 honest as the tests. Among its rows today: the pose estimate drifts on a
-first pass, and a place must be seen again to pull it back (K92); the lidar
-set has no loop closure and needs one in tunnel worlds (K93); a vehicle
-that comes to rest within a wall's clearance is not moved out of it.
+first pass, and a place must be seen again to pull it back (K92 on the
+stereo set, K107 on the lidar); along a tunnel's axis the lidar's scans
+observe nothing, and a slip there is carried until the vehicle comes back
+over ground it has seen; a vehicle that comes to rest within a wall's
+clearance is not moved out of it.
 
 ## How A Claim Of Safety Is Checked
 
