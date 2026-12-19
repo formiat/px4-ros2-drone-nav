@@ -14,6 +14,29 @@ release names the asset tags it was validated with.
   the lidar two of three (the third on the maze's lower level, the register's row); Urban five and five, every goal
   within 1.07 m by the truth, the stereo set 1.358 m/s (the target 1.16) and the lidar 2.212 (the target 2.28: a
   row of the register's attempts; a series of five reads within 0.07 m/s of its code's mean).
+- **The owner's decisions of 2026-12-18, recorded in the roadmap.** Items 44, 46 and 52 are reworded: the safety
+  filter is built only if a measurement over the kept flights shows what it would have corrected
+  (`tools/safety_filter_need.py`: the barrier crossed without a contact in 0.25 percent of the time of 809
+  flights, and negative before each of the 16 contacts in flight; in the nine of them with the planner ticking
+  the memory held the surface; to build or not is not decided); the safety area is checked by the flight
+  supervisor on the autopilot's local position; the sensors' synchronisation moved to item 27; the replay gate's
+  bags are to be published as a release of their own and CI's short flight is to be flown on the CPU engine or
+  closed by a measurement; the rules that never acted in the kept flights are to be counted and only those
+  switched off. Item 47: no demonstration video of the patrol or the inspection; a mission's video waits for the
+  following of a person and a mission ordered in the station's panel.
+- **The patrol's laps are read by the owner's measure of 2026-12-18** (specification R10): a later lap is not under
+  its first by more than 3 percent, and a first lap from a map is compared with an excursion through unseen space
+  left out; until then the measure read "not under the first lap's".
+- No path of the development host stands in the tracked tree: the tools that read heavy data take its directory
+  from `DRONE_GAZEBO_HEAVY_DATA_DIR`, and the documents name it by that variable.
+- CI: the arm64 job builds the onboard image alone, up to three times, before its tests (a mirror's `apt-get`
+  failed one run in ninety-five); the onboard build tests the flight supervisor before the package and keeps the
+  checkout's lock file.
+- Tools that read flights, each with its row in `tools/README.md`: `slow_clearance.py` (the true body's clearance
+  where the vehicle crawls, beside what the memory gave the planner), `survey_choices.py`, `host_pressure.py`,
+  `brake_lead.py`, and for the lidar set's loop closure `tools/lio/closure_gates.cpp` with its readers,
+  `closure_replay_error.py`, `survey_closures.py`, `weak_axis_slides.py` and `drag_offset_truth.py`; the package's
+  `plane_normals` (the planes of the memory's surface, roadmap item 64).
 - The README opens with twelve seconds of a flight (`docs/media/flight_hall.gif`, r4287 on the stereo set, real
   time: the world and the camera's frame beside the obstacle memory and the route); the site shows it too.
 - **A documentation site** (roadmap item 62, step 3): the pages of `docs/` and the README rendered on GitHub Pages at
