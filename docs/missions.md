@@ -390,6 +390,13 @@ without it they are read on the 0.25 m truth, which puts this wall up to
   debt).
 - The frames are log lines with poses; no picture is cut out, stitched or
   sent to the operator (roadmap item 59's later stages).
+- An inspection is not repeated: the frames of one flight are not the order
+  of the next, and no reference picture is kept to frame by. Industrial
+  products are valued for exactly that, the same frame every time, and give
+  the object as this mission does, as a volume; how they do it and what it
+  means here is in [related_work.md](related_work.md), "How Products Inspect
+  An Object", to be read before the mission is taken further.
+- The object is a box; a mast or a column has no cylinder to be given by.
 - The vehicle arrives at a viewpoint as at any goal and can pass it toward
   the surface before it settles: by 0.1 m at the median and 0.8 m at the
   most in the flights, where the least true distance was 0.83 m against

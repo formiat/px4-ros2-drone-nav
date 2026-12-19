@@ -2761,6 +2761,14 @@ that is a sample of a moving target's follow point, the route to it ending
 without a stop). It carries no licence and nothing of it is taken; it shows
 what this item's following needs of the planner.
 
+**Before the inspection is taken further** (the owner's word of 2026-12-19):
+[related_work.md](related_work.md), "How Products Inspect An Object", holds
+how industrial drones are given their object, what they know of the place
+and how they find it, with nine proposals for this mission: the box and the
+distance stay; a taught inspection repeated frame by frame on the saved map;
+a reference picture for the framing; a cylinder beside the box; a fiducial
+at the start; coverage shown to the operator; the scan's volume as a fence.
+
 **No demonstration video of the patrol or the inspection** (the owner's
 decision of 2026-12-18). A vehicle flying through points given beforehand
 shows nothing worth a video. A video of a mission is recorded when both of
