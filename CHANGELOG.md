@@ -6,6 +6,72 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+## v0.10.0 (2026-12-19)
+
+A stack watched by a process of its own, two missions more, and loops closed on the lidar. The flight's safety no
+longer lives inside the processes it guards: the flight supervisor, a process of its own in Rust, hears the
+planner, the offboard node, the obstacle memory, the estimator and the mission monitor and declares the failsafe
+ladder's rung; a silent obstacle memory was a crash and is a landing (roadmap item 44; specification K104, K90,
+K105). A ground station commands the vehicle through it, in standard MAVLink through the autopilot (item 59, stage
+0; a scripted operator flies it, a station's panel is not built). On that interface two missions are ordered in
+flight: a patrol, the operator's route flown lap after lap, and the inspection of an object, its measured surface
+looked at from viewpoints at a set distance (item 47; F24, F25, R10, R11, K110). The lidar set closes loops beside
+its filter and publishes its estimate in the obstacle memory's frame (item 41; K107, K116), and holds an axis its
+scans do not observe by the rotors' drag weighed as it is carried, the outside level and the barometer (K70). The
+simulator's fault relays are Rust (item 56; A16), the first echelon of the rewrite.
+
+Beside it, what the missions and the set of flights found and what was repaired for it: a standing vehicle
+commits its route on a world superseded a moment ago (K111); a lattice node keeps the envelope's margin under and
+over the body (K112) and forgets the edges of a point it has left (K113); a vehicle without a route takes its
+first one where the planner's two searches meet, within a bound (K115), and the route ends as near its goal as a
+bounded search finds (K117); a straight leg from a hover is priced as it is flown (K119); a path retained while
+its successor is sought follows its source in time (K120); the hold at a captured goal finishes the turn the
+arrival began (K121, K126), and a vehicle held blind turns to where its route leaves (K122); a search does not
+keep its anchor through a climb (K123); a tick that prepared too long starts its controller from a fresh input
+(K124); the vertical part of a turn up is flown on the thrust above hover and a turn down is not charged it (K125,
+K127); a reset the planner and the memory read differently no longer holds the navigation (K77); an operator's
+command that comes before readiness is kept (K31); the simulated autopilot starts on the hover thrust of the
+vehicle flown (K106). The whole set of flights is forty-three and is flown once before a release (A14). The pages
+of `docs/` are a site with an `llms.txt`, and the README is the front page.
+
+Validated on Urban Circuit Practice 01 (`environment-assets-urban-v1`) on the flight code of e40201f7 (the records
+of 559a4333; only documents, tools that read flights and the version differ in the release commit), without GNSS, no static map, the clear
+location, the imperfections profile on, the repository's defaults: the stereo set five of five, complete and
+collision-free (r5583 to r5587), 1.296, 1.433, 1.351, 1.423 and 1.285 m/s (mean 1.358, above the target 1.16), the
+true position 1.01, 0.31, 1.02, 1.07 and 0.94 m from the goal; the 3D lidar five of five (r5588 to r5592), 2.120,
+1.990, 2.264, 2.295 and 2.389 m/s (mean 2.212, 3.0 percent under the target 2.28 and inside its allowance; the
+register's table of attempts), the true position 0.59, 0.48, 0.81, 0.29 and 0.83 m from the goal. No attempt was
+voided and no check failed. The other locations, on the same flight code, the set of forty-three flown once (r5550
+to r5592, no contact, none annulled): the eighteen meetings with a walking body each with a positive stopping
+margin (+0.46 to +2.44 m on the stereo set, +0.64 to +4.44 m on the lidar); the open sky's five 9.645 to 10.358
+m/s (mean 10.144, fifteen goals of fifteen); one flight with the satellite signal lost for 90 s, three goals of
+three inside two sigma plus 2 m (the first 3.10 m off against 4.86), 6.653 m/s; the open sky on the stereo set
+alone 1.597 m/s, nine goals of nine; the cave world on the lidar three goals of three; the finals world on the
+lidar two of three. The series is in `log/tools/release_v0100/series.txt`, the set's table beside it
+(`full_set_series.md`).
+
+The package version is 0.10.0. No recording and no post go with this release.
+
+Known limits, each a row of `docs/technical_debt.md`: the lidar's Urban mean reads 2.212 m/s against R3's 2.28,
+which a series of five does not tell from the 2.286 of the fifty flights before (the crawl and the rest at surfaces
+carry a flight's mean); a patrol's later lap can read under its first by more than 3 percent where the vehicle
+stands in a shaft's throat (one flight of three on the lidar after K127; the memory lays surfaces up to two voxels
+from the truth); the finals world on the lidar reaches its goal in two flights of three, the third on the maze's
+lower level, and on the stereo set, which with the cave is in no set since 2026-12-06, in one of five in v0.9.0;
+the inspection is flown on one face of a wall, and a wall given as the object is planned from both sides once its
+far face is seen; the lidar's loop closure corrects at a return, and a slip along an axis its scans do not observe
+is carried until then; with the satellite signal lost the open sky's full set flies 2.2 to 3.5 m/s until the trust
+returns; over the open sky without the signal no place is seen again; the camera set alone flies the open sky at
+1.597 m/s, the pair's braking contract; no scenario flies a climb into a level leg under a ceiling at K127's bound;
+the stereo set passes over a walking body blind (the least stopping margin of its nine meetings +0.46 m); the stack
+does not read the surfaces between its airframe (0.39 m) and its body's model (0.9 m); a vehicle that holds a route
+does not look for a shorter way through a detour; a goal reached is held where the vehicle stopped, a wall's
+clearance included; the stack as PX4's own mode stays a flag; the vehicle is commanded by a scripted operator, a
+station's panel is not built; the safety area is decided and not built, and whether the safety filter is built is
+not decided; CI runs neither the replay of the kept bags nor a flight.
+
+The goals of 2026-12-07 and 2026-12-18, on main from v0.9.0 to this tag:
+
 - **The whole set flown once on this section's flight code** (specification A14; `559a4333`, 2026-12-19, the flight
   code of K127): forty-three counted flights, r5550 to r5592, none annulled, no contact. The eighteen meetings with
   a walking body each with a positive stopping margin (+0.46 to +2.44 m on the stereo set, +0.64 to +4.44 m on the

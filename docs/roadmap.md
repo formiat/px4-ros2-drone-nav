@@ -1382,7 +1382,7 @@ are a figure without a threshold; the item stays open for the acceptance rules o
 its order).
 
 **Measured on 2026-12-10: two flights at once on one host** (the goal of 2026-12-07, part 6, on 8b36feb2; a
-measurement, no acceptance rule changed and nothing accepted by it). Not yet in a release (after v0.9.0). Two stacks do not hear each other when each
+measurement, no acceptance rule changed and nothing accepted by it). Shipped in [v0.10.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.10.0) on 2026-12-19. Two stacks do not hear each other when each
 container has network and IPC namespaces of its own (`FLIGHT_NAMESPACES=private`: no network but loopback, a
 private `/dev/shm`; proven on the ground with both stacks up) and each flies from its own checkout; each was given
 a half of the series' cores (`FLIGHT_CPUSET=0-5` and `6-11`, three physical cores with both threads), the GPU is
@@ -2025,7 +2025,7 @@ about a place; a wrong closure is a crash and is counted as one.
 
 **The lidar set: stages 1, 2 and 4, done on 2026-12-08** (the goal of 2026-12-07, part 3; specification K107,
 `ded5eae1`, `689a9c7b` and `42f654ba`; [localization.md](localization.md), "The Lidar Set's Loop Closure (K107)").
-Not yet in a release (after v0.9.0). Way (1) of the verdict above: the revisit proposed by the estimate (the old
+Shipped in [v0.10.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.10.0) on 2026-12-19. Way (1) of the verdict above: the revisit proposed by the estimate (the old
 keyframes within the drift's bound, grown by the time the estimator carried an axis on the IMU), registered scan to
 submap by the estimator's own registration, gated on figures read from seven records before any code
 (`tools/lio/closure_gates.cpp`: no false recognition among 14 000 stress pairs, 147 of 155 loops closed), the
@@ -2545,7 +2545,7 @@ charging, a takeoff on command), a fleet (item 48).
 **The patrol and the inspection of an object, built and flown** (2026-12-09;
 part 5 of the goal of 2026-12-07; specification F24, F25, R10, R11, K110;
 [missions.md](missions.md)). Both are ordered in flight through item 59's
-interface by its scripted station. Not yet in a release (after v0.9.0).
+interface by its scripted station. Shipped in [v0.10.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.10.0) on 2026-12-19.
 
 - **The patrol** (`393bde6c`) is the mission monitor's mode: the route's
   points as one goal at a time, lap after lap. Its first flights found a
@@ -3129,8 +3129,7 @@ rewrite names its gain before step 1 (for the relays the jitter; for a node
 that works, none is known yet but one language).
 
 **The spike and the first rewrite, done on 2026-12-07** (the commits
-`957c18b5` to `89ce1e0d`; specification A16). Not yet in a release (after
-v0.9.0). The toolchain is a layer over the dev image
+`957c18b5` to `89ce1e0d`; specification A16). Shipped in [v0.10.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.10.0) on 2026-12-19. The toolchain is a layer over the dev image
 (`docker/Dockerfile.rust`, `drone-gazebo-dev-rust:latest`: Rust 1.100.1 by
 rustup with clippy and rustfmt, `cargo-ament-build`, `colcon-cargo`,
 `colcon-ros-cargo` and the generator `rosidl_rust`, each at a pinned
@@ -3244,7 +3243,7 @@ The stages:
    world that cannot be redistributed is fetched by the user from its source
    by a script. The other benchmarks are read, and a first stack other than
    this one is looked for.
-   **Done on 2026-12-07** (below). Not yet in a release (after v0.9.0).
+   **Done on 2026-12-07** (below). Shipped in [v0.10.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.10.0) on 2026-12-19.
 1. **The interface.** The harness owns Gazebo, PX4 SITL, the sensors, the
    truth and the check. The stack under test receives the sensors' topics
    (ROS 2, each type named) and a goal, commands PX4 over uXRCE-DDS or
@@ -3440,7 +3439,7 @@ The stages:
 
 0. **The interface:** the supervisor's command and state messages.
    **Done on 2026-12-07** ([supervisor_interface.md](supervisor_interface.md),
-   `d9d4e257`, built in `785a926b`). Not yet in a release (after v0.9.0).
+   `d9d4e257`, built in `785a926b`). Shipped in [v0.10.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.10.0) on 2026-12-19.
    MAVLink 2 through the autopilot, the common set alone and no dialect: the
    commands as `COMMAND_INT` and `COMMAND_LONG` to the supervisor's
    component, the state as the autopilot's own streams and the supervisor's
@@ -3595,7 +3594,7 @@ Google, LinkedIn, Reddit and the ROS Discourse post).
    rendering of `main` by GitHub's own Jekyll, the README its front page,
    every page of `docs/` a page of it, the links that leave `docs/` led to
    the repository, `llms.txt` generated from the pages' first sentences.
-   Not yet in a release (after v0.9.0).
+   Shipped in [v0.10.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.10.0) on 2026-12-19.
 4. A social preview picture in the repository's settings (every link's
    preview shows it), and a short clip at the head of the README (the clip
    done on 2026-12-18: `docs/media/flight_hall.gif`, twelve seconds of

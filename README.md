@@ -40,16 +40,19 @@ uncut in real time, as recorded for v0.5.0 (October 2026).
 ## At A Glance
 
 Measured in the simulator and judged by the simulator's truth, never by the
-vehicle's own estimate (v0.9.0, [`CHANGELOG.md`](CHANGELOG.md)):
+vehicle's own estimate (v0.10.0, [`CHANGELOG.md`](CHANGELOG.md)):
 
 - **No GNSS, no prior map, no lidar by default**: a forward stereo pair,
   time-of-flight rangefinders and an IMU; a 3D lidar set is a second profile.
-- **Mean flight speed** through the DARPA SubT Urban Circuit location: 1.3 m/s
-  on the stereo set, 2.4 m/s on the lidar; 10.2 m/s over open ground.
-- **The release's full set of flights** in every world on both sensor sets
-  without a contact; any contact with a surface counts as a crash.
+- **Mean flight speed** through the DARPA SubT Urban Circuit location: 1.4 m/s
+  on the stereo set, 2.2 m/s on the lidar; 10.1 m/s over open ground.
+- **The release's set of forty-three flights** in a town, a cave, a tunnel
+  world and over open ground without a contact; any contact with a surface
+  counts as a crash.
 - **Missions**: fly to a point, survey a volume and come home with the map,
-  return home when the goal is proven unreachable or the carried light fails.
+  patrol a route lap after lap, inspect an object's surface from a set
+  distance, return home when the goal is proven unreachable or the carried
+  light fails.
 - **Onboard budget** on a workstation: 2.7 cores, 0.8 GiB of memory and
   0.2 GiB of GPU memory ([docs/resource_budget.md](docs/resource_budget.md));
   no onboard computer has run it.
@@ -138,14 +141,13 @@ the work relies on, each with who set it and why, are in
 
 Code releases are tagged `vMAJOR.MINOR.PATCH` on `main` and described in
 [`CHANGELOG.md`](CHANGELOG.md); environment asset bundles carry their own
-`environment-assets-*` tags. The current release is `v0.9.0`: one
-flight profile for the caves and the open sky, read from what the sensors
-measure; loop closures on the stereo estimate over a pose graph of its own;
-the first layers of safety round the stack (a law for a slow computer, a
-failsafe ladder, the stack as a mode of PX4's own behind a flag); the heading
-turned to a walking body the vehicle has not read; a full set of flights in
-every world on both sensor sets without a contact; CI on GitHub for x86-64
-and arm64, and a guide with a map of the architecture. The known limits are named in the release's
+`environment-assets-*` tags. The current release is `v0.10.0`: the
+flight's safety in a process of its own, a flight supervisor in Rust that
+declares the failsafe ladder and through which a ground station commands the
+vehicle; two missions ordered in flight on that interface, a patrol and the
+inspection of an object; loop closures on the lidar set, beside those of the
+stereo set; the simulator's fault relays in Rust; the whole set of
+forty-three flights without a contact; the documentation as a site. The known limits are named in the release's
 entry. The ordinary flight is the clear location, without GNSS and
 with no static map, under the imperfections profile. Each flight's runtime manifest records the package
 version and `git describe`.
