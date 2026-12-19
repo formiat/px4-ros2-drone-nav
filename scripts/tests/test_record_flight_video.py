@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import math
 import re
 import sys
 import tempfile
@@ -10,7 +11,9 @@ from pathlib import Path
 REPOSITORY = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPOSITORY / "scripts"))
 
+import evaluation_overlay as overlay  # noqa: E402
 import record_flight_video as recorder  # noqa: E402
+import recording_view_relay as relay  # noqa: E402
 import rviz_recording_view as views  # noqa: E402
 
 
@@ -164,6 +167,61 @@ class RecordingViewsTest(unittest.TestCase):
         self.assertIn("Distance: 50", current)
         # The debugging configurations stay as they are.
         self.assertIn("Target Frame: gazebo_map", source)
+
+    def test_the_view_from_behind_stands_on_the_line_of_the_world_s_camera(self) -> None:
+        source = (REPOSITORY / "drone_city_nav/rviz/city_nav_debug.rviz").read_text()
+        current = views.recording_view(source, "behind", 21.0).split("    Current:\n", 1)[1]
+        current = current.split("    Saved:")[0]
+        self.assertIn("Class: rviz_default_plugins/ThirdPersonFollower", current)
+        self.assertIn("Target Frame: recording_follow", current)
+        value = {name: float(number)
+                 for name, number in re.findall(r"(?m)^ +(Distance|Pitch|Yaw|X|Z): ([-\d.]+)", current)}
+        self.assertEqual(21.0, value["Distance"])
+        # RViz's follower: the camera at the distance from the focal point, at the yaw and the pitch, lifted
+        # by a fifth of the distance along its own up.
+        yaw, pitch = value["Yaw"], value["Pitch"]
+        camera = (value["X"] + 21.0 * math.cos(yaw) * math.cos(pitch)
+                  - 0.2 * 21.0 * math.cos(yaw) * math.sin(pitch),
+                  value["Z"] + 21.0 * math.sin(pitch) + 0.2 * 21.0 * math.cos(pitch))
+        # The Gazebo window's camera stands 7 m behind the vehicle and 3.5 m above it: the view stands on
+        # the same line, 21 m from the vehicle, which is then in the middle of its picture.
+        share = 21.0 / math.hypot(7.0, 3.5)
+        self.assertAlmostEqual(-7.0 * share, camera[0], places=2)
+        self.assertAlmostEqual(3.5 * share, camera[1], places=2)
+        runtime = (REPOSITORY / "scripts/render_flight_runtime.sh").read_text()
+        self.assertIn('"${world}" "${model}" "-7 0 3.5" 60', runtime)
+        # The debugging configuration and a live recording keep the orbit that does not turn.
+        self.assertIn("Class: rviz_default_plugins/Orbit", views.recording_view(source, "follow"))
+
+    def test_the_followed_frame_takes_the_heading_of_the_camera_s_line_of_sight(self) -> None:
+        self.assertAlmostEqual(0.0, relay.heading_rad(1.0, 0.0, 0.0, 0.0))
+        # Turned a quarter to the left and looking 30 degrees down.
+        half_yaw, half_pitch = math.pi / 4.0, math.radians(15.0)
+        self.assertAlmostEqual(math.pi / 2.0, relay.heading_rad(
+            math.cos(half_yaw) * math.cos(half_pitch), -math.sin(half_yaw) * math.sin(half_pitch),
+            math.cos(half_yaw) * math.sin(half_pitch), math.sin(half_yaw) * math.cos(half_pitch)))
+
+    def test_the_overlay_s_words_keep_their_places_of_the_picture(self) -> None:
+        yaw, pitch, distance = overlay.VIEWS["follow"]
+        vehicle = (10.0, -4.0, 6.0)
+        lines = {shares: tuple(v + o for v, o in zip(
+            vehicle, overlay.corner_offset(yaw, pitch, distance, *shares)))
+                 for shares in (relay.FIRST_LINE_SHARES, (-0.2, 0.78))}
+        axes = relay.camera_axes(relay.VIEW_YAW_RAD, relay.VIEW_PITCH_RAD)
+        half_height = relay.HUD_DEPTH_M * math.tan(overlay.FIELD_OF_VIEW_RAD / 2.0)
+        for view_distance in (7.8, 21.0):
+            for shares, point in lines.items():
+                place, scale = relay.behind_place(point, lines[relay.FIRST_LINE_SHARES], view_distance)
+                # From the view's camera, which stands view_distance from the vehicle towards itself.
+                from_camera = [p - view_distance * t for p, t in zip(place, axes[2])]
+                right, up, towards = (sum(a * b for a, b in zip(from_camera, axis)) for axis in axes)
+                self.assertAlmostEqual(shares[0] * half_height * overlay.WINDOW_ASPECT, right)
+                self.assertAlmostEqual(shares[1] * half_height, up)
+                self.assertAlmostEqual(-relay.HUD_DEPTH_M, towards)
+                self.assertAlmostEqual(relay.HUD_DEPTH_M / distance, scale)
+        # The first line's place is the overlay's own.
+        self.assertIn("(0, text, TEXT_HEIGHT_M, %s, %s, color)" % relay.FIRST_LINE_SHARES,
+                      (REPOSITORY / "scripts/evaluation_overlay.py").read_text())
 
 
 class RecordingRuntimeContractTest(unittest.TestCase):
@@ -319,6 +377,32 @@ class RenderedFlightTest(unittest.TestCase):
         runtime = (REPOSITORY / "scripts/runtime_evidence_runtime.sh").read_text()
         self.assertIn('if bool_is_true "${RENDER_BAG:-false}"; then', runtime)
         self.assertIn("ros2 bag record --use-sim-time", runtime)
+
+    def test_the_rviz_half_looks_from_behind_as_the_world_half_does(self) -> None:
+        runtime = (REPOSITORY / "scripts/render_flight_runtime.sh").read_text()
+        for line in ('scripts/recording_view_relay.py" ${rviz_distance_m:+"${rviz_distance_m}"}',
+                     'scripts/rviz_recording_view.py" behind',
+                     'rviz2 -d "${run_directory}/rviz_recording_behind.rviz"',
+                     "--remap /evaluation/markers_follow:=/evaluation/flight_markers_follow"):
+            self.assertIn(line, runtime)
+        self.assertIn('${RVIZ_DISTANCE_M:+--rviz-distance-m "$RVIZ_DISTANCE_M"}',
+                      (REPOSITORY / "tools/render_flight.sh").read_text())
+        spec = importlib.util.spec_from_file_location(
+            "render_flight_video", REPOSITORY / "scripts/render_flight_video.py")
+        video = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(video)
+        _, render = video.container_commands(Path("log/runs/r1"), "world.sdf", 1.0, 0.0, 60.0,
+                                             (0.0, 0.0, 0.0), 21.0)
+        self.assertEqual("21", render[-1])
+        # The frame is the recording's: of the simulator the relay reads its window's camera alone, and
+        # nothing of the stack knows the frame.
+        source = (REPOSITORY / "scripts/recording_view_relay.py").read_text()
+        self.assertEqual(1, source.count("gazebo.subscribe("))
+        self.assertIn('CAMERA_TOPIC = "/gui/camera/pose"', source)
+        for folder in ("src", "include", "launch", "config"):
+            for path in (REPOSITORY / "drone_city_nav" / folder).rglob("*"):
+                if path.is_file():
+                    self.assertNotIn("recording_follow", path.read_text(errors="ignore"), str(path))
 
     def test_the_vehicle_s_own_frame_is_kept_and_pasted_into_the_world_half(self) -> None:
         # The bag records the pair's left frame after the smoke relay, the

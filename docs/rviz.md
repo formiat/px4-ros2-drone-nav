@@ -15,6 +15,10 @@ top-down configuration instead of the `drone_follow` view.
 - `gazebo_map`: Gazebo-aligned visualization frame, the SDF frame of the
   simulated world.
 - `drone_follow`: visualization-only moving target published by offboard.
+- `recording_follow`: only in a rendered recording, `drone_follow` turned
+  about the vertical to where the Gazebo window's camera looks
+  (`scripts/recording_view_relay.py`); no node of the stack publishes or
+  reads it.
 
 The launch derives the `gazebo_map -> map` transform from the world's
 `map_to_sdf`. A world whose map frame equals the SDF frame, such as Urban
@@ -95,6 +99,25 @@ reads `/evaluation`.
   vehicle really is. Where the light is lost the two part: what the trails
   show is the dead reckoning's drift, and that the vehicle was down before
   the drift carried it to a wall.
+
+In a rendered recording (`tools/render_flight.sh`) the RViz half beside the
+world looks from behind the vehicle and turns with it, as the Gazebo window's
+camera does: the right half is the left half's picture drawn from what the
+vehicle knows. RViz has no view that takes a frame's whole orientation; its
+third-person follower takes a frame's heading, so the render's relay
+(`scripts/recording_view_relay.py`) broadcasts `recording_follow` from the
+pose of the Gazebo window's camera, and the view
+(`scripts/rviz_recording_view.py behind`) stands on the line that camera
+stands on (7 m behind the vehicle, 3.5 m above), `RVIZ_DISTANCE_M` from the
+vehicle (14 m unless the caller says otherwise). RViz's lens is some 2.7
+times narrower than the Gazebo window's: at the Gazebo camera's own 7.8 m the
+vehicle is that much larger than on the left, at 21 m the two halves frame
+the same ground. The words above were laid in the flight for the debugging
+view, whose camera does not turn; the relay publishes them locked to
+`recording_follow`, at the same places of the picture, on a plane 1 m before
+the view's camera, where no point of the memory stands before them. The
+debugging view and a live recording (`RECORD_VIDEO=1`) keep the orbit that
+does not turn.
 
 No obstacle of the truth is drawn in RViz (the owner, 2026-10-18): the
 obstacles it shows are the vehicle's own memory, the smoke among them only as

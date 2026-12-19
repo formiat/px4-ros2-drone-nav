@@ -9,6 +9,11 @@ release names the asset tags it was validated with.
 - The repository has a DOI: every release from v0.10.0 on is archived on Zenodo as a version under
   [10.5281/zenodo.25420960](https://doi.org/10.5281/zenodo.25420960) (roadmap item 62, step 2); `CITATION.cff`
   carries it and the README its badge.
+- **A rendered recording's RViz half looks from behind the vehicle, as its world half does** (the owner's request of
+  2026-12-19; `scripts/recording_view_relay.py`, `scripts/rviz_recording_view.py behind`; specification K26): the
+  view turns with the Gazebo window's camera and stands on its line, `RVIZ_DISTANCE_M` from the vehicle
+  (`tools/render_flight.sh`; 14 m unless set, where the orbit that did not turn stood 45 m away), and the overlay's
+  words stay in the picture's top left corner. A live recording and the debugging view are as they were.
 
 ## v0.10.0 (2026-12-19)
 

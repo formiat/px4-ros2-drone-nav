@@ -7,9 +7,12 @@
 # the run's bag of what RViz shows is played on the simulation's clock, both at
 # RATE, beginning at BEGIN_S of the flight. Every window hands its frames to its
 # FIFO in the run's directory (frame_pace_shim.c), as in a live recording.
-# render_flight_runtime.sh RUN_DIRECTORY WORLD_SDF RATE BEGIN_S END_S [MAP_TO_SDF_OFFSET]
+# The RViz view beside the world's looks from behind the vehicle and turns with it, as the Gazebo window's
+# camera does (recording_view_relay.py), RVIZ_DISTANCE_M from the vehicle (rviz_recording_view.py's when not given).
+# render_flight_runtime.sh RUN_DIRECTORY WORLD_SDF RATE BEGIN_S END_S [MAP_TO_SDF_OFFSET [RVIZ_DISTANCE_M]]
 set -u
 run_directory=$1; world_sdf=$2; rate=$3; begin_s=$4; end_s=$5; map_to_sdf_offset=${6:-0,0,0}
+rviz_distance_m=${7:-}
 repo_root=/workspace
 source "${repo_root}/scripts/video_recording_runtime.sh"
 source "${repo_root}/scripts/gazebo_gui_camera_runtime.sh"
@@ -48,10 +51,16 @@ recorded_gazebo_gui "${repo_root}" "${run_directory}" > "${run_directory}/render
 pids+=($!)
 configure_gazebo_gui_follow_camera "${repo_root}" "${world}" "${model}" "-7 0 3.5" 60 \
   > "${run_directory}/render_follow.log" 2>&1 &
+python3 "${repo_root}/scripts/recording_view_relay.py" ${rviz_distance_m:+"${rviz_distance_m}"} \
+  --ros-args -p use_sim_time:=true > "${run_directory}/render_view_relay.log" 2>&1 &
+pids+=($!)
+python3 "${repo_root}/scripts/rviz_recording_view.py" behind \
+  "${repo_root}/drone_city_nav/rviz/city_nav_debug.rviz" \
+  "${run_directory}/rviz_recording_behind.rviz" ${rviz_distance_m:+"${rviz_distance_m}"}
 FRAME_CAPTURE_HZ=15 \
   FRAME_CAPTURE_FIFO="${run_directory}/capture_follow.bgra" \
   recording_window "${run_directory}/frame_pace_shim.so" \
-  rviz2 -d "${run_directory}/rviz_recording_follow.rviz" --ros-args -p use_sim_time:=true \
+  rviz2 -d "${run_directory}/rviz_recording_behind.rviz" --ros-args -p use_sim_time:=true \
   > "${run_directory}/render_rviz_follow.log" 2>&1 &
 pids+=($!)
 recorded_top_view "${run_directory}" > "${run_directory}/render_rviz_top.log" 2>&1 &
@@ -77,7 +86,8 @@ print(sqlite3.connect(db).execute('select min(timestamp) from messages').fetchon
   "${run_directory}/render_bag")
 offset=$(python3 -c "print(max(0.0, ${begin_s} - ${bag_begin}))")
 ros2 bag play "${run_directory}/render_bag" --clock 100 --rate "${rate}" \
-  --start-offset "${offset}" > "${run_directory}/render_bag_play.log" 2>&1 &
+  --start-offset "${offset}" --remap /evaluation/markers_follow:=/evaluation/flight_markers_follow \
+  > "${run_directory}/render_bag_play.log" 2>&1 &
 play_pid=$!
 pids+=("${play_pid}")
 echo "RENDER playing from ${begin_s} s (bag offset ${offset} s) at ${rate}"

@@ -14,16 +14,36 @@ displays, and with what a recording needs changed:
   at the desk turns during a recording; following, it keeps the flight in the
   middle of the picture in any location.
 
+- the view from behind (a rendered recording's, in the place of the following
+  view) looks at the vehicle from behind and turns with it, as the Gazebo
+  window's camera does: it follows the frame `recording_follow`
+  (recording_view_relay.py) from the direction that camera stands in, so that
+  the recording's right half is the left half's picture drawn from what the
+  vehicle knows. DISTANCE_M, from the view to the vehicle, is the recording's
+  scale: RViz's lens is some 2.7 times narrower than the Gazebo window's, so
+  at the Gazebo camera's own 7.8 m the vehicle is that much larger, and at
+  21 m the two halves frame the same ground.
+
 Usage: rviz_recording_view.py follow|top SOURCE.rviz OUTPUT.rviz
+       rviz_recording_view.py behind SOURCE.rviz OUTPUT.rviz [DISTANCE_M]
 """
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 from pathlib import Path
 
 FOLLOW_FRAME = "drone_follow"
+BEHIND_FRAME = "recording_follow"
+# Where the Gazebo window's camera stands against the vehicle (render_flight_runtime.sh): behind and above.
+BEHIND_BACK_M = 7.0
+BEHIND_UP_M = 3.5
+BEHIND_DISTANCE_M = 14.0
+# RViz's third-person follower lifts its camera by this share of the distance (CAMERA_OFFSET of its XYOrbit
+# base), which would leave the vehicle under the middle of the picture.
+RVIZ_CAMERA_LIFT = 0.2
 TOP_DISTANCE_M = 50
 FRAME_RATE = 15
 WINDOW = (
@@ -32,7 +52,26 @@ WINDOW = (
 )
 
 
-def recording_view(config: str, view: str) -> str:
+def behind_view(distance_m: float) -> str:
+    """The view behind the vehicle, turning with the followed frame: at `distance_m` from the vehicle, in the
+    direction the Gazebo window's camera stands in, the vehicle in the middle of the picture."""
+    pitch = math.atan2(BEHIND_UP_M, BEHIND_BACK_M)
+    lift = RVIZ_CAMERA_LIFT * distance_m
+    return (
+        "      Class: rviz_default_plugins/ThirdPersonFollower\n"
+        f"      Distance: {distance_m:.3f}\n"
+        "      Focal Point:\n"
+        f"        X: {-lift * math.sin(pitch):.3f}\n"
+        "        Y: 0\n"
+        f"        Z: {-lift * math.cos(pitch):.3f}\n"
+        "      Name: Behind The Vehicle\n"
+        "      Near Clip Distance: 0.01\n"
+        f"      Pitch: {pitch:.4f}\n"
+        f"      Target Frame: {BEHIND_FRAME}\n"
+        f"      Yaw: {math.pi:.4f}\n")
+
+
+def recording_view(config: str, view: str, distance_m: float = BEHIND_DISTANCE_M) -> str:
     config, rates = re.subn(r"Frame Rate: \d+", f"Frame Rate: {FRAME_RATE}", config)
     if rates != 1:
         raise ValueError("the configuration states no frame rate")
@@ -42,6 +81,8 @@ def recording_view(config: str, view: str) -> str:
         return config
     head, current = config.split("    Current:\n", 1)
     current, tail = current.split("    Saved:", 1)
+    if view == "behind":
+        return head + "    Current:\n" + behind_view(distance_m) + "    Saved:" + tail
     current = re.sub(r"Distance: [\d.]+", f"Distance: {TOP_DISTANCE_M}", current)
     current = re.sub(r"(X|Y|Z): [-\d.]+", r"\1: 0", current)
     current = re.sub(r"Target Frame: \S+", f"Target Frame: {FOLLOW_FRAME}", current)
@@ -49,4 +90,6 @@ def recording_view(config: str, view: str) -> str:
 
 
 if __name__ == "__main__":
-    Path(sys.argv[3]).write_text(recording_view(Path(sys.argv[2]).read_text(), sys.argv[1]))
+    Path(sys.argv[3]).write_text(recording_view(
+        Path(sys.argv[2]).read_text(), sys.argv[1],
+        float(sys.argv[4]) if len(sys.argv) > 4 else BEHIND_DISTANCE_M))
