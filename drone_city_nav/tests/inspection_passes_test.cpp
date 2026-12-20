@@ -416,6 +416,43 @@ TEST(InspectionPassesTest, ABoxIsLookedAtFromItsFourSidesAndItsTopGetsNoViewpoin
   EXPECT_LT((3.0 + 2.0 * reach) + (3.0 + 2.0 * reach) + 3.0, way.boundM());
 }
 
+TEST(InspectionPassesTest, NoViewpointStandsOverTheSurface) {
+  // A box 3 x 3 x 3 m on the field's floor with a parapet half a metre thick
+  // and 1.5 m high along one edge of its top: the parapet's face that looks
+  // across the top would be looked at from over the box (r5603: a cell the
+  // stereo memory laid over the top's corner, its viewpoint raised over the
+  // box, the vehicle at rest a hand over the top).
+  const Point3 low{7.0, 4.5, 0.0};
+  const Point3 high{10.0, 7.5, 3.0};
+  const ObservedOccupancyGrid3D grid = field([&](const Point3& point) {
+    const bool box = point.x > low.x && point.x < high.x && point.y > low.y &&
+                     point.y < high.y && point.z < high.z;
+    const bool parapet = point.x > low.x && point.x < high.x && point.y > low.y &&
+                         point.y < low.y + 0.5 && point.z > high.z &&
+                         point.z < high.z + 1.5;
+    return box || parapet;
+  });
+  const std::vector<InspectionSurfacePoint> surface =
+      facesOf(inspectionSurfaceCells(grid, Point3{low.x - 0.1, low.y - 0.1, low.z},
+                                     Point3{high.x + 0.1, high.y + 0.1, high.z + 1.6}));
+  const InspectionPassConfig config;
+  const InspectionPlan plan =
+      planInspection(grid, surface, {}, {}, {}, Point3{3.0, 6.0, 1.5}, config);
+  ASSERT_FALSE(plan.viewpoints.empty());
+  bool parapet_seen{false};
+  for (const InspectionViewpoint& viewpoint : plan.viewpoints) {
+    parapet_seen = parapet_seen || viewpoint.surface.z > high.z + 0.5;
+    for (const InspectionSurfacePoint& point : surface) {
+      EXPECT_GE(std::hypot(point.point.x - viewpoint.position.x,
+                           point.point.y - viewpoint.position.y),
+                config.clearance_m);
+    }
+  }
+  // The parapet is still looked at from beside the box, where nothing of the
+  // surface lies under the vehicle.
+  EXPECT_TRUE(parapet_seen);
+}
+
 TEST(InspectionPassesTest, AWayLongerThanTheObjectsSizeIsReadOnceAFrameIsTaken) {
   // The wall of r5439 and of the accepted flights, at 1.5 m: 27 m round the
   // box grown by the distance and 4 m of height.

@@ -322,6 +322,10 @@ faces the way it does, which is reached by the same way. The way to the
 object, before the first frame, has no bound. A surface the camera cannot
 have in its field from the surface's own viewpoint gets none: the camera
 looks along the heading, level, so the top of a box is flown over by nobody.
+And no viewpoint stands over the object or under it: where a point of the
+measured surface lies within the clearance law of a viewpoint in plan, the
+viewpoint is not kept (the planner's law is horizontal, and a vehicle at
+rest near its goal is acknowledged where it stands: r5603).
 
 **The flight.** The mission is the survey node's mode
 (`enable_inspection_mission`; specification F25 and K110). First the vehicle

@@ -122,6 +122,20 @@ namespace {
 // Within 45 degrees of the normal.
 constexpr double kFacing{0.5 * std::numbers::sqrt2};
 
+// The place stands over the surface or under it: a surface point within the
+// clearance law of it in plan. The planner's law is horizontal at the
+// envelope's height and a vehicle at rest inside a goal's capture radius is
+// acknowledged where it stands, so a viewpoint over the object leaves the
+// vehicle over a surface with nothing held under it (r5603: a viewpoint
+// raised a metre over the box's top from a cell laid over its corner, the
+// vehicle at rest 0.65 m under it, its foot 0.12 m over the top by the truth).
+[[nodiscard]] bool overSurface(const std::span<const InspectionSurfacePoint> surface,
+                               const Point3& place, const double clearance_m) {
+  return std::ranges::any_of(surface, [&](const InspectionSurfacePoint& point) {
+    return std::hypot(point.point.x - place.x, point.point.y - place.y) < clearance_m;
+  });
+}
+
 // The camera, level at the viewpoint and facing the surface, has the
 // viewpoint's own surface point in its field: the line to it is the normal
 // reversed, and its slope is within the field's half height.
@@ -328,7 +342,9 @@ InspectionPlan planInspection(const ObservedOccupancyGrid3D& grid,
       continue;
     }
     const InspectionSurfacePoint& seed = surface[index];
-    if (!surfaceInField(seed.normal, config)) {
+    if (!surfaceInField(seed.normal, config) ||
+        overSurface(surface, along(seed.point, seed.normal, distance),
+                    config.clearance_m)) {
       continue;
     }
     // The viewpoint level with the seed, or, where that one does not stand
