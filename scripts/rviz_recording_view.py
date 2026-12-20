@@ -23,12 +23,14 @@ displays, and with what a recording needs changed:
   scale: RViz's lens is some 2.7 times narrower than the Gazebo window's, so
   at the Gazebo camera's own 7.8 m the vehicle is that much larger, and at
   21 m the two halves frame the same ground;
-- the first-person view (a rendered recording's too) stands at the vehicle
-  itself, level, and looks where the vehicle heads: what the vehicle knows as
-  it lies before its camera. The vehicle's own marker is not drawn in it,
-  and the eye stands a little over the vehicle's place: the plan's ribbons
-  and the route begin at that place, and seen from it they fill the picture
-  (r5596's trial), while from over it they run ahead as a road does.
+- the first-person view (a rendered recording's too) looks level along the
+  vehicle's heading and draws what lies from the vehicle onward: what the
+  vehicle knows as it lies before its camera. RViz's lens cannot be set and
+  is a third as wide as the vehicle's camera, so the view stands behind the
+  vehicle on its heading and draws nothing nearer than the vehicle. The
+  vehicle's own marker is not drawn, the memory is drawn as its voxels, and
+  the eye is a little over the vehicle's place, so that the plan's ribbons
+  run ahead as a road does.
 
 Usage: rviz_recording_view.py follow|top SOURCE.rviz OUTPUT.rviz
        rviz_recording_view.py behind SOURCE.rviz OUTPUT.rviz [DISTANCE_M]
@@ -48,8 +50,12 @@ BEHIND_FRAME = "recording_follow"
 BEHIND_BACK_M = 7.0
 BEHIND_UP_M = 3.5
 BEHIND_DISTANCE_M = 14.0
-# RViz's follower orbits a point and needs a distance: the first-person view stands this near the vehicle's place.
-FIRST_PERSON_DISTANCE_M = 0.05
+# RViz's lens cannot be set: the half of a recording is 40 degrees wide, where the vehicle's camera sees 120, and
+# a view standing at the vehicle shows a fifth of the camera's picture, enlarged (the owner, 2026-12-19: "the
+# zoom is very strong"). The first-person view therefore stands this far behind the vehicle on its heading and
+# draws nothing nearer than the vehicle: the picture begins at the vehicle, as the camera's does, and 4 m ahead
+# it is three quarters as wide as the camera's.
+FIRST_PERSON_DISTANCE_M = 10.0
 FIRST_PERSON_EYE_UP_M = 0.4
 # The obstacle memory's displays and its voxel: seen from inside, the memory is drawn as the voxels it holds.
 MEMORY_DISPLAYS = ("Accumulated 3D Obstacle Memory", "Observed Darkness Or Smoke")
@@ -65,18 +71,19 @@ WINDOW = (
 )
 
 
-def follower_geometry(view: str, distance_m: float = BEHIND_DISTANCE_M) -> tuple[float, float, float]:
-    """Of a view that turns with the followed frame, the distance to the point it looks at, its pitch, and
-    that point's height over the vehicle: from behind, the vehicle itself from the direction the Gazebo window's
-    camera stands in; in the first person, level, from just over the vehicle."""
+def follower_geometry(view: str, distance_m: float = BEHIND_DISTANCE_M) -> tuple[float, float, float, float]:
+    """Of a view that turns with the followed frame: the distance to the point it looks at, its pitch, that
+    point's height over the vehicle, and the distance nearer than which it draws nothing. From behind, the
+    vehicle itself from the direction the Gazebo window's camera stands in; in the first person, level, on the
+    vehicle's heading, from the vehicle's place onward."""
     if view == "first-person":
-        return FIRST_PERSON_DISTANCE_M, 0.0, FIRST_PERSON_EYE_UP_M
-    return distance_m, math.atan2(BEHIND_UP_M, BEHIND_BACK_M), 0.0
+        return FIRST_PERSON_DISTANCE_M, 0.0, FIRST_PERSON_EYE_UP_M, FIRST_PERSON_DISTANCE_M
+    return distance_m, math.atan2(BEHIND_UP_M, BEHIND_BACK_M), 0.0, 0.01
 
 
-def follower_view(distance_m: float, pitch: float, up_m: float) -> str:
+def follower_view(distance_m: float, pitch: float, up_m: float, near_m: float) -> str:
     """RViz's third-person follower behind the point `up_m` over the followed frame's origin, at the distance
-    and the pitch, the point in the middle of the picture."""
+    and the pitch, the point in the middle of the picture, nothing nearer than `near_m` drawn."""
     lift = RVIZ_CAMERA_LIFT * distance_m
     return (
         "      Class: rviz_default_plugins/ThirdPersonFollower\n"
@@ -86,7 +93,7 @@ def follower_view(distance_m: float, pitch: float, up_m: float) -> str:
         "        Y: 0\n"
         f"        Z: {up_m - lift * math.cos(pitch):.3f}\n"
         "      Name: Recording\n"
-        "      Near Clip Distance: 0.01\n"
+        f"      Near Clip Distance: {near_m:g}\n"
         f"      Pitch: {pitch:.4f}\n"
         f"      Target Frame: {BEHIND_FRAME}\n"
         f"      Yaw: {math.pi:.4f}\n")

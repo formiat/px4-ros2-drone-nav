@@ -5,8 +5,8 @@ beside the bag.
 A recording shows the world on the left and what the vehicle knows on the right. The Gazebo window's camera
 follows the vehicle from behind, turning with it (the CameraTracking plugin), and publishes its pose on the
 Gazebo topic `/gui/camera/pose`. RViz's view of the vehicle's obstacle memory turns as the world's half turns:
-from behind the vehicle too (`rviz_recording_view.py behind`), or from the vehicle itself, level, where it heads
-(`first-person`). Two things it takes from this relay:
+from behind the vehicle too (`rviz_recording_view.py behind`), or level along the vehicle's heading, from the
+vehicle's place onward (`first-person`). Two things it takes from this relay:
 
 - the frame `recording_follow`: at the place of `drone_follow` (the vehicle as the stack draws it), turned about
   the vertical to the heading of the Gazebo camera's line of sight. RViz has no view that takes a frame's whole
@@ -14,8 +14,8 @@ from behind the vehicle too (`rviz_recording_view.py behind`), or from the vehic
 - the overlay's words (`evaluation_overlay.py`, specification K26). The flight laid them in the world for the
   debugging view's camera, which does not turn; the relay reads them as the bag plays them
   (`/evaluation/flight_markers_follow`) and publishes them on `/evaluation/markers_follow` locked to the frame,
-  at the same places of the picture, on a plane HUD_DEPTH_M before the view's camera, where no memory point
-  stands between the camera and the words. The trails pass as they are, and the truth's sphere too, except in
+  at the same places of the picture, on a plane before the view's camera (HUD_DEPTH_M, or just past the distance
+  the view draws from), where no memory point stands between the camera and the words. The trails pass as they are, and the truth's sphere too, except in
   the first person, where it would stand in the view's own eye.
 
 DISTANCE_M is the view's distance to the vehicle from behind (`rviz_recording_view.py`'s when not given). Evaluation only:
@@ -56,19 +56,26 @@ def camera_axes(yaw: float, pitch: float) -> tuple[tuple[float, float, float], .
             (math.cos(yaw) * math.cos(pitch), math.sin(yaw) * math.cos(pitch), math.sin(pitch)))
 
 
+def words_depth_m(near_m: float) -> float:
+    """How far before the view's camera the words stand: before everything the view draws, so just past the
+    distance it draws from, and HUD_DEPTH_M where it draws from its own place."""
+    return max(HUD_DEPTH_M, near_m + 0.01)
+
+
 def view_place(position: tuple[float, float, float], first_line: tuple[float, float, float],
-               distance_m: float, pitch: float, up_m: float = 0.0
+               distance_m: float, pitch: float, up_m: float = 0.0, depth_m: float = HUD_DEPTH_M
                ) -> tuple[tuple[float, float, float], float]:
     """A point of the flight's overlay, given with the place of its first line in the same message, as the
     view's camera sees it at the same place of the picture (the camera `distance_m` from the point `up_m` over
-    the vehicle, at `pitch`): the point in the frame `recording_follow` and the scale of what is drawn there."""
+    the vehicle, at `pitch`), on a plane `depth_m` before the camera: the point in the frame `recording_follow`
+    and the scale of what is drawn there."""
     old_yaw, old_pitch, old_distance = overlay.VIEWS["follow"]
     old_axes = camera_axes(old_yaw, old_pitch)
     corner = overlay.corner_offset(old_yaw, old_pitch, old_distance, *FIRST_LINE_SHARES)
     # From the debugging view's camera, which stands old_distance from the vehicle towards itself.
     from_camera = tuple(p - f + c - old_distance * t
                         for p, f, c, t in zip(position, first_line, corner, old_axes[2]))
-    scale = HUD_DEPTH_M / old_distance
+    scale = depth_m / old_distance
     new_axes = camera_axes(VIEW_YAW_RAD, pitch)
     placed = [distance_m * t for t in new_axes[2]]
     placed[2] += up_m
@@ -87,8 +94,9 @@ def main() -> int:
     from visualization_msgs.msg import Marker, MarkerArray
 
     view = sys.argv[1]
-    distance_m, pitch, up_m = views.follower_geometry(view, *(
+    distance_m, pitch, up_m, near_m = views.follower_geometry(view, *(
         [float(sys.argv[2])] if len(sys.argv) > 2 and not sys.argv[2].startswith("--") else []))
+    depth_m = words_depth_m(near_m)
     rclpy.init(args=sys.argv)
     node = rclpy.create_node("recording_view_relay")
     broadcaster = TransformBroadcaster(node)
@@ -113,7 +121,7 @@ def main() -> int:
                     continue
                 place, scale = view_place(
                     (made.pose.position.x, made.pose.position.y, made.pose.position.z), first_line,
-                    distance_m, pitch, up_m)
+                    distance_m, pitch, up_m, depth_m)
                 made.header.frame_id = HEADING_FRAME
                 made.frame_locked = True
                 made.pose.position.x, made.pose.position.y, made.pose.position.z = place

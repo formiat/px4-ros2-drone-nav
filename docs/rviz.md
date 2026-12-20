@@ -119,19 +119,24 @@ the view's camera, where no point of the memory stands before them. The
 debugging view and a live recording (`RECORD_VIDEO=1`) keep the orbit that
 does not turn.
 
-`RVIZ_VIEW=first-person` draws the same half from the vehicle itself instead:
-level, looking where the vehicle heads, the eye 0.4 m over the vehicle's
-place (the plan's ribbons begin at that place and from it fill the picture;
-from over it they run ahead as a road does), the vehicle's marker and the
-truth's sphere not drawn, the memory drawn as its 0.25 m voxels (as points a
-wall two metres away is a sparse lattice). What it cannot be: RViz's lens is
-45 degrees high and cannot be set, where the vehicle's camera sees more than
-twice as wide, and the view takes the heading alone, so it stays level when
-the vehicle pitches and rolls. In a corridor the walls beside the vehicle are
-outside the picture and the wall ahead is often farther than the vehicle has
-measured: much of the time the picture is the plan and little else (the
-trials on r5596, 2026-12-19, which were drawn beside another job's load and
-are no recording that passed its check). The view from behind is the default.
+`RVIZ_VIEW=first-person` draws the same half as the vehicle's camera looks
+instead: level, along the vehicle's heading, from the vehicle's place onward,
+the vehicle's marker and the truth's sphere not drawn, the memory drawn as
+its 0.25 m voxels (as points a wall two metres away is a sparse lattice).
+RViz's lens cannot be set: the recording's half is 40 degrees wide, where
+the vehicle's camera sees 120, and a view standing at the vehicle shows a
+fifth of the camera's picture, enlarged (the owner on the first trial: "the
+zoom is very strong"). The view therefore stands 10 m behind the vehicle on
+its heading and draws nothing nearer than the vehicle (its near clip): the
+picture begins at the vehicle, and 4 m ahead it is three quarters as wide as
+the camera's. The eye is 0.4 m over the vehicle's place, so that the plan's
+ribbons, which begin at that place, run ahead as a road does. What it is
+not: the camera's own perspective (a long lens from behind draws depth
+flatter, and shows the walls beside the vehicle, which the camera sees only
+ahead of it), and it takes the heading alone, so it stays level when the
+vehicle pitches and rolls. Its trial on r5596 (72 s, 2026-12-19) passed the
+recording's check; no whole flight has been rendered so. The view from
+behind is the default.
 
 No obstacle of the truth is drawn in RViz (the owner, 2026-10-18): the
 obstacles it shows are the vehicle's own memory, the smoke among them only as

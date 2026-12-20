@@ -201,16 +201,23 @@ class RecordingViewsTest(unittest.TestCase):
         self.assertIn("Target Frame: recording_follow", current)
         value = {name: float(number)
                  for name, number in re.findall(r"(?m)^ +(Distance|Pitch|X|Z): ([-\d.]+)", current)}
-        # Level, at the vehicle's place and a little over it: the plan's ribbons begin at that place, and
-        # seen from it they fill the picture (the trial on r5596).
+        # Level, behind the vehicle on its heading, drawing nothing nearer than the vehicle: RViz's lens
+        # cannot be set and at the vehicle's place shows a fifth of the camera's picture, enlarged. The eye
+        # a little over the vehicle's place: the plan's ribbons begin at that place.
         self.assertEqual(0.0, value["Pitch"])
-        self.assertLess(value["Distance"], 0.1)
+        self.assertEqual(views.FIRST_PERSON_DISTANCE_M, value["Distance"])
+        self.assertIn(f"Near Clip Distance: {value['Distance']:g}\n", current)
         self.assertAlmostEqual(views.FIRST_PERSON_EYE_UP_M, value["Z"] + 0.2 * value["Distance"])
         self.assertGreaterEqual(views.FIRST_PERSON_EYE_UP_M, 0.3)
+        # Four metres ahead of the vehicle the picture is at least two thirds as wide as the camera's
+        # (120 degrees; the recording's half is 878 by 988 at RViz's 45 degrees of height).
+        half_width = math.tan(math.radians(22.5)) * 878.0 / 988.0
+        self.assertGreater((value["Distance"] + 4.0) * half_width, 4.0 * math.tan(math.radians(60.0)) * 2 / 3)
         self.assertIn("Enabled: false\n      Name: Drone\n", made)
         # From inside, the memory is drawn as its voxels; from behind and in debugging, as points.
         behind = views.recording_view(source, "behind")
         self.assertIn("Enabled: true\n      Name: Drone\n", behind)
+        self.assertIn("Near Clip Distance: 0.01\n", behind)
         for name in views.MEMORY_DISPLAYS:
             display = made.split(f"      Name: {name}\n", 1)[1].split("    - ", 1)[0]
             self.assertIn("Size (m): 0.25\n      Style: Boxes\n", display)
@@ -235,12 +242,15 @@ class RecordingViewsTest(unittest.TestCase):
             vehicle, overlay.corner_offset(yaw, pitch, distance, *shares)))
                  for shares in (relay.FIRST_LINE_SHARES, (-0.2, 0.78))}
         for view in (("behind", 7.8), ("behind", 21.0), ("first-person",)):
-            view_distance, view_pitch, up_m = views.follower_geometry(*view)
+            view_distance, view_pitch, up_m, near_m = views.follower_geometry(*view)
             axes = relay.camera_axes(relay.VIEW_YAW_RAD, view_pitch)
-            half_height = relay.HUD_DEPTH_M * math.tan(overlay.FIELD_OF_VIEW_RAD / 2.0)
+            # Before everything the view draws.
+            depth_m = relay.words_depth_m(near_m)
+            self.assertGreater(depth_m, near_m)
+            half_height = depth_m * math.tan(overlay.FIELD_OF_VIEW_RAD / 2.0)
             for shares, point in lines.items():
                 place, scale = relay.view_place(point, lines[relay.FIRST_LINE_SHARES], view_distance,
-                                                view_pitch, up_m)
+                                                view_pitch, up_m, depth_m)
                 # From the view's camera, which stands view_distance from the point it looks at, towards
                 # itself; the point is up_m over the vehicle.
                 from_camera = [p - view_distance * t - lift
@@ -248,8 +258,8 @@ class RecordingViewsTest(unittest.TestCase):
                 right, up, towards = (sum(a * b for a, b in zip(from_camera, axis)) for axis in axes)
                 self.assertAlmostEqual(shares[0] * half_height * overlay.WINDOW_ASPECT, right)
                 self.assertAlmostEqual(shares[1] * half_height, up)
-                self.assertAlmostEqual(-relay.HUD_DEPTH_M, towards)
-                self.assertAlmostEqual(relay.HUD_DEPTH_M / distance, scale)
+                self.assertAlmostEqual(-depth_m, towards)
+                self.assertAlmostEqual(depth_m / distance, scale)
         # The first line's place is the overlay's own.
         self.assertIn("(0, text, TEXT_HEIGHT_M, %s, %s, color)" % relay.FIRST_LINE_SHARES,
                       (REPOSITORY / "scripts/evaluation_overlay.py").read_text())
