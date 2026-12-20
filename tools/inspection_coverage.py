@@ -20,7 +20,9 @@ the line of sight free of the truth. The camera is the set's: the lidar's therma
 ahead of the model's origin and 0.60 m above it), the stereo pair's left (120 x 105 degrees, 0.32 ahead, 0.10 left,
 0.26 up).
 
-Printed: the coverage; the true distance from the vehicle (base_link, 0.24 m above the model's origin) to the
+Printed: the coverage, whole, by face (each voxel under the side its normal looks to: -x, +x, -y, +y, the top, the
+bottom), over the sides together and, for the sides' uncovered voxels, by height over the box's foot; the true
+distance from the vehicle (base_link, 0.24 m above the model's origin) to the
 nearest truth voxel at each frame, p50 and p95 of its difference from d and its least; over the whole passes (every
 true pose from the first INSPECTION_PLAN to INSPECTION_DONE, by the log's wall clock and the pose's) the least
 horizontal distance from base_link to the truth at the envelope's height (0.23 m under it to 0.35 m over it: the
@@ -250,6 +252,30 @@ def main() -> int:
           f"({unreachable} more it does not)")
     share = float(covered.mean()) if len(cells) else 0.0
     print(f"  coverage: {int(covered.sum())} of {len(cells)} = {share:.3f} ({len(frames)} frames)")
+    # By face: each voxel under the side its normal looks to (a normal steeper than 45 degrees is the top's or
+    # the bottom's), the sides together, and how many of the sides' uncovered voxels stand in each quarter metre
+    # over the box's foot.
+    if len(cells):
+        steep = np.abs(normals[:, 2]) >= math.sqrt(0.5)
+        along_x = np.abs(normals[:, 0]) >= np.abs(normals[:, 1])
+        names = np.where(steep, np.where(normals[:, 2] > 0.0, "top", "bottom"),
+                         np.where(along_x, np.where(normals[:, 0] > 0.0, "+x", "-x"),
+                                  np.where(normals[:, 1] > 0.0, "+y", "-y")))
+        parts = []
+        for name in ("-x", "+x", "-y", "+y", "top", "bottom"):
+            of = names == name
+            if of.any():
+                parts.append(f"{name} {int(covered[of].sum())} of {int(of.sum())} = {covered[of].mean():.3f}")
+        print("  by face: " + "; ".join(parts))
+        sides = ~steep
+        if sides.any():
+            print(f"  the sides together: {int(covered[sides].sum())} of {int(sides.sum())} = "
+                  f"{covered[sides].mean():.3f}")
+            heights = np.round(cells[sides][:, 2] - box_low[2], 3)
+            missed = ~covered[sides]
+            print("  the sides' uncovered voxels by height over the box's foot, m: "
+                  + ", ".join(f"{height:.2f}: {int(missed[heights == height].sum())} of "
+                              f"{int((heights == height).sum())}" for height in sorted(set(heights))))
     if rows:
         errors = sorted(abs(r[2] - d_m) for r in rows)
         headings = sorted(r[3] for r in rows)

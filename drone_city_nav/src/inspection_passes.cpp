@@ -53,9 +53,40 @@ namespace {
   return cell.has_value() && grid.isOccupied(*cell);
 }
 
+// The distance from a point to the nearest occupied cell's centre within
+// `reach_m` of it whose height above the point lies in [low_m, high_m], or
+// `reach_m` when there is none.
+[[nodiscard]] double occupiedDistanceBetween(const ObservedOccupancyGrid3D& grid,
+                                             const Point3& point, const double reach_m,
+                                             const double low_m, const double high_m) {
+  const GridBounds3D& bounds = grid.bounds();
+  const double resolution = bounds.resolution_m;
+  const int cx = cellAlong(point.x, bounds.origin_x, resolution);
+  const int cy = cellAlong(point.y, bounds.origin_y, resolution);
+  const int cz = cellAlong(point.z, bounds.origin_z, resolution);
+  const int reach_cells = static_cast<int>(std::ceil(reach_m / resolution));
+  double nearest = reach_m;
+  for (int z = cz - reach_cells; z <= cz + reach_cells; ++z) {
+    for (int y = cy - reach_cells; y <= cy + reach_cells; ++y) {
+      for (int x = cx - reach_cells; x <= cx + reach_cells; ++x) {
+        const GridIndex3D cell{x, y, z};
+        if (grid.contains(cell) && grid.isOccupied(cell)) {
+          const Point3 center = grid.cellCenter(cell);
+          if (center.z - point.z >= low_m && center.z - point.z <= high_m) {
+            nearest = std::min(nearest, distance3D(center, point));
+          }
+        }
+      }
+    }
+  }
+  return nearest;
+}
+
 // The viewpoint and its approach stand in the grid, in nothing occupied; the
-// viewpoint as far from the memory's surfaces as from the one it looks at,
-// within a voxel; every point of the approach outside the clearance law.
+// viewpoint as far from what stands beside it (the cells at the envelope's
+// height) as from the surface it looks at, within a voxel, and outside the
+// clearance law of every cell, the floor's and the ceiling's too; every point
+// of the approach outside the clearance law.
 [[nodiscard]] bool viewpointClear(const ObservedOccupancyGrid3D& grid,
                                   const InspectionViewpoint& viewpoint,
                                   const InspectionPassConfig& config) {
@@ -64,11 +95,15 @@ namespace {
       !grid.worldToCell(viewpoint.approach).has_value()) {
     return false;
   }
-  const double nearest =
-      occupiedDistance(grid, viewpoint.position, config.distance_m + 2.0 * resolution);
+  const double beside = occupiedDistanceBetween(
+      grid, viewpoint.position, config.distance_m + 2.0 * resolution,
+      -config.envelope_lower_m - 0.5 * resolution,
+      config.envelope_upper_m + 0.5 * resolution);
   if (occupiedAt(grid, viewpoint.position) ||
-      nearest < std::max(config.distance_m - resolution, config.clearance_m) ||
-      nearest > config.distance_m + resolution) {
+      occupiedDistance(grid, viewpoint.position, config.clearance_m + resolution) <
+          config.clearance_m ||
+      beside < std::max(config.distance_m - resolution, config.clearance_m) ||
+      beside > config.distance_m + resolution) {
     return false;
   }
   const int steps = static_cast<int>(std::ceil(config.approach_m / resolution));
@@ -238,26 +273,7 @@ double inspectionHeadingError(const InspectionViewpoint& viewpoint,
 
 double occupiedDistance(const ObservedOccupancyGrid3D& grid, const Point3& point,
                         const double reach_m) {
-  const GridBounds3D& bounds = grid.bounds();
-  const double resolution = bounds.resolution_m;
-  const int cx = cellAlong(point.x, bounds.origin_x, resolution);
-  const int cy = cellAlong(point.y, bounds.origin_y, resolution);
-  const int cz = cellAlong(point.z, bounds.origin_z, resolution);
-  const int reach_cells = static_cast<int>(std::ceil(reach_m / resolution));
-  double nearest = reach_m;
-  for (int z = cz - reach_cells; z <= cz + reach_cells; ++z) {
-    for (int y = cy - reach_cells; y <= cy + reach_cells; ++y) {
-      for (int x = cx - reach_cells; x <= cx + reach_cells; ++x) {
-        const GridIndex3D cell{x, y, z};
-        if (grid.contains(cell) && grid.isOccupied(cell)) {
-          const Point3 center = grid.cellCenter(cell);
-          nearest = std::min(nearest, std::hypot(center.x - point.x, center.y - point.y,
-                                                 center.z - point.z));
-        }
-      }
-    }
-  }
-  return nearest;
+  return occupiedDistanceBetween(grid, point, reach_m, -reach_m, reach_m);
 }
 
 InspectionPlan planInspection(const ObservedOccupancyGrid3D& grid,
@@ -312,16 +328,31 @@ InspectionPlan planInspection(const ObservedOccupancyGrid3D& grid,
       continue;
     }
     const InspectionSurfacePoint& seed = surface[index];
-    const InspectionViewpoint viewpoint{
-        .position = along(along(seed.point, seed.normal, distance), lowered, 1.0),
-        .approach = along(along(seed.point, seed.normal, distance + config.approach_m),
-                          lowered, 1.0),
-        .surface = seed.point,
-        .normal = seed.normal};
-    if (!surfaceInField(seed.normal, config) ||
-        !viewpointClear(grid, viewpoint, config)) {
+    if (!surfaceInField(seed.normal, config)) {
       continue;
     }
+    // The viewpoint level with the seed, or, where that one does not stand
+    // clear, the lowest over it that does while the seed stays in its frame's
+    // footprint: over a floor the camera looks at the surface's foot from as
+    // low as the clearance law lets the vehicle stand.
+    std::optional<InspectionViewpoint> clear;
+    for (double raise = 0.0; !clear.has_value() && raise <= footprint.half_height;
+         raise += grid.bounds().resolution_m) {
+      const Point3 looked{seed.point.x, seed.point.y, seed.point.z + raise};
+      const InspectionViewpoint viewpoint{
+          .position = along(along(looked, seed.normal, distance), lowered, 1.0),
+          .approach = along(along(looked, seed.normal, distance + config.approach_m),
+                            lowered, 1.0),
+          .surface = looked,
+          .normal = seed.normal};
+      if (viewpointClear(grid, viewpoint, config)) {
+        clear = viewpoint;
+      }
+    }
+    if (!clear.has_value()) {
+      continue;
+    }
+    const InspectionViewpoint& viewpoint = *clear;
     chosen.push_back(viewpoint);
     for (std::size_t other = 0U; other < surface.size(); ++other) {
       covered[other] = covered[other] ||

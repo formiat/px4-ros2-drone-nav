@@ -331,8 +331,11 @@ vehicle is, outside that volume, flies to the volume's nearest point and
 begins again there. Then the passes: the memory's measured surface inside
 the box, each cell with the normal of the plane the depth points through it
 make; viewpoints d out along the normals, lower by the camera's height, kept
-only where nothing occupied stands nearer than d less a voxel and never
-inside the clearance law; each flown as two goals of the one planner, an
+only where nothing beside the vehicle stands nearer than d less a voxel and
+nothing at all, the floor included, inside the clearance law (a viewpoint
+the floor refuses is raised while its surface point stays in the frame, so
+that the foot of a standing object is looked at from as low as the law
+lets the vehicle stand); each flown as two goals of the one planner, an
 approach point
 2.5 m farther out and then the viewpoint, so that the last motion, which the
 vehicle's nose follows, faces the surface. The leg is shorter than the turn

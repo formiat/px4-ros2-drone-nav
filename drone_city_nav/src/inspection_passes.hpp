@@ -6,7 +6,13 @@
 // planes, measured against the truth before the mission was built:
 // log/tools/scm/part5/inspection_plane.md). A viewpoint stands the inspection's
 // distance out along the normal, checked against the memory's field: nothing
-// occupied nearer than that surface, never inside the clearance law. Its
+// that stands beside the vehicle nearer than that surface, and nothing, a
+// floor under it and a ceiling over it among them, inside the clearance law
+// (r5598: held the distance off the floor too, the vehicle stood 1.25 m over
+// it and the lidar set's camera, 44 degrees high, saw nothing of a standing
+// object's lowest 0.9 m); where the viewpoint level with a surface point does
+// not stand clear, the lowest over it that does, while the point stays in its
+// frame. Its
 // approach stands farther out along the same normal, so that the last motion,
 // which the gaze follows, faces the surface. Each viewpoint's frame covers the
 // surface points in the camera's field within the range tolerance and 45
@@ -62,8 +68,11 @@ struct InspectionPassConfig {
   // within it of the viewpoint, would take the viewpoint as reached.
   double approach_m{2.5};
   // The clearance law at rest: the body's envelope (the tracking tube of a
-  // vehicle at rest is nothing).
+  // vehicle at rest is nothing), and how far it reaches under and over the
+  // vehicle's position.
   double clearance_m{0.82};
+  double envelope_lower_m{0.23};
+  double envelope_upper_m{0.35};
   double camera_horizontal_fov_rad{2.0944};
   double camera_vertical_fov_rad{1.8326};
   // A frame's cell counts within the distance plus or minus this.

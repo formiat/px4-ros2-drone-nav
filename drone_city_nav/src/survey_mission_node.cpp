@@ -117,6 +117,8 @@ public:
     passes_.camera_height_m =
         declare_parameter<double>("inspection_camera_height_m", 0.0);
     passes_.clearance_m = SweptFootprintConfig{}.radius_m;
+    passes_.envelope_lower_m = SweptFootprintConfig{}.lower_extent_m;
+    passes_.envelope_upper_m = SweptFootprintConfig{}.upper_extent_m;
     // The approach starts beyond the capture radius (inspection_passes.hpp).
     passes_.approach_m = config.capture_radius_m + 0.5;
     if (!inspection_) {

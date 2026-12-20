@@ -256,6 +256,43 @@ TEST(InspectionPassesTest, AColumnIsLookedAtFromEverySide) {
   EXPECT_EQ(quadrants.size(), 4U);
 }
 
+TEST(InspectionPassesTest, AViewpointStandsAsLowOverAFloorAsTheClearanceLawAllows) {
+  // A wall on a floor two cells thick (its top at 0.5 m), looked at by the
+  // lidar set's thermal camera: 44 degrees high, 0.36 m over the vehicle.
+  constexpr double kFloorTop{0.5};
+  const ObservedOccupancyGrid3D grid = field([](const Point3& point) {
+    return point.z < kFloorTop || (point.x > 10.0 && point.x < 10.5);
+  });
+  const std::vector<InspectionSurfacePoint> surface = facesOf(inspectionSurfaceCells(
+      grid, Point3{9.5, 3.0, kFloorTop}, Point3{10.2, 9.0, 4.5}));
+  InspectionPassConfig config;
+  config.camera_horizontal_fov_rad = 0.9948;
+  config.camera_vertical_fov_rad = 0.7731;
+  config.camera_height_m = 0.36;
+  const InspectionPlan plan =
+      planInspection(grid, surface, {}, {}, {}, kVehicle, config);
+  ASSERT_FALSE(plan.viewpoints.empty());
+  double lowest = std::numeric_limits<double>::infinity();
+  for (const InspectionViewpoint& viewpoint : plan.viewpoints) {
+    lowest = std::min(lowest, viewpoint.position.z);
+    // Outside the clearance law of every cell, the floor's among them, and
+    // the distance from the wall it looks at.
+    EXPECT_GE(occupiedDistance(grid, viewpoint.position, 3.0), config.clearance_m);
+    EXPECT_NEAR(viewpoint.position.x, 10.0 - kDistance, 1.0e-9);
+    EXPECT_GE(occupiedDistance(grid, viewpoint.approach, 3.0), config.clearance_m);
+  }
+  // The lowest stands within a voxel of the law over the floor's cells (held
+  // the distance off the floor too, it stood no lower than 1.25 m over them,
+  // r5598), and its camera sees the wall down to under 0.7 m over the floor.
+  const double floor_centre = kFloorTop - 0.5 * kResolution;
+  EXPECT_GE(lowest, floor_centre + config.clearance_m);
+  EXPECT_LT(lowest, floor_centre + config.clearance_m + kResolution);
+  const double seen_down_to =
+      lowest + config.camera_height_m -
+      kDistance * std::tan(0.5 * config.camera_vertical_fov_rad);
+  EXPECT_LT(seen_down_to, kFloorTop + 0.7);
+}
+
 // The owner's rules of 2026-12-18. A wall two cells thick, both of its faces
 // in the box and seen: the hall's side looks along -x, the far side along +x.
 [[nodiscard]] ObservedOccupancyGrid3D wallSeenFromBothSides() {
