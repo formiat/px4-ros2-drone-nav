@@ -387,6 +387,31 @@ frame: from the pad, 16 m from the box, the pair's 6.4 m reach left the
 survey nothing to fly to. The entry to the volume (145ec791) repaired it;
 the lidar's flights do not reach that branch.
 
+**Round an object, and a wall by its named face** (2026-12-20; Urban; the
+object a box 3 x 4 x 3 m set down in the start hall by the scenario, ordered
+as that box grown by 0.5 m, with no face named; the wall the one above,
+ordered with the normal of its hall side; d 1.5 m; each flight one that
+counts, at its first attempt). For the object the coverage is of its four
+side faces together, with the least of them; the top, which a camera level
+along the heading does not frame, is told apart:
+
+| Sensors | Commit | Flight | Order | Frames | Coverage | Least side face | Top | Distance's error from d, p50 / p95, m | Least distance over the passes, m | Passes, s | Home and landed | Contact |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3D lidar | fcb6b21f | r5607 | the object | 90 | 0.971 | 0.946 | 0.070 | 0.11 / 0.38 | 1.27 | 1192 | yes | none |
+| 3D lidar | fcb6b21f | r5608 | the object | 91 | 0.961 | 0.910 | 0.012 | 0.15 / 0.41 | 1.12 | 1185 | yes | none |
+| cameras | ba6128fc | r5610 | the object | 64 | 0.982 | 0.955 | 0.093 | 0.21 / 0.51 | 1.01 | 869 | yes | none |
+| cameras | ba6128fc | r5611 | the object | 40 | 0.957 | 0.883 | 0.081 | 0.14 / 0.29 | 1.44 | 512 | yes | none |
+| 3D lidar | fcb6b21f | r5605 | the wall, its hall side named | 50 | 1.000 | - | - | 0.11 / 0.30 | 1.07 | 590 | yes | none |
+| cameras | fcb6b21f | r5606 | the wall, its hall side named | 17 | 0.995 | - | - | 0.11 / 0.21 | over 1.0 | 221 | yes | none |
+
+No viewpoint was given up for its way or its time, and none stood on the
+wall's far side. One measure is not met, by 0.01 m: the distance at the 95th
+percentile in r5610 (the technical debt: the stereo memory's surface a voxel
+or two beyond the truth, the vehicle at rest short of its viewpoint, the
+estimate). The truth of the object is a copy of the world's grid with the box
+in it (`tools/truth_with_box.py`), named to the tool by `--grid` and
+`--passes-grid`.
+
 **To fly it in the simulator** (the station's steps: the box's centre north,
 east and down of the autopilot's origin, which is the start, its
 half-extents, the distance):
@@ -398,6 +423,17 @@ INSPECTION_MISSION=true \
 python3 tools/inspection_coverage.py log/runs/rNNNN --passes-grid=PATH
 ```
 
+A face is named by its normal after the distance, north, east and down
+(`...:1.5:-1,0,0@45` is the wall's hall side), and an object that the world
+does not hold is set down by `SCENARIO_OBJECTS` (its corners in the map
+frame; the place by `tools/object_candidates.py`):
+
+```bash
+INSPECTION_MISSION=true SCENARIO_OBJECTS="8.5,28,7.75,11.5,32,10.75" \
+  PILOT_EVENTS="station:on@40;station:inspect:8.753,9.251,-1.76:2.5,2.0,1.75:1.5@45" \
+  SMOKE_DURATION_S=4200 ./scripts/sim_urban_point_to_point_headless.sh
+```
+
 `--passes-grid` names a voxelization of the world at 0.0625 m, on which the
 distances are read (the tool's head gives the command that makes it);
 without it they are read on the 0.25 m truth, which puts this wall up to
@@ -406,9 +442,21 @@ without it they are read on the 0.25 m truth, which puts this wall up to
 
 **What the inspection does not do yet:**
 
-- It has flown in the simulator only, and on one face of a wall: Urban holds
-  no free-standing object its sensors see from every side, so an object
-  flown round is not proven.
+- It has flown in the simulator only, round one box and on one face of a
+  wall.
+- The top of an object is not framed: the cameras of both sets look level
+  along the heading, and a surface that looks up is never within 45 degrees
+  of a frame's line. A camera on a gimbal, or one that looks down, would
+  frame it.
+- On the stereo set the frame's distance stands at the edge of its measure
+  (0.29 to 0.54 m from d at the 95th percentile in the flights round the
+  object): the memory lays a surface a voxel or two beyond the truth where
+  it was seen askew, the vehicle rests where the planner stops it and not at
+  the viewpoint, and the estimate adds its own 0.2 to 0.3 m (the technical
+  debt).
+- The order has to leave the memory's error room: the object grown by 0.5 m.
+  Grown by one voxel, a face the stereo memory laid outside it had no
+  viewpoint (r5603).
 - The nose faces the surface only as well as the last motion turned it: a
   goal carries no heading. At the median a frame looks 8 to 22 degrees off
   the normal, and a frame that saw nothing is taken again (the technical

@@ -6,6 +6,16 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The inspection flies round a free-standing object, and a face is named in the command** (roadmap item 47;
+  specification F26, F27, K128, F25, K110; [docs/missions.md](docs/missions.md)). An object the world does not hold
+  is set down by the scenario at the launch (`SCENARIO_OBJECTS`), its place chosen by the truth
+  (`tools/object_candidates.py`). `inspect ... D NX NY NZ` plans only the face that looks along the normal (by
+  MAVLink the face is sent first, `MAV_CMD_USER_2`); without one every face is planned, and a viewpoint whose way
+  is longer than the object's size is given up with its face, so a wall is no longer flown to from behind round
+  the city. The inspection's survey reads frontiers in the ordered box grown by the distance alone, a viewpoint
+  stands as low over a floor as the clearance law allows and never over the object itself. Round a box 3 x 4 x 3 m
+  the side faces are covered 0.96 to 0.98 by the truth on both sensor sets; its top is not framed (the cameras
+  look level).
 - The repository has a DOI: every release from v0.10.0 on is archived on Zenodo as a version under
   [10.5281/zenodo.25420960](https://doi.org/10.5281/zenodo.25420960) (roadmap item 62, step 2); `CITATION.cff`
   carries it and the README its badge.

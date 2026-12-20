@@ -2723,6 +2723,72 @@ interface by its scripted station. Shipped in [v0.10.0](https://github.com/formi
   behind it: the vehicle flew round the city for 820 s to reach them and
   three viewpoints were given up at their 400 s (the register).
 
+- **The inspection round a free-standing object, and the face in the command**
+  (2026-12-20; part 1 of the goal of 2026-12-18; specification F26, F27,
+  K128 and the changes of F25 and K110; [missions.md](missions.md)). Not yet
+  in a release (after v0.10.0). The object is a box 3 x 4 x 3 m that a
+  scenario sets down in the start hall at the launch (`SCENARIO_OBJECTS`,
+  `scripts/scenario_objects.py`): Urban's file and its truth are not
+  changed, the object's truth is a copy of the grid with the box in it, and
+  its place is chosen by the truth (`tools/object_candidates.py`,
+  `tools/truth_with_box.py`): the blocker the goal of 2026-12-07 named, no
+  free-standing object in Urban, is lifted by it (r5607, r5608, r5610,
+  r5611). The owner's two rules of 2026-12-18 are built:
+  a face named in the command (a normal after the distance; by MAVLink a
+  command of its own before the inspection, `MAV_CMD_USER_2`) is the only
+  surface planned, and the way to a viewpoint is bounded by the object's
+  size (the perimeter in plan of the box grown by the distance plus its
+  height; from the first frame on, the path flown since the last frame plus
+  the planner's route ahead), a viewpoint over it given up at once with the
+  face it looks at. On the record of r5439 the bound cuts the far face's
+  first viewpoint (38.72 m against 31.0 m).
+  The ladder on the lidar (r5598 to r5602) found four things, each repaired
+  and flown again. A viewpoint was held the distance off the floor as off a
+  wall, so the vehicle stood 1.25 m over it and the lidar set's camera saw
+  nothing of the object's lowest 0.9 m (r5598: the sides 0.762 by the
+  truth): the distance is now held from what stands beside the viewpoint,
+  the floor by the clearance law, and a viewpoint the floor refuses is
+  raised while its surface point stays in the frame (K110, `19a4a21e`). The
+  first place of the object stood 3.4 m from a ladder of the hall, inside
+  the approaches' corridor (r5599: one face 0.684): the place's free shell
+  is the distance, the approach's 2.5 m and the clearance law. The survey
+  before the passes read frontiers outside its volume within the sensor's
+  reach, 35 m on the lidar, and took the vehicle through the city and a
+  level down (r5600: 25 frontiers in 56 s, then an entry of 145 m given up
+  on its time; r5601: 134 m, given up, the hull 0.72 m from the truth 60 m
+  from the object): an inspection's survey reads frontiers in the box grown
+  by the distance alone (F25, `56398513`; r5602: three frontiers, 19 s, an
+  entry of half a metre, 18.5 min of flight for 26). On the cameras the
+  stereo memory laid a face it had seen only from its corners one to two
+  voxels beyond the truth, outside an order grown by one voxel (r5603: that
+  face with no viewpoint, the sides 0.760): the order is the object grown
+  by 0.5 m, as the wall's was. And the rule that raises a viewpoint raised
+  one over the object itself (r5603: the envelope's foot 0.12 m over the
+  box's top by the truth, no contact; r5609): no viewpoint stands where a
+  point of the measured surface lies within the clearance law of it in plan
+  (K110, `f2e42aa3`).
+  Counted, six flights, each at its first attempt, no contact, six landings
+  with a disarm, no viewpoint given up for its way or its time. Round the
+  object without a face, the four side faces together and the least of
+  them by the truth, the frame's distance from d at the 95th percentile and
+  the least horizontal distance to the truth over the passes: the lidar's
+  r5607 0.971, 0.946, 0.38 m, 1.27 m and r5608 0.961, 0.910, 0.41 m, 1.12 m
+  (`fcb6b21f`); the cameras' r5610 0.982, 0.955, 0.51 m, 1.01 m and r5611
+  0.957, 0.883, 0.29 m, 1.44 m (`ba6128fc`). The hall's wall with its face
+  named, no viewpoint on its far side: the lidar's r5605 1.000, 0.30 m,
+  1.07 m in 645 s of flight (r5495 and r5496 had flown both sides) and the
+  cameras' r5606 0.995, 0.21 m (`fcb6b21f`). Not met, by 0.01 m: r5610's
+  distance at the 95th percentile, the stereo set's laid surface, rest and
+  estimate together (the register; r5604 and r5609, flown before the last
+  rule, read 0.54 and 0.43 m). The top of the box is not framed: both
+  sets' cameras look level along the heading (0.01 to 0.09 of it covered;
+  the measure reads the side faces, the top is told apart). Urban five and five
+  on `ba6128fc` (r5612 to r5621): ten goals at the first attempt, no
+  contact, no check failed, every goal within 1.20 m by the truth, the
+  stereo set 1.360 m/s (1.330 to 1.395; 1.358 at v0.10.0), the lidar 2.288
+  (2.039 to 2.547; 2.212), `tools/flight_sweep.py` 0 of 10 with a problem;
+  GitHub's run of the commit green in both jobs.
+
 **The part's acceptance** (2026-12-09, `6201a87a`: the flight code of
 `145ec791`; Urban five and five, r5041 to r5051): ten counted of ten, no
 contact, ten landings on the level floor, the vehicle resting level
