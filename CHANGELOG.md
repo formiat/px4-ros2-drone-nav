@@ -14,6 +14,9 @@ release names the asset tags it was validated with.
   view turns with the Gazebo window's camera and stands on its line, `RVIZ_DISTANCE_M` from the vehicle
   (`tools/render_flight.sh`; 14 m unless set, where the orbit that did not turn stood 45 m away), and the overlay's
   words stay in the picture's top left corner. A live recording and the debugging view are as they were.
+  `RVIZ_VIEW=first-person` draws that half from the vehicle itself instead, level and looking where it heads, its
+  marker not drawn and the memory drawn as its voxels: a trial, with RViz's narrow lens and level horizon
+  ([docs/rviz.md](docs/rviz.md)); the view from behind is the default.
 
 ## v0.10.0 (2026-12-19)
 

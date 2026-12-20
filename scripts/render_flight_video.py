@@ -87,6 +87,7 @@ def world_path(manifest: dict) -> str:
 
 def container_commands(run_directory: Path, world_sdf: str, rate: float, begin_s: float,
                        end_s: float, map_to_sdf: tuple[float, float, float],
+                       rviz_view: str = "behind",
                        rviz_distance_m: float | None = None) -> tuple[list[str], list[str]]:
     """The two commands run in the simulation container: the preparation of
     the recording and the render's runtime. Every value is an argument of its
@@ -101,6 +102,8 @@ def container_commands(run_directory: Path, world_sdf: str, rate: float, begin_s
         'exec bash /workspace/scripts/render_flight_runtime.sh "$@"', "bash",
         workspace_run, f"/workspace/{world_sdf}", f"{rate}", f"{begin_s:.3f}", f"{end_s:.3f}",
         f"{map_to_sdf[0]:.6f},{map_to_sdf[1]:.6f},{map_to_sdf[2]:.6f}"]
+    if rviz_view != "behind" or rviz_distance_m is not None:
+        runtime.append(rviz_view)
     if rviz_distance_m is not None:
         runtime.append(f"{rviz_distance_m:g}")
     return prepare, runtime
@@ -112,8 +115,11 @@ def main() -> int:
     parser.add_argument("output_directory", type=Path)
     parser.add_argument("name", help="file name stem: scenario and run")
     parser.add_argument("rate", type=float, nargs="?", default=1.0)
+    parser.add_argument("--rviz-view", choices=("behind", "first-person"), default="behind",
+                        help="the recording's right half: from behind the vehicle, as the world's "
+                             "camera looks, or from the vehicle itself")
     parser.add_argument("--rviz-distance-m", type=float,
-                        help="from the RViz view to the vehicle: the scale of the recording's "
+                        help="from the view behind to the vehicle: the scale of the recording's "
                              "right half (rviz_recording_view.py's when not given)")
     args = parser.parse_args()
     run_directory = Path(f"log/runs/{args.run}")
@@ -128,7 +134,7 @@ def main() -> int:
     map_to_sdf = map_to_sdf_offset(manifest)
 
     prepare, render = container_commands(run_directory, world_sdf, args.rate, begin_s, end_s,
-                                         map_to_sdf, args.rviz_distance_m)
+                                         map_to_sdf, args.rviz_view, args.rviz_distance_m)
     for name in SOURCES:
         for suffix in (".bgra", ".bgra.size", ".bgra.rate"):
             (run_directory / f"capture_{name}{suffix}").unlink(missing_ok=True)

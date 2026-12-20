@@ -119,6 +119,20 @@ the view's camera, where no point of the memory stands before them. The
 debugging view and a live recording (`RECORD_VIDEO=1`) keep the orbit that
 does not turn.
 
+`RVIZ_VIEW=first-person` draws the same half from the vehicle itself instead:
+level, looking where the vehicle heads, the eye 0.4 m over the vehicle's
+place (the plan's ribbons begin at that place and from it fill the picture;
+from over it they run ahead as a road does), the vehicle's marker and the
+truth's sphere not drawn, the memory drawn as its 0.25 m voxels (as points a
+wall two metres away is a sparse lattice). What it cannot be: RViz's lens is
+45 degrees high and cannot be set, where the vehicle's camera sees more than
+twice as wide, and the view takes the heading alone, so it stays level when
+the vehicle pitches and rolls. In a corridor the walls beside the vehicle are
+outside the picture and the wall ahead is often farther than the vehicle has
+measured: much of the time the picture is the plan and little else (the
+trials on r5596, 2026-12-19, which were drawn beside another job's load and
+are no recording that passed its check). The view from behind is the default.
+
 No obstacle of the truth is drawn in RViz (the owner, 2026-10-18): the
 obstacles it shows are the vehicle's own memory, the smoke among them only as
 the grey cloud its ring or lidar returned from. The location's smoke zones are

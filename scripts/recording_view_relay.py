@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""recording_view_relay.py [DISTANCE_M]: what RViz's view from behind of a rendered recording needs beside the bag.
+"""recording_view_relay.py behind|first-person [DISTANCE_M]: what RViz's turning view of a rendered recording needs
+beside the bag.
 
 A recording shows the world on the left and what the vehicle knows on the right. The Gazebo window's camera
 follows the vehicle from behind, turning with it (the CameraTracking plugin), and publishes its pose on the
-Gazebo topic `/gui/camera/pose`. RViz's view from behind (`rviz_recording_view.py behind`) looks at the
-vehicle's obstacle memory from behind the vehicle too, turning as the world's half turns. Two things it takes
-from this relay:
+Gazebo topic `/gui/camera/pose`. RViz's view of the vehicle's obstacle memory turns as the world's half turns:
+from behind the vehicle too (`rviz_recording_view.py behind`), or from the vehicle itself, level, where it heads
+(`first-person`). Two things it takes from this relay:
 
 - the frame `recording_follow`: at the place of `drone_follow` (the vehicle as the stack draws it), turned about
   the vertical to the heading of the Gazebo camera's line of sight. RViz has no view that takes a frame's whole
@@ -14,9 +15,10 @@ from this relay:
   debugging view's camera, which does not turn; the relay reads them as the bag plays them
   (`/evaluation/flight_markers_follow`) and publishes them on `/evaluation/markers_follow` locked to the frame,
   at the same places of the picture, on a plane HUD_DEPTH_M before the view's camera, where no memory point
-  stands between the camera and the words. The trails and the truth pass as they are.
+  stands between the camera and the words. The trails pass as they are, and the truth's sphere too, except in
+  the first person, where it would stand in the view's own eye.
 
-DISTANCE_M is the view's distance to the vehicle (`rviz_recording_view.py`'s when not given). Evaluation only:
+DISTANCE_M is the view's distance to the vehicle from behind (`rviz_recording_view.py`'s when not given). Evaluation only:
 of the simulator nothing but its window's camera passes, and no node of the stack reads the frame.
 """
 import math
@@ -40,7 +42,6 @@ RVIZ_SPACE_WIDTH_M = 0.6
 # (evaluation_overlay.py: the shares of the view's half extents, right and up).
 FIRST_LINE_SHARES = (-0.5, 0.86)
 VIEW_YAW_RAD = math.pi
-VIEW_PITCH_RAD = math.atan2(views.BEHIND_UP_M, views.BEHIND_BACK_M)
 
 
 def heading_rad(w: float, x: float, y: float, z: float) -> float:
@@ -55,11 +56,12 @@ def camera_axes(yaw: float, pitch: float) -> tuple[tuple[float, float, float], .
             (math.cos(yaw) * math.cos(pitch), math.sin(yaw) * math.cos(pitch), math.sin(pitch)))
 
 
-def behind_place(position: tuple[float, float, float], first_line: tuple[float, float, float],
-                    distance_m: float) -> tuple[tuple[float, float, float], float]:
+def view_place(position: tuple[float, float, float], first_line: tuple[float, float, float],
+               distance_m: float, pitch: float, up_m: float = 0.0
+               ) -> tuple[tuple[float, float, float], float]:
     """A point of the flight's overlay, given with the place of its first line in the same message, as the
-    view's camera at `distance_m` sees it at the same place of the picture: the point in the frame
-    `recording_follow` and the scale of what is drawn there."""
+    view's camera sees it at the same place of the picture (the camera `distance_m` from the point `up_m` over
+    the vehicle, at `pitch`): the point in the frame `recording_follow` and the scale of what is drawn there."""
     old_yaw, old_pitch, old_distance = overlay.VIEWS["follow"]
     old_axes = camera_axes(old_yaw, old_pitch)
     corner = overlay.corner_offset(old_yaw, old_pitch, old_distance, *FIRST_LINE_SHARES)
@@ -67,8 +69,9 @@ def behind_place(position: tuple[float, float, float], first_line: tuple[float, 
     from_camera = tuple(p - f + c - old_distance * t
                         for p, f, c, t in zip(position, first_line, corner, old_axes[2]))
     scale = HUD_DEPTH_M / old_distance
-    new_axes = camera_axes(VIEW_YAW_RAD, VIEW_PITCH_RAD)
+    new_axes = camera_axes(VIEW_YAW_RAD, pitch)
     placed = [distance_m * t for t in new_axes[2]]
+    placed[2] += up_m
     for old_axis, new_axis in zip(old_axes, new_axes):
         along = sum(a * b for a, b in zip(from_camera, old_axis))
         placed = [p + scale * along * n for p, n in zip(placed, new_axis)]
@@ -83,13 +86,14 @@ def main() -> int:
     from tf2_ros import TransformBroadcaster
     from visualization_msgs.msg import Marker, MarkerArray
 
-    distance_m = (float(sys.argv[1]) if len(sys.argv) > 1 and not sys.argv[1].startswith("--")
-                  else views.BEHIND_DISTANCE_M)
+    view = sys.argv[1]
+    distance_m, pitch, up_m = views.follower_geometry(view, *(
+        [float(sys.argv[2])] if len(sys.argv) > 2 and not sys.argv[2].startswith("--") else []))
     rclpy.init(args=sys.argv)
     node = rclpy.create_node("recording_view_relay")
     broadcaster = TransformBroadcaster(node)
     words = node.create_publisher(MarkerArray, WORDS_TOPIC, 10)
-    facing = overlay.facing(VIEW_YAW_RAD, VIEW_PITCH_RAD)
+    facing = overlay.facing(VIEW_YAW_RAD, pitch)
     latest = [None]
 
     def on_pose(pose: Pose) -> None:
@@ -99,14 +103,17 @@ def main() -> int:
         first = next((made for made in message.markers
                       if made.id == 0 and made.type == Marker.TEXT_VIEW_FACING and made.action == Marker.ADD),
                      None)
+        if view == "first-person":
+            message.markers = [made for made in message.markers if made.type != Marker.SPHERE]
         if first is not None:
             first_line = (first.pose.position.x, first.pose.position.y, first.pose.position.z)
             # The words and their backdrops are the overlay's only texts and boxes.
             for made in message.markers:
                 if made.type not in (Marker.TEXT_VIEW_FACING, Marker.CUBE) or made.action != Marker.ADD:
                     continue
-                place, scale = behind_place(
-                    (made.pose.position.x, made.pose.position.y, made.pose.position.z), first_line, distance_m)
+                place, scale = view_place(
+                    (made.pose.position.x, made.pose.position.y, made.pose.position.z), first_line,
+                    distance_m, pitch, up_m)
                 made.header.frame_id = HEADING_FRAME
                 made.frame_locked = True
                 made.pose.position.x, made.pose.position.y, made.pose.position.z = place
@@ -146,7 +153,7 @@ def main() -> int:
     # The timer runs on the wall clock: the frame is sent whether or not the simulation's clock moves.
     node.create_timer(1.0 / 30.0, publish, clock=rclpy.clock.Clock())
     print(f"RECORDING_VIEW relaying {CAMERA_TOPIC} as {VEHICLE_FRAME} -> {HEADING_FRAME}, "
-          f"the view {distance_m:g} m from the vehicle", flush=True)
+          f"the view {view}, {distance_m:g} m from the vehicle", flush=True)
     try:
         rclpy.spin(node)
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):

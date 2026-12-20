@@ -22,10 +22,17 @@ displays, and with what a recording needs changed:
   vehicle knows. DISTANCE_M, from the view to the vehicle, is the recording's
   scale: RViz's lens is some 2.7 times narrower than the Gazebo window's, so
   at the Gazebo camera's own 7.8 m the vehicle is that much larger, and at
-  21 m the two halves frame the same ground.
+  21 m the two halves frame the same ground;
+- the first-person view (a rendered recording's too) stands at the vehicle
+  itself, level, and looks where the vehicle heads: what the vehicle knows as
+  it lies before its camera. The vehicle's own marker is not drawn in it,
+  and the eye stands a little over the vehicle's place: the plan's ribbons
+  and the route begin at that place, and seen from it they fill the picture
+  (r5596's trial), while from over it they run ahead as a road does.
 
 Usage: rviz_recording_view.py follow|top SOURCE.rviz OUTPUT.rviz
        rviz_recording_view.py behind SOURCE.rviz OUTPUT.rviz [DISTANCE_M]
+       rviz_recording_view.py first-person SOURCE.rviz OUTPUT.rviz
 """
 
 from __future__ import annotations
@@ -41,6 +48,12 @@ BEHIND_FRAME = "recording_follow"
 BEHIND_BACK_M = 7.0
 BEHIND_UP_M = 3.5
 BEHIND_DISTANCE_M = 14.0
+# RViz's follower orbits a point and needs a distance: the first-person view stands this near the vehicle's place.
+FIRST_PERSON_DISTANCE_M = 0.05
+FIRST_PERSON_EYE_UP_M = 0.4
+# The obstacle memory's displays and its voxel: seen from inside, the memory is drawn as the voxels it holds.
+MEMORY_DISPLAYS = ("Accumulated 3D Obstacle Memory", "Observed Darkness Or Smoke")
+MEMORY_VOXEL_M = 0.25
 # RViz's third-person follower lifts its camera by this share of the distance (CAMERA_OFFSET of its XYOrbit
 # base), which would leave the vehicle under the middle of the picture.
 RVIZ_CAMERA_LIFT = 0.2
@@ -52,10 +65,18 @@ WINDOW = (
 )
 
 
-def behind_view(distance_m: float) -> str:
-    """The view behind the vehicle, turning with the followed frame: at `distance_m` from the vehicle, in the
-    direction the Gazebo window's camera stands in, the vehicle in the middle of the picture."""
-    pitch = math.atan2(BEHIND_UP_M, BEHIND_BACK_M)
+def follower_geometry(view: str, distance_m: float = BEHIND_DISTANCE_M) -> tuple[float, float, float]:
+    """Of a view that turns with the followed frame, the distance to the point it looks at, its pitch, and
+    that point's height over the vehicle: from behind, the vehicle itself from the direction the Gazebo window's
+    camera stands in; in the first person, level, from just over the vehicle."""
+    if view == "first-person":
+        return FIRST_PERSON_DISTANCE_M, 0.0, FIRST_PERSON_EYE_UP_M
+    return distance_m, math.atan2(BEHIND_UP_M, BEHIND_BACK_M), 0.0
+
+
+def follower_view(distance_m: float, pitch: float, up_m: float) -> str:
+    """RViz's third-person follower behind the point `up_m` over the followed frame's origin, at the distance
+    and the pitch, the point in the middle of the picture."""
     lift = RVIZ_CAMERA_LIFT * distance_m
     return (
         "      Class: rviz_default_plugins/ThirdPersonFollower\n"
@@ -63,8 +84,8 @@ def behind_view(distance_m: float) -> str:
         "      Focal Point:\n"
         f"        X: {-lift * math.sin(pitch):.3f}\n"
         "        Y: 0\n"
-        f"        Z: {-lift * math.cos(pitch):.3f}\n"
-        "      Name: Behind The Vehicle\n"
+        f"        Z: {up_m - lift * math.cos(pitch):.3f}\n"
+        "      Name: Recording\n"
         "      Near Clip Distance: 0.01\n"
         f"      Pitch: {pitch:.4f}\n"
         f"      Target Frame: {BEHIND_FRAME}\n"
@@ -81,8 +102,21 @@ def recording_view(config: str, view: str, distance_m: float = BEHIND_DISTANCE_M
         return config
     head, current = config.split("    Current:\n", 1)
     current, tail = current.split("    Saved:", 1)
-    if view == "behind":
-        return head + "    Current:\n" + behind_view(distance_m) + "    Saved:" + tail
+    if view in ("behind", "first-person"):
+        if view == "first-person":
+            # The vehicle's marker would stand in the view's own eye.
+            head, drones = re.subn(r"Enabled: true\n(      Name: Drone\n)", r"Enabled: false\n\1", head)
+            if drones != 1:
+                raise ValueError("the configuration has no display of the vehicle's marker")
+            # Points three pixels wide are a wall from afar and a sparse lattice from two metres.
+            for name in MEMORY_DISPLAYS:
+                head, clouds = re.subn(
+                    rf"(      Name: {name}\n(?:      .*\n)*?      Size \(m\): )[\d.]+\n      Style: Points\n",
+                    rf"\g<1>{MEMORY_VOXEL_M}\n      Style: Boxes\n", head)
+                if clouds != 1:
+                    raise ValueError(f"the configuration has no display {name}")
+        return (head + "    Current:\n" + follower_view(*follower_geometry(view, distance_m))
+                + "    Saved:" + tail)
     current = re.sub(r"Distance: [\d.]+", f"Distance: {TOP_DISTANCE_M}", current)
     current = re.sub(r"(X|Y|Z): [-\d.]+", r"\1: 0", current)
     current = re.sub(r"Target Frame: \S+", f"Target Frame: {FOLLOW_FRAME}", current)
