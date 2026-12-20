@@ -204,5 +204,13 @@ class FlightSupervisorProcessTest(unittest.TestCase):
         channel = self.operators_channel_after(steps, [station.INSPECT])
         self.assertIn("data: inspect 60.000 56.250 10.000 66.000 57.750 14.000 1.500", channel)
 
+    def test_an_inspections_face_reaches_the_operators_channel_after_its_box(self) -> None:
+        # The owner's rule of 2026-12-18: the face the operator means, its normal sent first and kept, goes
+        # with the inspection, in the map frame and of unit length (two metres south: the map's -x here).
+        steps = station.steps("inspect:9,3,-12:3,0.75,2:1.5:-2,0,0")
+        self.assertEqual(steps, ["face:-2,0,0", "inspect:9,3,-12:3,0.75,2:1.5"])
+        channel = self.operators_channel_after(steps, [station.INSPECT_FACE, station.INSPECT])
+        self.assertIn("data: inspect 60.000 56.250 10.000 66.000 57.750 14.000 1.500 -1.000 0.000 0.000", channel)
+
 if __name__ == "__main__":
     unittest.main()

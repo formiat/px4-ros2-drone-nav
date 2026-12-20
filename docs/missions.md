@@ -304,9 +304,24 @@ python3 tools/patrol_laps.py rNNNN
 
 **The order.** A box in the map frame round the object and a distance d from
 its surface (1.5 m by default), given in flight:
-`inspect XMIN YMIN ZMIN XMAX YMAX ZMAX D` on the operator's channel, through
-the supervisor's interface. The object is never named by a model: the code
-knows no location.
+`inspect XMIN YMIN ZMIN XMAX YMAX ZMAX D [NX NY NZ]` on the operator's
+channel, through the supervisor's interface. The object is never named by a
+model: the code knows no location.
+
+**Which faces** (the owner's rules of 2026-12-18; specification F27 and
+K128). Without a normal the mission looks at every face of the object. With
+one, the face that looks that way: only the surface whose measured normal is
+within 45 degrees of the named one is planned, so a wall given as the object
+is looked at from the side the operator means and not from behind. And the
+way to a viewpoint is bounded by the object's size, the perimeter in plan of
+the box grown by d plus the box's height: once the first frame is taken, a
+viewpoint to which the path flown since the last frame plus the planner's
+route still ahead is longer than that is given up at once
+(`INSPECTION_VIEWPOINT_SKIPPED ... reason=way`), and with it the surface that
+faces the way it does, which is reached by the same way. The way to the
+object, before the first frame, has no bound. A surface the camera cannot
+have in its field from the surface's own viewpoint gets none: the camera
+looks along the heading, level, so the top of a box is flown over by nobody.
 
 **The flight.** The mission is the survey node's mode
 (`enable_inspection_mission`; specification F25 and K110). First the vehicle

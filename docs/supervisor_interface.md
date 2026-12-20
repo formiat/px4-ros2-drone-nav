@@ -82,7 +82,8 @@ every publisher of either offers the same, and a test holds each to it.
 | The survey's volume | `COMMAND_INT`, `MAV_CMD_SPATIAL_USER_1` (31005), frame `MAV_FRAME_LOCAL_NED` | `x`, `y`, `z`: the box's centre; `param1`, `param2`, `param3`: its half-extents north, east and down, m | `survey XMIN YMIN ZMIN XMAX YMAX ZMAX`, in the map frame |
 | The patrol's waypoint | `COMMAND_INT`, `MAV_CMD_WAYPOINT_USER_1` (31000), frame `MAV_FRAME_LOCAL_NED` | `x`, `y`, `z`: the waypoint; `param1`: its index from 0; `param2`: the route's number of waypoints | kept by the supervisor until the route is whole |
 | The patrol | `COMMAND_LONG`, `MAV_CMD_USER_1` (31010) | `param1`: laps (0: until told otherwise); `param2`: the period between laps' starts, s of the vehicle's clock (0: at once); `param3`: the route's number of waypoints, which must all have arrived | `patrol LAPS PERIOD X Y Z ...`, in the map frame |
-| The inspection | `COMMAND_INT`, `MAV_CMD_SPATIAL_USER_2` (31006), frame `MAV_FRAME_LOCAL_NED` | `x`, `y`, `z`: the centre of the object's box; `param1`, `param2`, `param3`: its half-extents north, east and down, m; `param4`: the distance from the surface, m | `inspect XMIN YMIN ZMIN XMAX YMAX ZMAX DISTANCE`, in the map frame |
+| The inspection's face | `COMMAND_LONG`, `MAV_CMD_USER_2` (31011) | `param1`, `param2`, `param3`: the normal of the face meant, north, east and down, of any length above zero | kept by the supervisor for the inspection that follows |
+| The inspection | `COMMAND_INT`, `MAV_CMD_SPATIAL_USER_2` (31006), frame `MAV_FRAME_LOCAL_NED` | `x`, `y`, `z`: the centre of the object's box; `param1`, `param2`, `param3`: its half-extents north, east and down, m; `param4`: the distance from the surface, m | `inspect XMIN YMIN ZMIN XMAX YMAX ZMAX DISTANCE [NX NY NZ]`, in the map frame: the normal where a face was sent before it |
 
 The patrol is the mission monitor's (roadmap item 47): it flies the route's
 points one goal at a time, as the operator's goals, lap after lap, a lap's
@@ -91,7 +92,13 @@ lands after the last lap (K30); any other command ends it, and a return for
 the battery or the light turns it home as any mission. The station sends the
 route's waypoints first, each acknowledged when kept (a waypoint of a route of
 another length begins a new route), then the patrol. The stack's side of
-`survey` and `inspect` is the missions' (roadmap items 34 and 47). The
+`survey` and `inspect` is the missions' (roadmap items 34 and 47). An
+inspection looks at every face of its object unless the station names one
+(specification F27): the inspection's command has no field left, so the
+face's normal is a command of its own, sent first and acknowledged when kept,
+as a patrol's waypoints are; the inspection that follows takes it with it,
+turned into the map frame and of unit length, and the one after that looks at
+every face again. The
 inspection is the survey node's mode (launched with
 `enable_inspection_mission`): the monitor takes `inspect` as the start of a
 survey's kind of mission (its goals held when reached, its return home its

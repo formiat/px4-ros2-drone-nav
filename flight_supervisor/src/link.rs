@@ -112,7 +112,7 @@ fn interpret(
                 sender,
                 command: command.command,
                 repeat: command.confirmation > 0,
-                answer: answer_long(command, route),
+                answer: answer_long(command, frame, route),
             })
         }
         _ => None,
@@ -487,6 +487,60 @@ mod tests {
                 Answer::Denied
             );
         }
+    }
+
+    // The inspection's face (the owner's rule of 2026-12-18): its normal is kept and goes with the inspection that
+    // follows, in the map frame; the inspection after that one looks at every face again.
+    #[test]
+    fn an_inspections_face_is_kept_for_the_inspection_that_follows() {
+        let mut route = PatrolRoute::default();
+        let mut say = |message: &MavMessage| match read(
+            &frame_from(255, 190, message),
+            1,
+            &URBAN,
+            &mut route,
+        )
+        .as_slice()
+        {
+            [Heard::Command { answer, .. }] => answer.clone(),
+            other => panic!("not one command: {other:?}"),
+        };
+        let face = |north: f32, east: f32, down: f32| {
+            let mut message = long(MavCmd::MAV_CMD_USER_2, north, 0);
+            if let MavMessage::COMMAND_LONG(command) = &mut message {
+                [command.param2, command.param3] = [east, down];
+            }
+            message
+        };
+        let mut inspection = reposition(MavFrame::MAV_FRAME_LOCAL_NED, 9.0, 3.0, -12.0);
+        if let MavMessage::COMMAND_INT(command) = &mut inspection {
+            command.command = MavCmd::MAV_CMD_SPATIAL_USER_2;
+            [
+                command.param1,
+                command.param2,
+                command.param3,
+                command.param4,
+            ] = [3.0, 0.75, 2.0, 1.5];
+        }
+        assert_eq!(say(&face(0.0, 0.0, 0.0)), Answer::Denied);
+        assert_eq!(say(&face(f32::NAN, 0.0, 0.0)), Answer::Denied);
+        // Two metres to the south: the map's direction of the autopilot's south, of unit length.
+        assert_eq!(say(&face(-2.0, 0.0, 0.0)), Answer::Kept);
+        let origin = URBAN.local_ned_to_map(0.0, 0.0, 0.0);
+        let south = URBAN.local_ned_to_map(-1.0, 0.0, 0.0);
+        let Answer::Accepted(with_face) = say(&inspection) else {
+            panic!("the inspection was not passed");
+        };
+        assert!(with_face.ends_with(&format!(
+            " 1.500 {:.3} {:.3} {:.3}",
+            south[0] - origin[0],
+            south[1] - origin[1],
+            south[2] - origin[2]
+        )));
+        let Answer::Accepted(every_face) = say(&inspection) else {
+            panic!("the inspection was not passed");
+        };
+        assert!(every_face.ends_with(" 1.500"));
     }
 
     #[test]

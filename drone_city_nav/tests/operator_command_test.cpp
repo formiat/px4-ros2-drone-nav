@@ -74,6 +74,20 @@ TEST(OperatorCommand, AnInspectionCarriesItsBoxAndDistance) {
   EXPECT_FALSE(parseOperatorCommand("inspect 8 39 10 2 40.5 14 1.5").has_value());
   EXPECT_FALSE(parseOperatorCommand("inspect 2 39 10 8 39 14 1.5").has_value());
   EXPECT_FALSE(parseOperatorCommand("inspect 2 39 10 8 40.5 14 0").has_value());
+  // Every face unless one is named by its normal, of any length.
+  EXPECT_FALSE(inspect.face.has_value());
+  const OperatorCommand faced = read("inspect 2 39 10 8 40.5 14 1.5 0 -2 0");
+  ASSERT_TRUE(faced.face.has_value());
+  const Vec3 face = faced.face.value_or(Vec3{});
+  EXPECT_DOUBLE_EQ(face.x, 0.0);
+  EXPECT_DOUBLE_EQ(face.y, -1.0);
+  EXPECT_DOUBLE_EQ(face.z, 0.0);
+  EXPECT_DOUBLE_EQ(faced.distance_m, 1.5);
+  EXPECT_FALSE(parseOperatorCommand("inspect 2 39 10 8 40.5 14 1.5 0 -1").has_value());
+  EXPECT_FALSE(parseOperatorCommand("inspect 2 39 10 8 40.5 14 1.5 0 0 0").has_value());
+  EXPECT_FALSE(
+      parseOperatorCommand("inspect 2 39 10 8 40.5 14 1.5 0 -1 0 1").has_value());
+  EXPECT_FALSE(parseOperatorCommand("inspect 2 39 10 8 40.5 14 1.5 hall").has_value());
   EXPECT_FALSE(parseOperatorCommand("inspect 2 39 10 8 40.5 14 1.5 x").has_value());
   EXPECT_FALSE(parseOperatorCommand("inspect 2 39 nan 8 40.5 14 1.5").has_value());
 }

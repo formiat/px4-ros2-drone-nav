@@ -181,10 +181,18 @@ public:
                                        "/drone_city_nav/mppi/navigation_progress"),
         rclcpp::QoS{1}.reliable(),
         [this](const msg::NavigationProgress::SharedPtr progress) {
+          const std::int64_t now_ns = now().nanoseconds();
           if (!pending_ && mission_ != nullptr) {
             mission_->recordRoute(std::isfinite(progress->route_remaining_m),
-                                  progress->route_remaining_m, now().nanoseconds());
+                                  progress->route_remaining_m, now_ns);
           }
+          // The route to the goal sent last: the planner's word once it has had
+          // the goal for a while (its word just after is on the goal before).
+          route_remaining_m_ =
+              !pending_ && static_cast<double>(now_ns - goal_accepted_ns_) * 1.0e-9 >=
+                               kRouteSettleS
+                  ? progress->route_remaining_m
+                  : std::numeric_limits<double>::quiet_NaN();
         });
     if (inspection_) {
       scan_sub_ = create_subscription<msg::LatestSensorObstacleScan>(
@@ -268,6 +276,7 @@ private:
         message.velocity_valid
             ? std::hypot(message.velocity.x, message.velocity.y, message.velocity.z)
             : std::numeric_limits<double>::infinity();
+    way_.moved(position_);
     if (mission_ != nullptr) {
       mission_->recordPose(message.position, message.yaw_rad, heading_valid_,
                            now().nanoseconds());
@@ -317,6 +326,7 @@ private:
     }
     if (pending_ && event == "OPERATOR_COMMAND " + pending_text_) {
       pending_ = false;
+      goal_accepted_ns_ = now().nanoseconds();
       RCLCPP_INFO(get_logger(), "SURVEY_COMMAND accepted='%s'", pending_text_.c_str());
       return;
     }
@@ -354,6 +364,8 @@ private:
     box_minimum_ = command->box_minimum;
     box_maximum_ = command->box_maximum;
     passes_.distance_m = command->distance_m;
+    passes_.face = command->face;
+    way_ = InspectionWay{box_minimum_, box_maximum_, command->distance_m};
     // The box grown by the distance: every face's side, where its viewpoints stand.
     SurveyConfig config = survey_config_;
     const double grow = command->distance_m;
@@ -367,11 +379,15 @@ private:
     RCLCPP_INFO(
         get_logger(),
         "INSPECTION_STARTED box=(%.2f,%.2f,%.2f)..(%.2f,%.2f,%.2f) distance_m=%.2f "
-        "survey_volume=(%.2f,%.2f,%.2f)..(%.2f,%.2f,%.2f)",
+        "survey_volume=(%.2f,%.2f,%.2f)..(%.2f,%.2f,%.2f) face=%s "
+        "normal=(%.3f,%.3f,%.3f) way_bound_m=%.2f",
         box_minimum_.x, box_minimum_.y, box_minimum_.z, box_maximum_.x, box_maximum_.y,
         box_maximum_.z, passes_.distance_m, config.volume_minimum.x,
         config.volume_minimum.y, config.volume_minimum.z, config.volume_maximum.x,
-        config.volume_maximum.y, config.volume_maximum.z);
+        config.volume_maximum.y, config.volume_maximum.z,
+        passes_.face.has_value() ? "named" : "every", passes_.face.value_or(Vec3{}).x,
+        passes_.face.value_or(Vec3{}).y, passes_.face.value_or(Vec3{}).z,
+        way_.boundM());
   }
 
   // The survey of the box grown by the distance, from where the vehicle is.
@@ -479,16 +495,17 @@ private:
             .point = Point3{on_plane.x(), on_plane.y(), on_plane.z()},
             .normal = Vec3{normal.x(), normal.y(), normal.z()}});
       }
-      plan_ =
-          planInspection(*memory_, surface, frames_taken_, flown_, position_, passes_);
+      plan_ = planInspection(*memory_, surface, frames_taken_, flown_, closed_faces_,
+                             position_, passes_);
     }
     RCLCPP_INFO(get_logger(),
                 "INSPECTION_PLAN surface_cells=%zu without_plane=%zu plane_points=%zu "
                 "surface_points=%zu framed_points=%zu given_up_points=%zu "
-                "uncovered_points=%zu viewpoints=%zu",
+                "uncovered_points=%zu viewpoints=%zu other_face_points=%zu "
+                "closed_faces=%zu",
                 cells, without_plane, planes_.pointCount(), plan_.surface_points,
                 plan_.framed_points, plan_.given_up_points, plan_.uncovered_points,
-                plan_.viewpoints.size());
+                plan_.viewpoints.size(), plan_.other_face_points, closed_faces_.size());
     if (!plan_.viewpoints.empty()) {
       const InspectionViewpoint& viewpoint = plan_.viewpoints.front();
       RCLCPP_INFO(get_logger(),
@@ -513,6 +530,7 @@ private:
     goal_ = stage_ == PassStage::kApproach ? viewpoint.approach : viewpoint.position;
     goal_reached_ = false;
     goal_sent_ns_ = now().nanoseconds();
+    route_remaining_m_ = std::numeric_limits<double>::quiet_NaN();
     sendGoal(goal_);
   }
 
@@ -526,7 +544,8 @@ private:
     }
     if (stage_ != PassStage::kSettle &&
         static_cast<double>(now_ns - goal_sent_ns_) * 1.0e-9 >= kPassGoalTimeoutS) {
-      RCLCPP_WARN(get_logger(), "INSPECTION_VIEWPOINT_SKIPPED index=%zu stage=%s",
+      RCLCPP_WARN(get_logger(),
+                  "INSPECTION_VIEWPOINT_SKIPPED index=%zu stage=%s reason=time",
                   frames_ + skipped_,
                   stage_ == PassStage::kApproach ? "approach" : "viewpoint");
       ++skipped_;
@@ -536,6 +555,25 @@ private:
       flown_.push_back(plan_.viewpoints.front());
       planPasses();
       stage_ = PassStage::kApproach;
+      sendPassGoal();
+      return;
+    }
+    // The way to the viewpoint against the object's size: a face whose way is
+    // longer is closed, its surface planned no more (inspection_passes.hpp).
+    if (const std::optional<double> way =
+            way_.lengthM(goal_, route_remaining_m_, survey_config_.capture_radius_m);
+        stage_ == PassStage::kApproach && !pending_ && way.has_value() &&
+        *way > way_.boundM()) {
+      const Vec3& normal = plan_.viewpoints.front().normal;
+      RCLCPP_WARN(get_logger(),
+                  "INSPECTION_VIEWPOINT_SKIPPED index=%zu stage=approach reason=way "
+                  "way_m=%.2f flown_m=%.2f route_m=%.2f bound_m=%.2f "
+                  "closed_face=(%.3f,%.3f,%.3f)",
+                  frames_ + skipped_, *way, way_.flownM(), route_remaining_m_,
+                  way_.boundM(), normal.x, normal.y, normal.z);
+      ++skipped_;
+      closed_faces_.push_back(normal);
+      planPasses();
       sendPassGoal();
       return;
     }
@@ -561,6 +599,7 @@ private:
         frames_taken_.push_back(
             InspectionFrame{.position = position_, .yaw_rad = yaw_rad_});
       }
+      way_.framed(position_);
       flown_.push_back(plan_.viewpoints.front());
       planPasses();
       stage_ = PassStage::kApproach;
@@ -662,6 +701,9 @@ private:
   }
 
   static constexpr double kResendS{2.0};
+  // The planner's route length is taken as the new goal's this long after the
+  // goal was taken: until then it may still be the goal before's.
+  static constexpr double kRouteSettleS{0.5};
   // A cell's plane: the nearest of the mission's planes within this of its
   // centre (the reach the cell planes were measured at, inspection_plane.md).
   static constexpr double kPlaneReachM{0.6};
@@ -722,6 +764,10 @@ private:
   InspectionPlan plan_{};
   std::vector<InspectionFrame> frames_taken_;
   std::vector<InspectionViewpoint> flown_;
+  std::vector<Vec3> closed_faces_;
+  InspectionWay way_;
+  double route_remaining_m_{std::numeric_limits<double>::quiet_NaN()};
+  std::int64_t goal_accepted_ns_{0};
   PassStage stage_{PassStage::kApproach};
   Point3 goal_{};
   bool goal_reached_{false};

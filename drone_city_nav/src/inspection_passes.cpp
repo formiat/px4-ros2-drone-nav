@@ -87,6 +87,15 @@ namespace {
 // Within 45 degrees of the normal.
 constexpr double kFacing{0.5 * std::numbers::sqrt2};
 
+// The camera, level at the viewpoint and facing the surface, has the
+// viewpoint's own surface point in its field: the line to it is the normal
+// reversed, and its slope is within the field's half height.
+[[nodiscard]] bool surfaceInField(const Vec3& normal,
+                                  const InspectionPassConfig& config) {
+  return std::abs(normal.z) <= std::tan(0.5 * config.camera_vertical_fov_rad) *
+                                   std::hypot(normal.x, normal.y);
+}
+
 // The frame's footprint on a surface the camera faces from the distance: its
 // field, within 45 degrees of the normal and within the range tolerance,
 // shrunk to the share a viewpoint is taken to cover.
@@ -255,7 +264,7 @@ InspectionPlan planInspection(const ObservedOccupancyGrid3D& grid,
                               const std::span<const InspectionSurfacePoint> surface,
                               const std::span<const InspectionFrame> frames,
                               const std::span<const InspectionViewpoint> flown,
-                              const Point3& vehicle,
+                              const std::span<const Vec3> closed, const Point3& vehicle,
                               const InspectionPassConfig& config) {
   InspectionPlan plan;
   plan.surface_points = surface.size();
@@ -264,16 +273,27 @@ InspectionPlan planInspection(const ObservedOccupancyGrid3D& grid,
   std::vector<bool> covered(surface.size(), false);
   for (std::size_t index = 0U; index < surface.size(); ++index) {
     const InspectionSurfacePoint& point = surface[index];
-    if (std::ranges::any_of(frames, [&](const InspectionFrame& frame) {
-          return framed(frame, point, config);
-        })) {
-      covered[index] = true;
-      ++plan.framed_points;
-    } else if (std::ranges::count_if(flown, [&](const InspectionViewpoint& viewpoint) {
+    // Left out: not on the named face; seen by a frame taken; given up, on a
+    // face closed for its way or in the footprints of two viewpoints flown.
+    std::size_t* left_out{nullptr};
+    if (config.face.has_value() && dot(point.normal, *config.face) < kFacing) {
+      left_out = &plan.other_face_points;
+    } else if (std::ranges::any_of(frames, [&](const InspectionFrame& frame) {
+                 return framed(frame, point, config);
+               })) {
+      left_out = &plan.framed_points;
+    } else if (std::ranges::any_of(closed,
+                                   [&point](const Vec3& face) {
+                                     return dot(point.normal, face) >= kFacing;
+                                   }) ||
+               std::ranges::count_if(flown, [&](const InspectionViewpoint& viewpoint) {
                  return footprintCovers(footprint, viewpoint, point, config);
                }) >= 2) {
+      left_out = &plan.given_up_points;
+    }
+    if (left_out != nullptr) {
       covered[index] = true;
-      ++plan.given_up_points;
+      ++*left_out;
     }
   }
   // The surface row by row from the top, each along x then y: the frames
@@ -298,7 +318,8 @@ InspectionPlan planInspection(const ObservedOccupancyGrid3D& grid,
                           lowered, 1.0),
         .surface = seed.point,
         .normal = seed.normal};
-    if (!viewpointClear(grid, viewpoint, config)) {
+    if (!surfaceInField(seed.normal, config) ||
+        !viewpointClear(grid, viewpoint, config)) {
       continue;
     }
     chosen.push_back(viewpoint);
@@ -321,6 +342,38 @@ InspectionPlan planInspection(const ObservedOccupancyGrid3D& grid,
     chosen.erase(next);
   }
   return plan;
+}
+
+InspectionWay::InspectionWay(const Point3& box_minimum, const Point3& box_maximum,
+                             const double distance_m)
+    : bound_m_{2.0 * ((box_maximum.x - box_minimum.x + 2.0 * distance_m) +
+                      (box_maximum.y - box_minimum.y + 2.0 * distance_m)) +
+               (box_maximum.z - box_minimum.z)} {
+}
+
+void InspectionWay::moved(const Point3& position) noexcept {
+  if (measured_ && position_known_) {
+    flown_m_ += distance3D(position_, position);
+  }
+  position_ = position;
+  position_known_ = true;
+}
+
+void InspectionWay::framed(const Point3& position) noexcept {
+  measured_ = true;
+  flown_m_ = 0.0;
+  position_ = position;
+  position_known_ = true;
+}
+
+std::optional<double> InspectionWay::lengthM(const Point3& goal,
+                                             const double route_remaining_m,
+                                             const double capture_m) const noexcept {
+  if (!measured_ || !position_known_ || !std::isfinite(route_remaining_m) ||
+      route_remaining_m < distance3D(position_, goal) - capture_m) {
+    return std::nullopt;
+  }
+  return flown_m_ + route_remaining_m;
 }
 
 } // namespace drone_city_nav

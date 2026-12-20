@@ -20,9 +20,10 @@ namespace drone_city_nav {
 // points LAPS times (0: until told otherwise), a lap's start no sooner than
 // PERIOD seconds of the vehicle's clock after the last one's (0: at once), and
 // lands after the last lap (roadmap item 47), "inspect XMIN YMIN ZMIN XMAX YMAX
-// ZMAX DISTANCE" looks at the measured surfaces of the object in the box from
-// DISTANCE metres (roadmap item 47; the inspection mission's, which the
-// monitor holds for). The flight supervisor turns the
+// ZMAX DISTANCE [NX NY NZ]" looks at the measured surfaces of the object in
+// the box from DISTANCE metres, at every face of it or, with a normal, at the
+// face that looks that way (roadmap item 47; the inspection mission's, which
+// the monitor holds for). The flight supervisor turns the
 // vehicle home on the same channel and names why: "home main_battery" (K32),
 // "home station_lost" (K104).
 enum class OperatorCommandKind : std::uint8_t {
@@ -47,6 +48,8 @@ struct OperatorCommand {
   Point3 box_minimum{};
   Point3 box_maximum{};
   double distance_m{0.0};
+  // The face the operator means, by its unit normal; none: every face.
+  std::optional<Vec3> face{};
 };
 
 [[nodiscard]] inline std::optional<OperatorCommand>
@@ -113,10 +116,23 @@ parseOperatorCommand(const std::string& text) {
     OperatorCommand inspect{.kind = OperatorCommandKind::kInspect};
     Point3& low = inspect.box_minimum;
     Point3& high = inspect.box_maximum;
-    std::string rest;
     if (!(words >> low.x >> low.y >> low.z >> high.x >> high.y >> high.z >>
-          inspect.distance_m) ||
-        (words >> rest) || !std::isfinite(low.x) || !std::isfinite(low.y) ||
+          inspect.distance_m)) {
+      return std::nullopt;
+    }
+    Vec3 normal{};
+    if (words >> normal.x) {
+      const double length = (words >> normal.y >> normal.z)
+                                ? std::hypot(normal.x, normal.y, normal.z)
+                                : 0.0;
+      if (!std::isfinite(length) || !(length > 0.0)) {
+        return std::nullopt;
+      }
+      inspect.face = Vec3{normal.x / length, normal.y / length, normal.z / length};
+    }
+    words.clear();
+    std::string rest;
+    if ((words >> rest) || !std::isfinite(low.x) || !std::isfinite(low.y) ||
         !std::isfinite(low.z) || !std::isfinite(high.x) || !std::isfinite(high.y) ||
         !std::isfinite(high.z) || !(low.x < high.x) || !(low.y < high.y) ||
         !(low.z < high.z) || !std::isfinite(inspect.distance_m) ||

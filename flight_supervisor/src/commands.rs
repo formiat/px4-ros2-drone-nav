@@ -58,8 +58,9 @@ fn goal(command: &COMMAND_INT_DATA, frame: &Frame) -> Answer {
 }
 
 /// The inspection (roadmap item 47): the object's box, its centre and half-extents in the autopilot's local frame,
-/// and the distance it is looked at from, as the stack takes them: the box's corners in the map frame.
-fn inspect(command: &COMMAND_INT_DATA, frame: &Frame) -> Answer {
+/// and the distance it is looked at from, as the stack takes them: the box's corners in the map frame, and after
+/// them the normal of the face the station named before it, which this inspection takes with it.
+fn inspect(command: &COMMAND_INT_DATA, frame: &Frame, route: &mut PatrolRoute) -> Answer {
     let half = [command.param1, command.param2, command.param3];
     if command.frame != MavFrame::MAV_FRAME_LOCAL_NED
         || !command.z.is_finite()
@@ -88,17 +89,25 @@ fn inspect(command: &COMMAND_INT_DATA, frame: &Frame) -> Answer {
     // The frame may turn or reflect an axis: each corner takes its axis's least and greatest.
     let [x0, y0, z0] = [0, 1, 2].map(|axis| low[axis].min(high[axis]));
     let [x1, y1, z1] = [0, 1, 2].map(|axis| low[axis].max(high[axis]));
+    let face = route
+        .face
+        .take()
+        .map(|[x, y, z]| format!(" {x:.3} {y:.3} {z:.3}"))
+        .unwrap_or_default();
     Answer::Accepted(format!(
-        "inspect {x0:.3} {y0:.3} {z0:.3} {x1:.3} {y1:.3} {z1:.3} {:.3}",
+        "inspect {x0:.3} {y0:.3} {z0:.3} {x1:.3} {y1:.3} {z1:.3} {:.3}{face}",
         command.param4
     ))
 }
 
-/// The patrol's route as its waypoints arrive (roadmap item 47): the station sends each with its index and the
-/// route's number of points, then the patrol, which is passed once the route is whole.
+/// What a station sends ahead of a mission's command (roadmap item 47). The patrol's route as its waypoints
+/// arrive: the station sends each with its index and the route's number of points, then the patrol, which is
+/// passed once the route is whole. The inspection's face: the normal of the face the operator means, in the map
+/// frame, kept for the inspection that follows; an inspection with none kept looks at every face.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PatrolRoute {
     points: Vec<Option<[f64; 3]>>,
+    face: Option<[f64; 3]>,
 }
 
 /// The largest route a station may give: a patrol is a few points round a place.
@@ -125,6 +134,19 @@ impl PatrolRoute {
             f64::from(command.y) * 1.0e-4,
             f64::from(command.z),
         ));
+        Answer::Kept
+    }
+
+    /// The face's normal: north, east and down of the autopilot's local frame, of any length.
+    fn keep_face(&mut self, command: &COMMAND_LONG_DATA, frame: &Frame) -> Answer {
+        let [north, east, down] = [command.param1, command.param2, command.param3].map(f64::from);
+        let length = (north * north + east * east + down * down).sqrt();
+        if !(length.is_finite() && length > 0.0) {
+            return Answer::Denied;
+        }
+        let origin = frame.local_ned_to_map(0.0, 0.0, 0.0);
+        let tip = frame.local_ned_to_map(north / length, east / length, down / length);
+        self.face = Some([0, 1, 2].map(|axis| tip[axis] - origin[axis]));
         Answer::Kept
     }
 
@@ -162,14 +184,19 @@ pub(crate) fn answer_int(
     match command.command {
         MavCmd::MAV_CMD_DO_REPOSITION => goal(command, frame),
         MavCmd::MAV_CMD_WAYPOINT_USER_1 => route.keep(command, frame),
-        MavCmd::MAV_CMD_SPATIAL_USER_2 => inspect(command, frame),
+        MavCmd::MAV_CMD_SPATIAL_USER_2 => inspect(command, frame, route),
         _ => Answer::Unsupported,
     }
 }
 
-pub(crate) fn answer_long(command: &COMMAND_LONG_DATA, route: &PatrolRoute) -> Answer {
+pub(crate) fn answer_long(
+    command: &COMMAND_LONG_DATA,
+    frame: &Frame,
+    route: &mut PatrolRoute,
+) -> Answer {
     match command.command {
         MavCmd::MAV_CMD_USER_1 => route.patrol(command),
+        MavCmd::MAV_CMD_USER_2 => route.keep_face(command, frame),
         // Hold; "continue" says nothing of where to: the next command does.
         MavCmd::MAV_CMD_DO_PAUSE_CONTINUE if command.param1 == 0.0 => {
             Answer::Accepted("stop".to_string())

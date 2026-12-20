@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <set>
+#include <utility>
 #include <vector>
 
 #include "inspection_passes.hpp"
@@ -96,7 +98,8 @@ TEST(InspectionPassesTest, AFlatWallIsCoveredFromViewpointsAtTheDistance) {
   }
   const std::vector<InspectionSurfacePoint> surface = facesOf(cells);
   const InspectionPassConfig config;
-  const InspectionPlan plan = planInspection(grid, surface, {}, {}, kVehicle, config);
+  const InspectionPlan plan =
+      planInspection(grid, surface, {}, {}, {}, kVehicle, config);
   EXPECT_EQ(plan.surface_points, surface.size());
   EXPECT_EQ(plan.uncovered_points, 0U);
   ASSERT_GE(plan.viewpoints.size(), 4U);
@@ -109,7 +112,7 @@ TEST(InspectionPassesTest, AFlatWallIsCoveredFromViewpointsAtTheDistance) {
   thermal.camera_horizontal_fov_rad = 0.9948;
   thermal.camera_vertical_fov_rad = 0.7731;
   const InspectionPlan narrow =
-      planInspection(grid, surface, {}, {}, kVehicle, thermal);
+      planInspection(grid, surface, {}, {}, {}, kVehicle, thermal);
   EXPECT_EQ(narrow.uncovered_points, 0U);
   EXPECT_GT(narrow.viewpoints.size(), plan.viewpoints.size());
   expectClear(grid, narrow, thermal);
@@ -125,7 +128,8 @@ TEST(InspectionPassesTest, TheNextPlanLeavesOutWhatAFrameSawAndWhatWasFlownForTw
   config.camera_horizontal_fov_rad = 0.9948;
   config.camera_vertical_fov_rad = 0.7731;
   config.camera_height_m = 0.36;
-  const InspectionPlan first = planInspection(grid, surface, {}, {}, kVehicle, config);
+  const InspectionPlan first =
+      planInspection(grid, surface, {}, {}, {}, kVehicle, config);
   ASSERT_FALSE(first.viewpoints.empty());
   expectClear(grid, first, config);
   const InspectionViewpoint& flown = first.viewpoints.front();
@@ -145,7 +149,7 @@ TEST(InspectionPassesTest, TheNextPlanLeavesOutWhatAFrameSawAndWhatWasFlownForTw
       {.position = flown.position, .yaw_rad = 0.0}};
   const std::vector<InspectionViewpoint> once{flown};
   const InspectionPlan next =
-      planInspection(grid, surface, facing, once, kVehicle, config);
+      planInspection(grid, surface, facing, once, {}, kVehicle, config);
   EXPECT_GT(next.framed_points, 0U);
   EXPECT_EQ(next.given_up_points, 0U);
   EXPECT_FALSE(at(next, flown));
@@ -155,13 +159,13 @@ TEST(InspectionPassesTest, TheNextPlanLeavesOutWhatAFrameSawAndWhatWasFlownForTw
   const std::vector<InspectionFrame> across{
       {.position = flown.position, .yaw_rad = 0.5 * std::numbers::pi}};
   const InspectionPlan again =
-      planInspection(grid, surface, across, once, kVehicle, config);
+      planInspection(grid, surface, across, once, {}, kVehicle, config);
   EXPECT_EQ(again.framed_points, 0U);
   EXPECT_TRUE(at(again, flown));
   // Flown for twice without a frame: its footprint is given up.
   const std::vector<InspectionViewpoint> twice{flown, flown};
   const InspectionPlan given =
-      planInspection(grid, surface, {}, twice, kVehicle, config);
+      planInspection(grid, surface, {}, twice, {}, kVehicle, config);
   EXPECT_GT(given.given_up_points, 0U);
   EXPECT_FALSE(at(given, flown));
 }
@@ -207,7 +211,8 @@ TEST(InspectionPassesTest, AnInsideCornerKeepsItsViewpointsOffTheOtherWall) {
       inspectionSurfaceCells(grid, Point3{5.0, 5.0, 2.0}, Point3{10.2, 10.2, 6.0});
   const std::vector<InspectionSurfacePoint> surface = facesOf(cells);
   const InspectionPassConfig config;
-  const InspectionPlan plan = planInspection(grid, surface, {}, {}, kVehicle, config);
+  const InspectionPlan plan =
+      planInspection(grid, surface, {}, {}, {}, kVehicle, config);
   expectClear(grid, plan, config);
   bool east{false};
   bool north{false};
@@ -239,7 +244,8 @@ TEST(InspectionPassesTest, AColumnIsLookedAtFromEverySide) {
         .normal = normal});
   }
   const InspectionPassConfig config;
-  const InspectionPlan plan = planInspection(grid, surface, {}, {}, kVehicle, config);
+  const InspectionPlan plan =
+      planInspection(grid, surface, {}, {}, {}, kVehicle, config);
   EXPECT_EQ(plan.uncovered_points, 0U);
   expectClear(grid, plan, config);
   std::set<int> quadrants;
@@ -248,6 +254,165 @@ TEST(InspectionPassesTest, AColumnIsLookedAtFromEverySide) {
                      (viewpoint.normal.y >= 0.0 ? 2 : 0));
   }
   EXPECT_EQ(quadrants.size(), 4U);
+}
+
+// The owner's rules of 2026-12-18. A wall two cells thick, both of its faces
+// in the box and seen: the hall's side looks along -x, the far side along +x.
+[[nodiscard]] ObservedOccupancyGrid3D wallSeenFromBothSides() {
+  return field([](const Point3& point) { return point.x > 10.0 && point.x < 10.5; });
+}
+
+[[nodiscard]] std::vector<InspectionSurfacePoint>
+bothFaces(const ObservedOccupancyGrid3D& grid) {
+  return facesOf(
+      inspectionSurfaceCells(grid, Point3{9.5, 3.0, 2.0}, Point3{11.0, 9.0, 6.0}));
+}
+
+TEST(InspectionPassesTest, AWallWithItsFaceNamedHasNoViewpointOnItsFarSide) {
+  const ObservedOccupancyGrid3D grid = wallSeenFromBothSides();
+  const std::vector<InspectionSurfacePoint> surface = bothFaces(grid);
+  const auto far = static_cast<std::size_t>(
+      std::ranges::count_if(surface, [](const InspectionSurfacePoint& point) {
+        return point.normal.x > 0.0;
+      }));
+  ASSERT_EQ(far, 24U * 16U);
+  ASSERT_EQ(surface.size(), 2U * far);
+  InspectionPassConfig config;
+  config.face = Vec3{-1.0, 0.0, 0.0};
+  const InspectionPlan plan =
+      planInspection(grid, surface, {}, {}, {}, kVehicle, config);
+  ASSERT_GE(plan.viewpoints.size(), 4U);
+  expectClear(grid, plan, config);
+  for (const InspectionViewpoint& viewpoint : plan.viewpoints) {
+    EXPECT_LT(viewpoint.normal.x, -0.99);
+    EXPECT_NEAR(viewpoint.position.x, 10.0 - kDistance, 1.0e-9);
+  }
+  EXPECT_EQ(plan.other_face_points, far);
+  EXPECT_EQ(plan.uncovered_points, 0U);
+  // A face named 45 degrees off the wall's is still its face; one named
+  // farther off is none of the wall's.
+  config.face =
+      Vec3{-std::numbers::sqrt2 / 2.0, std::numbers::sqrt2 / 2.0 - 1.0e-9, 0.0};
+  EXPECT_FALSE(
+      planInspection(grid, surface, {}, {}, {}, kVehicle, config).viewpoints.empty());
+  config.face = Vec3{0.0, 1.0, 0.0};
+  EXPECT_TRUE(
+      planInspection(grid, surface, {}, {}, {}, kVehicle, config).viewpoints.empty());
+}
+
+TEST(InspectionPassesTest,
+     AWallWithoutAFaceIsPlannedFromBothSidesUntilTheFarOneIsClosed) {
+  const ObservedOccupancyGrid3D grid = wallSeenFromBothSides();
+  const std::vector<InspectionSurfacePoint> surface = bothFaces(grid);
+  const InspectionPassConfig config;
+  const auto sides = [](const InspectionPlan& plan) {
+    std::size_t near{0U};
+    std::size_t far{0U};
+    for (const InspectionViewpoint& viewpoint : plan.viewpoints) {
+      (viewpoint.normal.x < 0.0 ? near : far) += 1U;
+    }
+    return std::pair{near, far};
+  };
+  const InspectionPlan every =
+      planInspection(grid, surface, {}, {}, {}, kVehicle, config);
+  expectClear(grid, every, config);
+  EXPECT_GE(sides(every).first, 4U);
+  EXPECT_EQ(sides(every).first, sides(every).second);
+  EXPECT_EQ(every.other_face_points, 0U);
+  // The far face's way was over the object's bound: closed, its surface is
+  // given up and the near face is planned as before.
+  const std::vector<Vec3> closed{Vec3{1.0, 0.0, 0.0}};
+  const InspectionPlan near =
+      planInspection(grid, surface, {}, {}, closed, kVehicle, config);
+  EXPECT_EQ(sides(near).first, sides(every).first);
+  EXPECT_EQ(sides(near).second, 0U);
+  EXPECT_EQ(near.given_up_points, surface.size() / 2U);
+  EXPECT_EQ(near.uncovered_points, 0U);
+}
+
+TEST(InspectionPassesTest, ABoxIsLookedAtFromItsFourSidesAndItsTopGetsNoViewpoint) {
+  // A box 3 x 3 x 3 m standing on the field's floor, room round it and over it.
+  const Point3 low{7.0, 4.5, 0.0};
+  const Point3 high{10.0, 7.5, 3.0};
+  const ObservedOccupancyGrid3D grid = field([&](const Point3& point) {
+    return point.x > low.x && point.x < high.x && point.y > low.y && point.y < high.y &&
+           point.z < high.z;
+  });
+  const std::vector<InspectionSurfacePoint> surface =
+      facesOf(inspectionSurfaceCells(grid, Point3{low.x - 0.1, low.y - 0.1, low.z},
+                                     Point3{high.x + 0.1, high.y + 0.1, high.z + 0.1}));
+  const auto top = static_cast<std::size_t>(
+      std::ranges::count_if(surface, [](const InspectionSurfacePoint& point) {
+        return point.normal.z > 0.99;
+      }));
+  ASSERT_EQ(top, 10U * 10U);
+  for (const double vertical_fov_rad : {1.8326, 0.7731}) {
+    InspectionPassConfig config;
+    config.camera_vertical_fov_rad = vertical_fov_rad;
+    const InspectionPlan plan =
+        planInspection(grid, surface, {}, {}, {}, Point3{3.0, 6.0, 1.5}, config);
+    expectClear(grid, plan, config);
+    std::set<std::pair<int, int>> sides;
+    for (const InspectionViewpoint& viewpoint : plan.viewpoints) {
+      // No viewpoint over the top: the camera looks along the heading.
+      EXPECT_LT(viewpoint.normal.z, 0.99);
+      if (std::abs(viewpoint.normal.z) < 0.01 &&
+          std::abs(std::abs(viewpoint.normal.x) - std::abs(viewpoint.normal.y)) >
+              0.99) {
+        sides.insert({static_cast<int>(std::round(viewpoint.normal.x)),
+                      static_cast<int>(std::round(viewpoint.normal.y))});
+      }
+    }
+    EXPECT_EQ(sides, (std::set<std::pair<int, int>>{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}));
+    EXPECT_EQ(plan.given_up_points, 0U);
+    EXPECT_EQ(plan.other_face_points, 0U);
+    // What no viewpoint covers is the top and no more than it.
+    EXPECT_GE(plan.uncovered_points, top);
+    EXPECT_LT(plan.uncovered_points, top + surface.size() / 10U);
+  }
+  // No way round the box is over its bound: half the perimeter at the
+  // approaches' distance and the box's height.
+  const InspectionPassConfig config;
+  const InspectionWay way{low, high, config.distance_m};
+  EXPECT_DOUBLE_EQ(way.boundM(), 2.0 * (6.0 + 6.0) + 3.0);
+  const double reach = config.distance_m + config.approach_m;
+  EXPECT_LT((3.0 + 2.0 * reach) + (3.0 + 2.0 * reach) + 3.0, way.boundM());
+}
+
+TEST(InspectionPassesTest, AWayLongerThanTheObjectsSizeIsReadOnceAFrameIsTaken) {
+  // The wall of r5439 and of the accepted flights, at 1.5 m: 27 m round the
+  // box grown by the distance and 4 m of height.
+  InspectionWay way{Point3{2.0, 39.0, 10.0}, Point3{8.0, 40.5, 14.0}, kDistance};
+  EXPECT_DOUBLE_EQ(way.boundM(), 31.0);
+  const Point3 hall{5.0, 37.5, 12.0};
+  const Point3 behind{5.0, 44.5, 12.0};
+  way.moved(Point3{13.7, 23.0, 12.3});
+  way.moved(hall);
+  // The entry: before the first frame no way is read, however long the route
+  // (r5496: 107.8 m to the first viewpoint).
+  EXPECT_FALSE(way.lengthM(behind, 107.8, 2.0).has_value());
+  EXPECT_DOUBLE_EQ(way.flownM(), 0.0);
+  way.framed(hall);
+  // A neighbour of the face: the longest of the accepted flights' was 6.09 m.
+  const std::optional<double> neighbour =
+      way.lengthM(Point3{6.5, 35.0, 12.0}, 6.09, 2.0);
+  ASSERT_TRUE(neighbour.has_value());
+  EXPECT_LE(neighbour.value_or(way.boundM() + 1.0), way.boundM());
+  // The far face from the hall: 38.72 m by the route (r5439, index 14).
+  EXPECT_GT(way.lengthM(behind, 38.72, 2.0).value_or(0.0), way.boundM());
+  // What the vehicle flew toward it while the route was read counts with what
+  // is left: two metres on, the way is no shorter.
+  way.moved(Point3{7.0, 37.5, 12.0});
+  EXPECT_DOUBLE_EQ(way.flownM(), 2.0);
+  EXPECT_DOUBLE_EQ(way.lengthM(behind, 36.72, 2.0).value_or(0.0), 38.72);
+  // A length that is no route to this goal: none yet, or shorter than the
+  // straight line (the planner's word on the goal before).
+  EXPECT_FALSE(
+      way.lengthM(behind, std::numeric_limits<double>::quiet_NaN(), 2.0).has_value());
+  EXPECT_FALSE(way.lengthM(behind, 1.2, 2.0).has_value());
+  // The next frame starts the measure again.
+  way.framed(Point3{7.0, 37.5, 12.0});
+  EXPECT_DOUBLE_EQ(way.flownM(), 0.0);
 }
 
 } // namespace

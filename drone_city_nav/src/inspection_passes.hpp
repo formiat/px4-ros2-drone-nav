@@ -16,12 +16,21 @@
 // what the frames taken saw from where they were taken and what two
 // viewpoints flown were to cover and did not (r5030: the planes of the lower
 // half of a wall came only from the passes; a frame taken with the nose
-// across the wall covered nothing). ROS-free.
+// across the wall covered nothing).
+//
+// Which faces (the owner's rules of 2026-12-18). With a face named in the
+// command, only the surface whose normal is within 45 degrees of the named
+// one is planned; without one, every face. A face whose way is longer than
+// the object's size is closed (InspectionWay, below): its surface is planned
+// no more. And a surface the camera, level at its viewpoint, does not have in
+// its field gets no viewpoint: the top of a box under a camera that looks
+// along the heading. ROS-free.
 
 #include "drone_city_nav/observed_occupancy_grid_3d.hpp"
 #include "drone_city_nav/types.hpp"
 
 #include <cstddef>
+#include <limits>
 #include <optional>
 #include <span>
 #include <vector>
@@ -65,6 +74,8 @@ struct InspectionPassConfig {
   // The camera above the vehicle's position: the viewpoint stands this much
   // lower, so that the camera is level with the surface point it centres.
   double camera_height_m{0.0};
+  // The face the operator named, by its unit normal; none: every face.
+  std::optional<Vec3> face{};
 };
 
 // Where a frame was taken: the vehicle's position and its heading, the camera
@@ -86,22 +97,69 @@ struct InspectionPlan {
   std::vector<InspectionViewpoint> viewpoints;
   std::size_t surface_points{0U};
   // Left out: seen by a frame taken, or given up (in the footprints of two
-  // viewpoints flown).
+  // viewpoints flown, or on a face closed for its way).
   std::size_t framed_points{0U};
   std::size_t given_up_points{0U};
+  // Left out: not on the face the operator named.
+  std::size_t other_face_points{0U};
   // Surface points no viewpoint's frame covers: their own viewpoint or its
   // approach failed the field's check, and no other frame reached them.
   std::size_t uncovered_points{0U};
 };
 
 // `flown` holds the viewpoints already flown for, each once for every frame
-// taken at it and every time it was given up unreached.
+// taken at it and every time it was given up unreached; `closed` the normals
+// of the faces closed for their way.
 [[nodiscard]] InspectionPlan
 planInspection(const ObservedOccupancyGrid3D& grid,
                std::span<const InspectionSurfacePoint> surface,
                std::span<const InspectionFrame> frames,
-               std::span<const InspectionViewpoint> flown, const Point3& vehicle,
-               const InspectionPassConfig& config);
+               std::span<const InspectionViewpoint> flown, std::span<const Vec3> closed,
+               const Point3& vehicle, const InspectionPassConfig& config);
+
+// The way to a viewpoint against the object's size (the owner's rule of
+// 2026-12-18; the far side of a wall given as the object was flown to round
+// the city, r5439). The bound is the perimeter in plan of the box grown by the
+// distance, plus the box's height: no way round the object itself is longer.
+// The way is what the vehicle has flown since its last frame plus what the
+// planner's committed route to the viewpoint has left, so that a vehicle that
+// moved toward a far viewpoint while its route was read is not let through by
+// that motion. It is measured once a frame is taken: the way to the object is
+// the mission's entry and has no bound (r5496: the survey ended on the wall's
+// other side, 108 m by the route from the first viewpoint).
+class InspectionWay {
+public:
+  InspectionWay() = default;
+  InspectionWay(const Point3& box_minimum, const Point3& box_maximum,
+                double distance_m);
+
+  [[nodiscard]] double boundM() const noexcept {
+    return bound_m_;
+  }
+
+  [[nodiscard]] double flownM() const noexcept {
+    return flown_m_;
+  }
+
+  // The vehicle's position, as it comes.
+  void moved(const Point3& position) noexcept;
+  // A frame was taken where the vehicle is: the way is measured from here.
+  void framed(const Point3& position) noexcept;
+  // The way to `goal` by a committed route with `route_remaining_m` left, or
+  // none where it cannot be read: before the first frame, and from a length
+  // that is no route to this goal (not finite, or shorter than the straight
+  // line to within `capture_m` of it: the planner's word on the goal before).
+  [[nodiscard]] std::optional<double> lengthM(const Point3& goal,
+                                              double route_remaining_m,
+                                              double capture_m) const noexcept;
+
+private:
+  double bound_m_{std::numeric_limits<double>::infinity()};
+  double flown_m_{0.0};
+  Point3 position_{};
+  bool position_known_{false};
+  bool measured_{false};
+};
 
 // Where a survey that found nothing to fly to from outside its volume begins
 // again: the volume's point nearest the vehicle. None for a vehicle within

@@ -22,6 +22,8 @@ LONG_COMMANDS = {"stop": 193, "land": 21, "home": 20}
 REPOSITION = 192
 # The patrol (roadmap item 47): its route's waypoints, then the patrol itself; the inspection.
 PATROL_WAYPOINT, PATROL, INSPECT = 31000, 31010, 31006
+# The inspection's face (MAV_CMD_USER_2): its normal, sent before the inspection that takes it.
+INSPECT_FACE = 31011
 REPEAT_AFTER_S = 1.0
 ATTEMPTS = 5
 
@@ -72,7 +74,12 @@ def heartbeat(sequence: int) -> bytes:
 
 def steps(action: str) -> list[str]:
     """The commands an operator's word is sent as, one after another: a patrol
-    (`patrol:LAPS:PERIOD:NORTH,EAST,DOWN:...`) is each of its route's waypoints, then the patrol."""
+    (`patrol:LAPS:PERIOD:NORTH,EAST,DOWN:...`) is each of its route's waypoints, then the patrol; an inspection
+    of one face (`inspect:CENTRE:HALF:DISTANCE:NORTH,EAST,DOWN`, the face's normal last) is the face, then the
+    inspection."""
+    if action.startswith("inspect:") and action.count(":") == 4:
+        inspection, normal = action.rsplit(":", 1)
+        return [f"face:{normal}", inspection]
     if not action.startswith("patrol:"):
         return [action]
     laps, period_s, *points = action[7:].split(":")
@@ -83,7 +90,13 @@ def steps(action: str) -> list[str]:
 def command(sequence: int, system: int, action: str, confirmation: int = 0) -> bytes:
     """The operator's `stop`, `land`, `home` or `goal:NORTH,EAST,DOWN` (metres, the autopilot's local frame), a
     step of a patrol: `waypoint:INDEX:COUNT:NORTH,EAST,DOWN` and `laps:LAPS:PERIOD:COUNT`, or the inspection:
-    `inspect:NORTH,EAST,DOWN:HALF_NORTH,HALF_EAST,HALF_DOWN:DISTANCE` (the box's centre and half-extents)."""
+    `inspect:NORTH,EAST,DOWN:HALF_NORTH,HALF_EAST,HALF_DOWN:DISTANCE` (the box's centre and half-extents), before
+    it `face:NORTH,EAST,DOWN` where one face is meant (its normal)."""
+    if action.startswith("face:"):
+        north, east, down = (float(value) for value in action[5:].split(","))
+        return frame(sequence, STATION, COMMAND_LONG,
+                     struct.pack("<7fHBBB", north, east, down, 0.0, 0.0, 0.0, 0.0, INSPECT_FACE, system,
+                                 SUPERVISOR_COMPONENT, confirmation))
     if action.startswith("inspect:"):
         _, centre, half, distance_m = action.split(":")
         north_m, east_m, down_m = (float(value) for value in centre.split(","))
