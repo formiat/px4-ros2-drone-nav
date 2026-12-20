@@ -56,7 +56,7 @@ class MovingBodiesTest(unittest.TestCase):
         # With the equals sign: a walk that begins at a negative x is no option.
         self.assertIn('--bodies="${MOVING_BODIES}"', runtime)
         self.assertIn('--seed "${MOVING_BODY_SEED:-${IMPERFECTION_SEED:-0}}"', runtime)
-        self.assertIn("    MOVING_BODIES MOVING_BODY_SEED \\\n    HEAT_SOURCES", runtime)
+        self.assertIn("    MOVING_BODIES MOVING_BODY_SEED SCENARIO_OBJECTS \\\n    HEAT_SOURCES", runtime)
         container = (REPOSITORY / "scripts" / "container_run.sh").read_text()
         self.assertIn("  MOVING_BODIES\n  MOVING_BODY_SEED\n", container)
         production = [*(REPOSITORY / "drone_city_nav" / "src").rglob("*.[ch]pp"),

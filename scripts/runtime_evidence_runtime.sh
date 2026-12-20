@@ -70,7 +70,7 @@ prepare_runtime_evidence() {
     MEMORY_PRIOR_OCCUPANCY_3D_PATH \
     PX4_EXTERNAL_MODE \
     FLIGHT_NAMESPACES \
-    MOVING_BODIES MOVING_BODY_SEED \
+    MOVING_BODIES MOVING_BODY_SEED SCENARIO_OBJECTS \
     HEAT_SOURCES SMOKE_ZONES SMOKE_SEED MPPI_ROLLOUTS MPPI_ENGINE SMOKE_FACE FLIGHT_CPUSET; do
     if [[ -n "${!override_name:-}" ]]; then
       runtime_manifest_args+=(
@@ -208,6 +208,16 @@ start_runtime_evidence_capture() {
         --seed "${MOVING_BODY_SEED:-${IMPERFECTION_SEED:-0}}" \
         --output "${runtime_artifact_dir}/moving_bodies.csv" \
         > "${runtime_artifact_dir}/moving_bodies.log" 2>&1 &
+    fi
+    # Roadmap item 47: objects a scenario sets down in the world
+    # (SCENARIO_OBJECTS, boxes that stand still), an evaluation component of
+    # the same kind: the mission is given its object by the operator's command.
+    if [[ -n "${SCENARIO_OBJECTS:-}" ]]; then
+      python3 "${repo_root}/scripts/scenario_objects.py" \
+        --world "${world_name}" --objects="${SCENARIO_OBJECTS}" \
+        --seed "${IMPERFECTION_SEED:-0}" \
+        --output "${runtime_artifact_dir}/scenario_objects.csv" \
+        > "${runtime_artifact_dir}/scenario_objects.log" 2>&1 &
     fi
     # Specification K28: the autopilot's IMU stream failing, the same kind of
     # component: the estimators read its samples from the relay (the holes of
