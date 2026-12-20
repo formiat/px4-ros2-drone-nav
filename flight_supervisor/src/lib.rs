@@ -6,6 +6,7 @@
 //! the vehicle and never commands the autopilot a mode (K29). This library is its decisions, without a node.
 
 pub mod battery;
+pub mod commands;
 pub mod ladder;
 pub mod link;
 pub mod returns;
