@@ -7,8 +7,9 @@
 # records; EXTRA adds key=value overrides of the estimator's configuration and SUFFIX names their outputs; OUT is
 # where the outputs go (log/tools/aos/part2/replays). The records lie in the host's heavy data directory
 # (DRONE_GAZEBO_HEAVY_DATA_DIR, the container's /datasets) but r3916's, kept in log/tools/replay/r3916; a
-# record's truth is its flight's gz_pose.csv, kept under log/tools/. The goal of 2026-12-18, part 2: the base of
-# the axis's sources and their measure.
+# record's truth is its flight's gz_pose.csv, kept under log/tools/. A run that is none of the ten is a record of
+# tools/lio/record_axis_flight.sh (aos/part2/records/RUN of the heavy directory, its truth beside it). The goal of
+# 2026-12-18, part 2: the base of the axis's sources and their measure.
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
 heavy=${DRONE_GAZEBO_HEAVY_DATA_DIR:?the heavy data directory of the host, where the records lie}
@@ -22,7 +23,8 @@ truth_of() {
     r5191) echo log/tools/scm/stage7/ladder3/flights/r5191/gz_pose.csv ;;
     r5112) echo log/tools/scm/stage7/ladder/flights/r5112/gz_pose.csv ;;
     r5004) echo log/tools/scm/part3/closure/flights/r5004/gz_pose.csv ;;
-    *) echo "log/tools/gpscl/part5/lidar/runs/$1/gz_pose.csv" ;;
+    r4253|r4254|r4258|r4259|r4267|r4268|r3916) echo "log/tools/gpscl/part5/lidar/runs/$1/gz_pose.csv" ;;
+    *) echo "$heavy/aos/part2/records/$1/gz_pose.csv" ;;
   esac
 }
 for run in $runs; do
@@ -32,7 +34,8 @@ for run in $runs; do
     r3916) record=log/tools/replay/r3916 ;;
     r5191) record=/datasets/scm/stage7/records3/r5191 ;;
     r5112) record=/datasets/scm/stage7/records/r5112 ;;
-    *) echo "no record known for $run" >&2; exit 2 ;;
+    *) record=/datasets/aos/part2/records/$run
+       [ -f "$heavy/aos/part2/records/$run/scans.bin" ] || { echo "no record known for $run" >&2; exit 2; } ;;
   esac
   truth=$(truth_of "$run")
   heading=$(python3 -c "import csv,math; r=next(csv.reader(open('$truth'))); w,x,y,z=map(float,r[4:8]); print(math.pi/2-math.atan2(2*(w*z+x*y),1-2*(y*y+z*z)))")
