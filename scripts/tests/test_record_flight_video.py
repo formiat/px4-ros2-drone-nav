@@ -423,7 +423,9 @@ class RenderedFlightTest(unittest.TestCase):
         runtime = (REPOSITORY / "scripts/render_flight_runtime.sh").read_text()
         for line in ('scripts/recording_view_relay.py" "${rviz_view}" ${rviz_distance_m:+"${rviz_distance_m}"}',
                      'scripts/rviz_recording_view.py" "${rviz_view}"',
-                     "rviz_view=${7:-behind}",
+                     # Every recording is drawn in the first person unless the caller says otherwise
+                     # (the owner, 2026-12-19).
+                     "rviz_view=${7:-first-person}",
                      'rviz2 -d "${run_directory}/rviz_recording_turning.rviz"',
                      "--remap /evaluation/markers_follow:=/evaluation/flight_markers_follow"):
             self.assertIn(line, runtime)
@@ -438,8 +440,13 @@ class RenderedFlightTest(unittest.TestCase):
                                              (0.0, 0.0, 0.0), "behind", 21.0)
         self.assertEqual(["behind", "21"], render[-2:])
         _, render = video.container_commands(Path("log/runs/r1"), "world.sdf", 1.0, 0.0, 60.0,
-                                             (0.0, 0.0, 0.0), "first-person")
-        self.assertEqual("first-person", render[-1])
+                                             (0.0, 0.0, 0.0), "behind")
+        self.assertEqual("behind", render[-1])
+        _, render = video.container_commands(Path("log/runs/r1"), "world.sdf", 1.0, 0.0, 60.0,
+                                             (0.0, 0.0, 0.0))
+        self.assertEqual("0.000000,0.000000,0.000000", render[-1])
+        self.assertIn('default="first-person"',
+                      (REPOSITORY / "scripts/render_flight_video.py").read_text())
         # The frame is the recording's: of the simulator the relay reads its window's camera alone, and
         # nothing of the stack knows the frame.
         source = (REPOSITORY / "scripts/recording_view_relay.py").read_text()

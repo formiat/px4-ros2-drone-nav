@@ -101,9 +101,11 @@ reads `/evaluation`.
   the drift carried it to a wall.
 
 In a rendered recording (`tools/render_flight.sh`) the RViz half beside the
-world looks from behind the vehicle and turns with it, as the Gazebo window's
-camera does: the right half is the left half's picture drawn from what the
-vehicle knows. RViz has no view that takes a frame's whole orientation; its
+world turns with the vehicle, in one of two views. Every recording is drawn in
+the first person (the owner's choice of 2026-12-19, below) unless the caller
+says `RVIZ_VIEW=behind`, which looks from behind the vehicle as the Gazebo
+window's camera does: the right half is then the left half's picture drawn
+from what the vehicle knows. RViz has no view that takes a frame's whole orientation; its
 third-person follower takes a frame's heading, so the render's relay
 (`scripts/recording_view_relay.py`) broadcasts `recording_follow` from the
 pose of the Gazebo window's camera, and the view
@@ -119,8 +121,8 @@ the view's camera, where no point of the memory stands before them. The
 debugging view and a live recording (`RECORD_VIDEO=1`) keep the orbit that
 does not turn.
 
-`RVIZ_VIEW=first-person` draws the same half as the vehicle's camera looks
-instead: level, along the vehicle's heading, from the vehicle's place onward,
+The first-person view, the default, draws the same half as the vehicle's
+camera looks: level, along the vehicle's heading, from the vehicle's place onward,
 the vehicle's marker and the truth's sphere not drawn, the memory drawn as
 its 0.25 m voxels (as points a wall two metres away is a sparse lattice).
 RViz's lens cannot be set: the recording's half is 40 degrees wide, where
@@ -135,8 +137,8 @@ not: the camera's own perspective (a long lens from behind draws depth
 flatter, and shows the walls beside the vehicle, which the camera sees only
 ahead of it), and it takes the heading alone, so it stays level when the
 vehicle pitches and rolls. Its trial on r5596 (72 s, 2026-12-19) passed the
-recording's check; no whole flight has been rendered so. The view from
-behind is the default.
+recording's check, and the owner approved it for every recording that
+follows (2026-12-19).
 
 No obstacle of the truth is drawn in RViz (the owner, 2026-10-18): the
 obstacles it shows are the vehicle's own memory, the smoke among them only as

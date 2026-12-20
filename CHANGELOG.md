@@ -9,15 +9,15 @@ release names the asset tags it was validated with.
 - The repository has a DOI: every release from v0.10.0 on is archived on Zenodo as a version under
   [10.5281/zenodo.25420960](https://doi.org/10.5281/zenodo.25420960) (roadmap item 62, step 2); `CITATION.cff`
   carries it and the README its badge.
-- **A rendered recording's RViz half looks from behind the vehicle, as its world half does** (the owner's request of
-  2026-12-19; `scripts/recording_view_relay.py`, `scripts/rviz_recording_view.py behind`; specification K26): the
-  view turns with the Gazebo window's camera and stands on its line, `RVIZ_DISTANCE_M` from the vehicle
-  (`tools/render_flight.sh`; 14 m unless set, where the orbit that did not turn stood 45 m away), and the overlay's
-  words stay in the picture's top left corner. A live recording and the debugging view are as they were.
-  `RVIZ_VIEW=first-person` draws that half as the vehicle's camera looks instead: level along the vehicle's
-  heading, from the vehicle onward, its marker not drawn and the memory drawn as its voxels. RViz's lens cannot be
-  set and is a third as wide as the camera's, so the view stands 10 m behind the vehicle and draws nothing nearer
-  than it ([docs/rviz.md](docs/rviz.md)); the view from behind is the default.
+- **A rendered recording's RViz half turns with the vehicle and is drawn as the vehicle's camera looks** (the
+  owner's request and choice of 2026-12-19; `scripts/recording_view_relay.py`, `scripts/rviz_recording_view.py`;
+  specification K26): level along the vehicle's heading, from the vehicle onward, the vehicle's marker not drawn
+  and the memory drawn as its voxels, where an orbit 45 m away that did not turn stood before. RViz's lens cannot
+  be set and is a third as wide as the camera's, so the view stands 10 m behind the vehicle and draws nothing
+  nearer than it ([docs/rviz.md](docs/rviz.md)). `RVIZ_VIEW=behind` (`tools/render_flight.sh`) draws the half from
+  behind the vehicle instead, on the line of the Gazebo window's camera, `RVIZ_DISTANCE_M` from the vehicle (14 m
+  unless set). The overlay's words stay in the picture's top left corner in both. A live recording and the
+  debugging view are as they were.
 
 ## v0.10.0 (2026-12-19)
 

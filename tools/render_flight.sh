@@ -13,9 +13,10 @@
 # with no window open, through fly_until_valid.sh (two attempts), recording what RViz shows (RENDER_BAG=1); then its
 # pictures rendered afterwards into two split files in DIRECTORY, the world on the left and RViz on the right, one per
 # view (scripts/render_flight_video.py, at RATE of the wall clock, 1.0 unless given). The RViz view beside the world
-# turns with the vehicle as the world's camera does (the caller's variables): RVIZ_VIEW=behind, from behind the
-# vehicle RVIZ_DISTANCE_M metres from it (the picture's scale; scripts/rviz_recording_view.py's when not set), or
-# RVIZ_VIEW=first-person, from the vehicle itself, its marker not drawn. The flight is judged as any
+# turns with the vehicle as the world's camera does. It is drawn as the vehicle's camera looks, level along the
+# vehicle's heading from the vehicle onward, its marker not drawn (the owner's choice of 2026-12-19 for every
+# recording); RVIZ_VIEW=behind in the caller's environment draws it from behind the vehicle instead, RVIZ_DISTANCE_M
+# metres from it (the picture's scale; scripts/rviz_recording_view.py's when not set). The flight is judged as any
 # other (specification A7, A11); the recording is checked as a live one is. Output: log/tools/render_RUN.log.
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

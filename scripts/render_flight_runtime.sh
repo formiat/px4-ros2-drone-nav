@@ -8,12 +8,13 @@
 # RATE, beginning at BEGIN_S of the flight. Every window hands its frames to its
 # FIFO in the run's directory (frame_pace_shim.c), as in a live recording.
 # The RViz view beside the world's turns with the vehicle as the Gazebo window's camera does (recording_view_relay.py):
-# RVIZ_VIEW behind, looking from behind the vehicle RVIZ_DISTANCE_M from it (rviz_recording_view.py's when not
-# given), or first-person, from the vehicle itself.
+# RVIZ_VIEW first-person, as the vehicle's camera looks (the owner's choice of 2026-12-19 for every recording, and
+# what is drawn when none is given), or behind, looking from behind the vehicle RVIZ_DISTANCE_M from it
+# (rviz_recording_view.py's when not given).
 # render_flight_runtime.sh RUN_DIRECTORY WORLD_SDF RATE BEGIN_S END_S [MAP_TO_SDF_OFFSET [RVIZ_VIEW [RVIZ_DISTANCE_M]]]
 set -u
 run_directory=$1; world_sdf=$2; rate=$3; begin_s=$4; end_s=$5; map_to_sdf_offset=${6:-0,0,0}
-rviz_view=${7:-behind}; rviz_distance_m=${8:-}
+rviz_view=${7:-first-person}; rviz_distance_m=${8:-}
 repo_root=/workspace
 source "${repo_root}/scripts/video_recording_runtime.sh"
 source "${repo_root}/scripts/gazebo_gui_camera_runtime.sh"
