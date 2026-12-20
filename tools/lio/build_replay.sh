@@ -20,6 +20,10 @@ else
     git show "$rev:drone_city_nav/src/$f.cpp" > "$stage/src/$f.cpp"
     git show "$rev:drone_city_nav/include/drone_city_nav/$f.hpp" > "$stage/include/drone_city_nav/$f.hpp"
   done
+  # The estimator's own map and scans, a header beside its source since 2026-12-20.
+  if git cat-file -e "$rev:drone_city_nav/src/lidar_inertial_submap.hpp" 2>/dev/null; then
+    git show "$rev:drone_city_nav/src/lidar_inertial_submap.hpp" > "$stage/src/lidar_inertial_submap.hpp"
+  fi
   src=$stage/src; inc=$stage/include; out="log/tools/replay/replay_lio_$rev"
 fi
 files=""
