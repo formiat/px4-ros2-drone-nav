@@ -6,7 +6,9 @@ Where an object for the inspection (roadmap item 47) can stand in a world, by th
 Default: the places of a box set down by a scenario (scripts/scenario_objects.py), W by L in plan and H tall. A
 place is a box that stands on one floor of the truth (every cell under its footprint is a floor's top), is free
 itself, and has a free shell round its four sides and over it as wide as the inspection needs: the distance D, the
-clearance law's 0.82 m and 0.5 m of the distance's tolerance. The shell holds space the body fits in (nothing of
+2.5 m the approach to a viewpoint stands farther out, and the clearance law's 0.82 m round that (with the distance
+and the law alone, r5598 and r5599 stood by a ladder 3.4 m from a face: a strip of the face had no viewpoint whose
+approach kept the law). The shell holds space the body fits in (nothing of
 the truth within 0.82 m) that is joined to the scenario's start, and holds neither the start's column (a metre
 round it) nor the straight line from the start to the first goal in plan, so that the scenario's own flight is
 left its way. Printed: for a ladder of sizes, how many places each has and how long its side faces take to frame
@@ -34,10 +36,10 @@ sys.path.insert(0, str(REPOSITORY / "scripts"))
 from validate_static_cooperative_scenario import CHUNK_SIZE, Occupancy3D  # noqa: E402
 
 CLEARANCE_M = 0.82
-TOLERANCE_M = 0.5
+APPROACH_M = 2.5
 FRAMES_PER_M2 = 2.9
 SECONDS_PER_FRAME = 13.0
-LADDER_M = ((7.5, 9.0, 6.0), (7.0, 7.0, 3.0), (5.0, 5.0, 3.0), (4.0, 3.0, 3.0), (3.0, 3.0, 3.0), (2.0, 2.0, 2.0))
+LADDER_M = ((5.0, 5.0, 3.0), (4.0, 4.0, 3.0), (4.0, 3.0, 3.0), (3.0, 3.0, 3.0), (2.0, 2.0, 2.0))
 
 
 def dense_truth(path: Path):
@@ -89,7 +91,7 @@ class Places:
                           dense.shape)
         self.occupied = dense[low[0]:high[0], low[1]:high[1], low[2]:high[2]]
         self.corner = origin + low * self.res
-        self.margin = int(np.ceil((distance_m + CLEARANCE_M + TOLERANCE_M) / self.res))
+        self.margin = int(np.ceil((distance_m + APPROACH_M + CLEARANCE_M) / self.res))
         fits = ndimage.distance_transform_edt(~self.occupied) * self.res >= CLEARANCE_M
         labels, _ = ndimage.label(fits)
         self.start_cell = tuple(np.floor((self.start - self.corner) / self.res).astype(int))
@@ -203,8 +205,8 @@ def main() -> int:
     shell_m = places.margin * places.res
     lines = [f"Truth {args.grid.name}; scenario {args.scenario.name}: the start ({places.pad[0]:.3f}, {places.pad[1]:.3f}, "
              f"{places.pad[2]:.2f}), the first goal ({places.goal[0]:.2f}, {places.goal[1]:.2f}, {places.goal[2]:.2f}); "
-             f"distance {args.distance} m, shell {shell_m:.2f} m (the distance, {CLEARANCE_M} m and {TOLERANCE_M} m, "
-             f"to the grid's step).", "",
+             f"distance {args.distance} m, shell {shell_m:.2f} m (the distance, the approach's {APPROACH_M} m and "
+             f"{CLEARANCE_M} m, to the grid's step).", "",
              "| Box, m (W x L x H) | Places | On the floors, m | Side faces, m2 | Frames and time on the lidar set |",
              "|---|---|---|---|---|"]
     sizes = list(LADDER_M)

@@ -20,7 +20,8 @@ the line of sight free of the truth. The camera is the set's: the lidar's therma
 ahead of the model's origin and 0.60 m above it), the stereo pair's left (120 x 105 degrees, 0.32 ahead, 0.10 left,
 0.26 up).
 
-Printed: the coverage, whole, by face (each voxel under the side its normal looks to: -x, +x, -y, +y, the top, the
+The distance at a frame is to the truth in the ordered box (and a voxel round it): the object's surface, not a
+floor the vehicle stands low over. Printed: the coverage, whole, by face (each voxel under the side its normal looks to: -x, +x, -y, +y, the top, the
 bottom), over the sides together and, for the sides' uncovered voxels, by height over the box's foot; the true
 distance from the vehicle (base_link, 0.24 m above the model's origin) to the
 nearest truth voxel at each frame, p50 and p95 of its difference from d and its least; over the whole passes (every
@@ -213,6 +214,9 @@ def main() -> int:
         frames_low = np.floor((stood.min(0) - FRAME_REACH_M - corner) / step).astype(int)
         frames_high = np.ceil((stood.max(0) + FRAME_REACH_M - corner) / step).astype(int)
         about = corner + (np.argwhere(dense_truth(fine, frames_low, frames_high)) + frames_low + 0.5) * step
+        # The surface is the object's: the truth in the ordered box and a voxel round it, not the floor under a
+        # frame taken low over it (r5599).
+        about = about[np.all((about >= box_low - res) & (about <= box_high + res), axis=1)]
     for index, sim_s, logged_heading, logged_distance in frames:
         position, q = pose_at(sim_s)
         camera = position + rotate(q, np.array(mount))
