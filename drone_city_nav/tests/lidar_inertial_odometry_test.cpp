@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <functional>
 #include <numbers>
 #include <vector>
 
@@ -320,42 +321,68 @@ TEST(LidarInertialOdometryTest, AnUnobservedAxisRidesTheBiasTheScansTaught) {
 // thirty seconds, and no estimate after ten (the corridor tests above). The
 // rotors' drag reads no motion in a body that stands, holds the velocity to
 // the offset's error over the drag (0.2 m/s) and the estimate stays healthy.
-TEST(LidarInertialOdometryTest, AStandOnAnUnobservedAxisRidesTheRotorsDrag) {
-  std::vector<Eigen::Vector3d> corridor;
+// The corridor of the stands below: 80 m along x, 6 m wide and 4 m high, and
+// its closed end at x = -10, which a scan holds or not.
+struct Corridor {
+  std::vector<Eigen::Vector3d> walls;
   std::vector<Eigen::Vector3d> end;
+};
+
+[[nodiscard]] Corridor standCorridor() {
+  Corridor corridor;
   for (int k = -16; k <= 0; ++k) {
     const double z = 0.25 * k;
     for (int i = -160; i <= 160; ++i) {
-      corridor.emplace_back(0.25 * i, 3.0, z);
-      corridor.emplace_back(0.25 * i, -3.0, z);
+      corridor.walls.emplace_back(0.25 * i, 3.0, z);
+      corridor.walls.emplace_back(0.25 * i, -3.0, z);
     }
     for (int j = -12; j <= 12; ++j) {
-      end.emplace_back(-10.0, 0.25 * j, z);
+      corridor.end.emplace_back(-10.0, 0.25 * j, z);
     }
   }
   for (int i = -160; i <= 160; ++i) {
     for (int j = -12; j <= 12; ++j) {
-      corridor.emplace_back(0.25 * i, 0.25 * j, 0.0);
-      corridor.emplace_back(0.25 * i, 0.25 * j, -4.0);
+      corridor.walls.emplace_back(0.25 * i, 0.25 * j, 0.0);
+      corridor.walls.emplace_back(0.25 * i, 0.25 * j, -4.0);
     }
   }
-  LidarInertialOdometryConfig config = testConfig();
-  config.rotor_drag_1ps = LidarInertialOdometryConfig{}.rotor_drag_1ps;
+  return corridor;
+}
+
+const Eigen::Vector3d kStandPosition{0.0, 0.0, -2.0};
+constexpr int kEndInSightScans{400};
+constexpr int kEndOutOfSightScans{300};
+
+// A stand in that corridor: 40 s of scans with the end in them, then 30 s
+// without it, the accelerometer's reading along the corridor stepping 0.015
+// m/s^2 as the end leaves. `feed`, when given, is called before every scan
+// with the scan's stamp and whether the end is in it.
+struct Stand {
+  LidarInertialEstimate last;
+  // The estimate at the last scan with the end in it, and at the first scan
+  // that took an outside velocity.
+  LidarInertialEstimate at_the_ends_loss;
+  LidarInertialEstimate first_fused;
+  std::size_t degenerate_scans{0U};
+  std::size_t fused_scans{0U};
+  bool healthy_throughout{true};
+};
+
+[[nodiscard]] Stand standOnAnUnobservedAxis(
+    const LidarInertialOdometryConfig& config,
+    const std::function<void(LidarInertialOdometry&, std::int64_t, bool)>& feed) {
+  const Corridor corridor = standCorridor();
   LidarInertialOdometry odometry{config};
-  const Eigen::Vector3d position{0.0, 0.0, -2.0};
   const Eigen::Quaterniond level = Eigen::Quaterniond::Identity();
-  odometry.initialize(0, position, 0.0);
+  odometry.initialize(0, kStandPosition, 0.0);
   for (int i = 1; i <= 100; ++i) {
     odometry.addImu(restSample(i * kSecond / 100, level));
   }
-  constexpr int kObservedScans{400};
-  constexpr int kStandScans{300};
   const std::int64_t first_scan = kSecond;
-  LidarInertialEstimate estimate;
-  std::size_t degenerate_scans = 0U;
-  for (int k = 0; k <= kObservedScans + kStandScans; ++k) {
+  Stand stand;
+  for (int k = 0; k <= kEndInSightScans + kEndOutOfSightScans; ++k) {
     const std::int64_t stamp = first_scan + k * kSecond / 10;
-    const bool observed = k <= kObservedScans;
+    const bool observed = k <= kEndInSightScans;
     if (k > 0) {
       for (int i = 1; i <= 10; ++i) {
         LidarInertialImuSample sample =
@@ -365,23 +392,119 @@ TEST(LidarInertialOdometryTest, AStandOnAnUnobservedAxisRidesTheRotorsDrag) {
       }
     }
     std::vector<Eigen::Vector3d> scan;
-    for (const Eigen::Vector3d& point : corridor) {
-      if ((point - position).norm() <= 30.0) {
-        scan.emplace_back(point - position);
+    for (const Eigen::Vector3d& point : corridor.walls) {
+      if ((point - kStandPosition).norm() <= 30.0) {
+        scan.emplace_back(point - kStandPosition);
       }
     }
     if (observed) {
-      for (const Eigen::Vector3d& point : end) {
-        scan.emplace_back(point - position);
+      for (const Eigen::Vector3d& point : corridor.end) {
+        scan.emplace_back(point - kStandPosition);
       }
     }
-    estimate = odometry.addScan(stamp, scan);
-    ASSERT_TRUE(estimate.healthy) << "scan " << k;
-    degenerate_scans += estimate.degenerate_axes > 0U ? 1U : 0U;
+    if (feed) {
+      feed(odometry, stamp, observed);
+    }
+    stand.last = odometry.addScan(stamp, scan);
+    stand.healthy_throughout = stand.healthy_throughout && stand.last.healthy;
+    stand.degenerate_scans += stand.last.degenerate_axes > 0U ? 1U : 0U;
+    if (stand.last.axis_velocity_fused && stand.fused_scans == 0U) {
+      stand.first_fused = stand.last;
+    }
+    stand.fused_scans += stand.last.axis_velocity_fused ? 1U : 0U;
+    if (k == kEndInSightScans) {
+      stand.at_the_ends_loss = stand.last;
+    }
   }
-  EXPECT_GE(degenerate_scans, 290U);
-  EXPECT_LT(estimate.velocity_ned_mps.norm(), 0.3);
-  EXPECT_LT((estimate.position_ned_m - position).norm(), 7.0);
+  return stand;
+}
+
+TEST(LidarInertialOdometryTest, AStandOnAnUnobservedAxisRidesTheRotorsDrag) {
+  LidarInertialOdometryConfig config = testConfig();
+  config.rotor_drag_1ps = LidarInertialOdometryConfig{}.rotor_drag_1ps;
+  const Stand stand = standOnAnUnobservedAxis(config, {});
+  EXPECT_TRUE(stand.healthy_throughout);
+  EXPECT_GE(stand.degenerate_scans, 290U);
+  EXPECT_EQ(stand.fused_scans, 0U);
+  EXPECT_LT(stand.last.velocity_ned_mps.norm(), 0.3);
+  EXPECT_LT((stand.last.position_ned_m - kStandPosition).norm(), 7.0);
+}
+
+// A source that observes the axis (specification K129): the stand with no
+// drag read, the body's velocity given at every scan. The axis is held by
+// it where the IMU alone ends the health after ten seconds.
+TEST(LidarInertialOdometryTest, ADegenerateAxisTakesTheOutsideVelocityAlongItself) {
+  const LidarInertialOdometryConfig config = testConfig();
+  const Stand alone = standOnAnUnobservedAxis(config, {});
+  EXPECT_FALSE(alone.healthy_throughout);
+  const Stand held = standOnAnUnobservedAxis(
+      config, [](LidarInertialOdometry& odometry, const std::int64_t stamp, bool) {
+        odometry.observeBodyVelocity(stamp, Eigen::Vector3d::Zero());
+      });
+  EXPECT_TRUE(held.healthy_throughout);
+  EXPECT_GE(held.degenerate_scans, 290U);
+  EXPECT_EQ(held.fused_scans, held.degenerate_scans);
+  EXPECT_LT(held.last.velocity_ned_mps.norm(), 0.05);
+  EXPECT_LT((held.last.position_ned_m - kStandPosition).norm(), 0.5);
+}
+
+// Where the scans observe every axis the outside velocity is not read: two
+// metres a second of it, given while the end is in the scans, change nothing.
+TEST(LidarInertialOdometryTest, AnObservedAxisTakesNoOutsideVelocity) {
+  const LidarInertialOdometryConfig config = testConfig();
+  const Stand without = standOnAnUnobservedAxis(config, {});
+  const Stand with = standOnAnUnobservedAxis(config, [](LidarInertialOdometry& odometry,
+                                                        const std::int64_t stamp,
+                                                        const bool observed) {
+    if (observed) {
+      odometry.observeBodyVelocity(stamp, Eigen::Vector3d{2.0, 0.0, 0.0});
+    }
+  });
+  EXPECT_FALSE(with.at_the_ends_loss.axis_velocity_fused);
+  EXPECT_EQ(
+      (with.at_the_ends_loss.position_ned_m - without.at_the_ends_loss.position_ned_m)
+          .norm(),
+      0.0);
+  EXPECT_EQ((with.at_the_ends_loss.velocity_ned_mps -
+             without.at_the_ends_loss.velocity_ned_mps)
+                .norm(),
+            0.0);
+}
+
+// A reading older than the age is none: the axis rides as it does today.
+TEST(LidarInertialOdometryTest, AnOutsideVelocityTooOldIsNone) {
+  const LidarInertialOdometryConfig config = testConfig();
+  const Stand without = standOnAnUnobservedAxis(config, {});
+  const Stand old = standOnAnUnobservedAxis(
+      config, [](LidarInertialOdometry& odometry, const std::int64_t stamp, bool) {
+        odometry.observeBodyVelocity(stamp - kSecond, Eigen::Vector3d{2.0, 0.0, 0.0});
+      });
+  EXPECT_EQ(old.fused_scans, 0U);
+  EXPECT_EQ(old.healthy_throughout, without.healthy_throughout);
+  EXPECT_EQ((old.last.position_ned_m - without.last.position_ned_m).norm(), 0.0);
+}
+
+// The reading is weighed by its deviation: a metre a second along the axis
+// moves the velocity the more the less the source is said to scatter.
+TEST(LidarInertialOdometryTest, TheOutsideVelocityIsWeighedByItsDeviation) {
+  const auto first = [](const double deviation_mps) {
+    LidarInertialOdometryConfig config = testConfig();
+    config.axis_velocity_deviation_mps = deviation_mps;
+    const Stand stand = standOnAnUnobservedAxis(
+        config, [](LidarInertialOdometry& odometry, const std::int64_t stamp,
+                   const bool observed) {
+          if (!observed) {
+            odometry.observeBodyVelocity(stamp, Eigen::Vector3d{1.0, 0.0, 0.0});
+          }
+        });
+    EXPECT_GT(stand.fused_scans, 0U);
+    return stand.first_fused.velocity_ned_mps.x();
+  };
+  const double sure = first(0.2);
+  const double unsure = first(2.0);
+  EXPECT_GT(unsure, 0.0);
+  EXPECT_GT(sure, unsure);
+  EXPECT_LT(sure, 1.0);
 }
 
 // The corridor of the stand above, 80 m of it, climbing along x at `slope`

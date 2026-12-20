@@ -16,6 +16,27 @@ LOCALIZATION_PROFILES = (
 )
 
 
+# The visual-inertial estimator's velocity of the body, which the
+# lidar-inertial estimator takes along an axis its scans do not observe
+# (specification K129).
+BODY_VELOCITY_TOPIC = "/drone_city_nav/visual_inertial_odometry/body_velocity"
+
+
+def axis_source_overrides(navigation_sensors: str, cameras: str,
+                          localization: str) -> tuple[dict, dict] | None:
+    """The stereo pair as the source of an axis the lidar's scans do not
+    observe (specification K129): on the lidar set with the camera block
+    mounted and the lidar-inertial estimate, the visual-inertial estimator
+    runs beside it, giving the autopilot nothing, and the lidar-inertial
+    estimator reads its body velocity. The two estimators' parameters, or
+    None on every other set."""
+    if (navigation_sensors, cameras, localization) != ("lidar", "stereo_tof",
+                                                       "lidar_inertial"):
+        return None
+    return ({"publish_to_autopilot": False, "body_velocity_topic": BODY_VELOCITY_TOPIC},
+            {"outside_velocity_topic": BODY_VELOCITY_TOPIC})
+
+
 def validate_localization_profile(localization: str) -> str:
     if localization not in LOCALIZATION_PROFILES:
         raise ValueError(f"unsupported localization profile: {localization}")

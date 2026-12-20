@@ -16,6 +16,7 @@
 #include "drone_city_nav/step_acknowledger.hpp"
 
 #include <geometry_msgs/msg/pose_stamped.hpp>
+#include <geometry_msgs/msg/twist_stamped.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/fluid_pressure.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
@@ -92,6 +93,10 @@ public:
         declare_parameter<double>("rotor_drag_1ps", config.rotor_drag_1ps);
     config.rotor_drag_velocity_deviation_mps = declare_parameter<double>(
         "rotor_drag_velocity_deviation_mps", config.rotor_drag_velocity_deviation_mps);
+    config.axis_velocity_deviation_mps = declare_parameter<double>(
+        "axis_velocity_deviation_mps", config.axis_velocity_deviation_mps);
+    config.maximum_axis_velocity_age_s = declare_parameter<double>(
+        "maximum_axis_velocity_age_s", config.maximum_axis_velocity_age_s);
     config.tilt_prior_share =
         declare_parameter<double>("tilt_prior_share", config.tilt_prior_share);
     config.minimum_rest_samples = static_cast<std::size_t>(declare_parameter<int>(
@@ -203,6 +208,21 @@ public:
             .ground_contact = {},
             .links = {},
         });
+    // A source that observes the axis the scans do not (specification K129):
+    // the stereo estimator's velocity of the body, where the launch names
+    // its topic (the lidar set with the camera block mounted).
+    const std::string outside_velocity_topic =
+        declare_parameter<std::string>("outside_velocity_topic", "");
+    if (!outside_velocity_topic.empty()) {
+      outside_velocity_sub_ = create_subscription<geometry_msgs::msg::TwistStamped>(
+          outside_velocity_topic, rclcpp::QoS{10},
+          [this](const geometry_msgs::msg::TwistStamped::ConstSharedPtr twist) {
+            pending_velocities_.emplace_back(
+                rclcpp::Time{twist->header.stamp}.nanoseconds(),
+                Eigen::Vector3d{twist->twist.linear.x, twist->twist.linear.y,
+                                twist->twist.linear.z});
+          });
+    }
     cloud_sub_ = create_subscription<sensor_msgs::msg::PointCloud2>(
         declare_parameter<std::string>("lidar_3d_topic", "/lidar_3d/points"),
         rclcpp::SensorDataQoS{}.keep_last(3),
@@ -242,6 +262,12 @@ private:
   // r2883; roadmap item 36). What is stamped after the scan waits for the
   // next.
   void applyObservationsUpTo(const std::int64_t stamp_ns) {
+    while (!pending_velocities_.empty() &&
+           pending_velocities_.front().first <= stamp_ns) {
+      odometry_->observeBodyVelocity(pending_velocities_.front().first,
+                                     pending_velocities_.front().second);
+      pending_velocities_.pop_front();
+    }
     while (true) {
       const bool attitude =
           !pending_attitudes_.empty() && pending_attitudes_.front().first <= stamp_ns;
@@ -392,6 +418,9 @@ private:
                                std::chrono::steady_clock::now() - started)
                                .count();
     ++scans_;
+    if (filtered.axis_velocity_fused) {
+      ++outside_velocity_scans_;
+    }
     if (estimate.healthy) {
       ++healthy_scans_;
     }
@@ -433,7 +462,7 @@ private:
         "pose_age_max_ms=%.1f "
         "imu_samples=%" PRIu64 " scans=%" PRIu64 " healthy_scans=%" PRIu64
         " published_scans=%" PRIu64 " dropped_scans=%" PRIu64 " unmapped_imu=%" PRIu64
-        " position=(%.2f,%.2f,%.2f) yaw=%.3f",
+        " position=(%.2f,%.2f,%.2f) yaw=%.3f outside_velocity_scans=%" PRIu64,
         estimate.healthy ? "true" : "false", published ? "true" : "false",
         estimate.matched_fraction, estimate.residual_rms_m,
         estimate.information_per_point, estimate.degenerate_axes, estimate.gated_axes,
@@ -446,7 +475,7 @@ private:
         1.0e-6 * static_cast<double>(pose_age_max_ns_), imu_samples_, scans_,
         healthy_scans_, published_scans_, dropped_scans_, unmapped_imu_samples_,
         map_xy.x, map_xy.y, -estimate.position_ned_m.z() + transform_.map_origin.z,
-        mapYaw(estimate));
+        mapYaw(estimate), outside_velocity_scans_);
     if (scans_ % 10U == 0U) {
       imu_gap_max_ns_ = 0;
       pose_age_max_ns_ = 0;
@@ -552,6 +581,11 @@ private:
   std::deque<sensor_msgs::msg::PointCloud2::SharedPtr> pending_clouds_;
   std::deque<std::pair<std::int64_t, Eigen::Quaterniond>> pending_attitudes_;
   std::deque<std::pair<std::int64_t, double>> pending_heights_;
+  std::deque<std::pair<std::int64_t, Eigen::Vector3d>> pending_velocities_;
+  rclcpp::Subscription<geometry_msgs::msg::TwistStamped>::SharedPtr
+      outside_velocity_sub_;
+  // The scans whose degenerate axis took the outside source's velocity.
+  std::uint64_t outside_velocity_scans_{0U};
   std::int64_t last_attitude_stamp_ns_{0};
   std::int64_t last_height_stamp_ns_{0};
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr pose_pub_;

@@ -6,9 +6,12 @@
 #   WORLD  urban | cave | finals | open-sky (the point-to-point flight of that world), or
 #          walking-body | walking-body-oncoming | walking-body-side (the urban flight past a warm body, roadmap item 21)
 #   SET    lidar | cameras; on the open sky also hybrid (the camera set with the satellite signal), visual (the
-#          camera set without it) and full (the lidar for the obstacles with the camera set for the estimate: R8's set)
+#          camera set without it) and full (the lidar for the obstacles with the camera set for the estimate: R8's set);
+#          in the cave and the finals world also axis (the lidar set with the camera block mounted: the pair's estimator
+#          beside the lidar-inertial one, for the axis a tunnel's scans do not observe, specification K129)
 #
-# The lidar flies at a real-time factor of 1.0, a camera set at 0.8, the finals world's cameras at 0.5 (K25); the
+# The lidar flies at a real-time factor of 1.0, a camera set at 0.8, the finals world's cameras at 0.5 (K25), the
+# axis set at 0.35 (the whole block rendered beside the 3D lidar: r5622 was stopped at 0.42 against 0.8); the
 # window is 900 s of simulation, 2400 s on the open sky (SMOKE_DURATION_S overrides). A flight past a body holds the
 # memory's snapshots of its corridor (RAW_SNAPSHOT_BOUNDS_M) for tools/body_encounters.py. EXTRA holds more NAME=value
 # pairs for every flight (EXTRA="GNSS_FAULTS=lost@30:90"), ATTEMPTS the attempts a counted flight may take (4). A slot
@@ -36,14 +39,18 @@ resolve() {
     hybrid) pairs+=(LOCALIZATION_PROFILE=hybrid) ;;
     visual) pairs+=(LOCALIZATION_PROFILE=visual_inertial) ;;
     full) pairs+=(LOCALIZATION_PROFILE=hybrid NAVIGATION_SENSOR_PROFILE=lidar CAMERA_PROFILE=stereo_tof) ;;
+    axis) pairs=(REAL_TIME_FACTOR=0.35 NAVIGATION_SENSOR_PROFILE=lidar CAMERA_PROFILE=stereo_tof) ;;
     *) return 2 ;;
   esac
   case $world in
-    urban | cave | finals | walking-body*)
+    cave | finals)
+      [ "$set_name" = lidar ] || [ "$set_name" = cameras ] || [ "$set_name" = axis ] || return 2 ;;&
+    urban | walking-body*)
       [ "$set_name" = lidar ] || [ "$set_name" = cameras ] || return 2 ;;&
     urban) ;;
     cave | finals) pairs+=(TARGET="sim-$world-point-to-point-headless") ;;
     open-sky)
+      [ "$set_name" = axis ] && return 2
       [ "$set_name" = cameras ] && pairs+=(LOCALIZATION_PROFILE=hybrid)
       pairs+=(TARGET=sim-open-sky-point-to-point-headless SMOKE_DURATION_S="${SMOKE_DURATION_S:-2400}") ;;
     walking-body | walking-body-oncoming | walking-body-side)

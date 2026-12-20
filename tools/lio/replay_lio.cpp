@@ -2,13 +2,16 @@
 // extract_bag.py output (DIR/scans.bin, DIR/imu.csv), merging IMU and scans by stamp (IMU delivered up to
 // the scan stamp), and writes DIR/replay.csv (or out=PATH): stamp_ns,x,y,z,healthy,information,degenerate,
 // bias_x,bias_y,bias_z (the accelerometer's bias the estimator holds, body frame),vx,vy,vz,roll,pitch,yaw (rad, the
-// estimate's attitude),matched,residual (the scan's registration: the matched fraction, the residual's rms), plus PATH.ms with the registration time p50 p95 p99 max and the count
+// estimate's attitude),matched,residual (the scan's registration: the matched fraction, the residual's rms),source (1 where a
+// degenerate axis took an outside source's velocity, axisvel), plus PATH.ms with the registration time p50 p95 p99 max and the count
 // over 100 ms. Keys: lag gate keyframes kftrans iterations corr recovery cell info floor acc range points voxel tiltshare
 // (the registration's tilt prior share), truth=PATH (the flight's gz_pose.csv as the outside level), attitude=PATH (the
 // record's attitude.csv, the autopilot's own attitude as the level), baro=PATH and heightshare=S (the record's baro.csv as
 // the outside height, and the share of the height prior), abias=G (the accelerometer bias's gain; 0 holds it at
 // zero, the estimator before the bias of specification K70), drag=K (the rotors' drag, 0 fuses nothing), bound=S (how
-// long the IMU alone carries a degenerate axis) and misalign=DEG (the
+// long the IMU alone carries a degenerate axis), axisvel=PATH (an outside source's readings of the body's velocity,
+// stamp_ns,vx,vy,vz forward-right-down, each given to the estimator before the first scan at or after its stamp:
+// specification K129; tools/lio/vio_body_velocity.py writes the stereo estimator's) and misalign=DEG (the
 // IMU turned about the body's y axis, a mount error that seeds a tilted map);
 // hole_from and hole_to (seconds from the first scan) drop the scans of that window, so that the scan after it
 // must register from a prior the IMU alone carried: the recovery's case. closure=act|measure (roadmap item 41, the
@@ -38,7 +41,7 @@ int main(int argc, char** argv) {
   LidarInertialOdometryConfig config;
   long long lag_ns = 0;
   double hole_from_s = -1.0, hole_to_s = -1.0;
-  std::string out_path, truth_path, attitude_path, baro_path, closure_mode = "off";
+  std::string out_path, truth_path, attitude_path, baro_path, axis_velocity_path, closure_mode = "off";
   double misalign_deg = 0.0;  // the IMU turned about the body's y axis by this much, a mount error, to seed a tilted map
   for (int i = 3; i < argc; ++i) {
     std::string kv = argv[i]; auto eq = kv.find('='); std::string k = kv.substr(0, eq); double v = std::atof(kv.c_str() + eq + 1);
@@ -65,6 +68,7 @@ int main(int argc, char** argv) {
     else if (k == "truth") { truth_path = kv.substr(eq + 1); continue; }
     else if (k == "attitude") { attitude_path = kv.substr(eq + 1); continue; }
     else if (k == "baro") { baro_path = kv.substr(eq + 1); continue; }
+    else if (k == "axisvel") { axis_velocity_path = kv.substr(eq + 1); continue; }
     else if (k == "heightshare") config.height_prior_share = v;
     else if (k == "abias") config.accelerometer_bias_gain = v;
     else if (k == "drag") config.rotor_drag_1ps = v;
@@ -109,6 +113,16 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "barometer samples %zu\n", baro.size());
   }
   std::size_t next_baro = 0;
+  // An outside source's velocity of the body (K129), as tools/lio/vio_body_velocity.py writes the stereo estimator's.
+  struct AxisVelocity { long long t; Eigen::Vector3d velocity_frd; };
+  std::vector<AxisVelocity> axis_velocity;
+  if (!axis_velocity_path.empty()) {
+    std::FILE* f = std::fopen(axis_velocity_path.c_str(), "r"); long long ns; double x, y, z;
+    while (f && std::fscanf(f, "%lld,%lf,%lf,%lf", &ns, &x, &y, &z) == 4) axis_velocity.push_back({ns, {x, y, z}});
+    if (f) std::fclose(f);
+    std::fprintf(stderr, "outside velocity readings %zu\n", axis_velocity.size());
+  }
+  std::size_t next_axis_velocity = 0;
   std::size_t next_truth = 0;
   std::FILE* scans = std::fopen((dir + "/scans.bin").c_str(), "rb");
   if (out_path.empty()) out_path = dir + "/replay.csv";
@@ -134,6 +148,7 @@ int main(int argc, char** argv) {
     buffer.resize(3 * n);
     if (std::fread(buffer.data(), sizeof(float), 3 * n, scans) != 3 * n) break;
     while (next_baro < baro.size() && baro[next_baro].t <= stamp) { if (odometry.initialized()) odometry.observeHeight(baro[next_baro].t, baro[next_baro].height_up_m); ++next_baro; }
+    while (next_axis_velocity < axis_velocity.size() && axis_velocity[next_axis_velocity].t <= stamp) { if (odometry.initialized()) odometry.observeBodyVelocity(axis_velocity[next_axis_velocity].t, axis_velocity[next_axis_velocity].velocity_frd); ++next_axis_velocity; }
     while (next_imu < imu.size() && imu[next_imu].t <= stamp - lag_ns) {
       const Imu& s = imu[next_imu++];
       if (!odometry.initialized()) odometry.initialize(s.t, Eigen::Vector3d::Zero(), heading);
@@ -170,7 +185,7 @@ int main(int argc, char** argv) {
       e = closure.apply(e);
     }
 #endif
-    std::fprintf(out, "%lld,%.4f,%.4f,%.4f,%d,%.4f,%zu,%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%.5f,%.5f,%.5f,%.4f,%.4f\n", stamp, e.position_ned_m.x(), e.position_ned_m.y(), e.position_ned_m.z(), e.healthy ? 1 : 0, e.information_per_point, e.degenerate_axes, e.accelerometer_bias_mps2.x(), e.accelerometer_bias_mps2.y(), e.accelerometer_bias_mps2.z(), e.velocity_ned_mps.x(), e.velocity_ned_mps.y(), e.velocity_ned_mps.z(), std::atan2(2.0 * (e.body_to_ned.w() * e.body_to_ned.x() + e.body_to_ned.y() * e.body_to_ned.z()), 1.0 - 2.0 * (e.body_to_ned.x() * e.body_to_ned.x() + e.body_to_ned.y() * e.body_to_ned.y())), std::asin(std::max(-1.0, std::min(1.0, 2.0 * (e.body_to_ned.w() * e.body_to_ned.y() - e.body_to_ned.z() * e.body_to_ned.x())))), std::atan2(2.0 * (e.body_to_ned.w() * e.body_to_ned.z() + e.body_to_ned.x() * e.body_to_ned.y()), 1.0 - 2.0 * (e.body_to_ned.y() * e.body_to_ned.y() + e.body_to_ned.z() * e.body_to_ned.z())), e.matched_fraction, e.residual_rms_m);
+    std::fprintf(out, "%lld,%.4f,%.4f,%.4f,%d,%.4f,%zu,%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%.5f,%.5f,%.5f,%.4f,%.4f,%d\n", stamp, e.position_ned_m.x(), e.position_ned_m.y(), e.position_ned_m.z(), e.healthy ? 1 : 0, e.information_per_point, e.degenerate_axes, e.accelerometer_bias_mps2.x(), e.accelerometer_bias_mps2.y(), e.accelerometer_bias_mps2.z(), e.velocity_ned_mps.x(), e.velocity_ned_mps.y(), e.velocity_ned_mps.z(), std::atan2(2.0 * (e.body_to_ned.w() * e.body_to_ned.x() + e.body_to_ned.y() * e.body_to_ned.z()), 1.0 - 2.0 * (e.body_to_ned.x() * e.body_to_ned.x() + e.body_to_ned.y() * e.body_to_ned.y())), std::asin(std::max(-1.0, std::min(1.0, 2.0 * (e.body_to_ned.w() * e.body_to_ned.y() - e.body_to_ned.z() * e.body_to_ned.x())))), std::atan2(2.0 * (e.body_to_ned.w() * e.body_to_ned.z() + e.body_to_ned.x() * e.body_to_ned.y()), 1.0 - 2.0 * (e.body_to_ned.y() * e.body_to_ned.y() + e.body_to_ned.z() * e.body_to_ned.z())), e.matched_fraction, e.residual_rms_m, e.axis_velocity_fused ? 1 : 0);
   }
   std::fclose(out); std::fclose(scans);
 #ifndef REPLAY_WITHOUT_CLOSURE

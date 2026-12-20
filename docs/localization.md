@@ -37,6 +37,13 @@ require `CAMERA_PROFILE=stereo_tof`.
 | `visual_inertial` (default on the stereo set) | IMU and the visual-inertial estimator's odometry: position, height (`EKF2_HGT_REF 3`) and yaw (`EKF2_EV_CTRL 11`, no velocity), with a fixed noise (`EKF2_EV_NOISE_MD 1`, 0.3 m, 0.05 rad); `EKF2_GPS_CTRL 0`, `EKF2_MAG_TYPE 5` | the estimator's | run inside the stereo process, publishes `VehicleOdometry` to `/fmu/in/vehicle_visual_odometry` every 40 ms |
 | `hybrid` | as `visual_inertial` | the estimator's | the visual-inertial estimator with the satellite fixes read through the autopilot's adapter from the topic `gnss_topic` names (the simulation's fault relay on the open sky), each fix one measurement of trust (K56), fused as an absolute position while trusted |
 
+On the lidar set with the camera block mounted
+(`CAMERA_PROFILE=stereo_tof NAVIGATION_SENSOR_PROFILE=lidar` on the
+`lidar_inertial` profile: the set `axis` of `tools/world_series.sh`, for the
+worlds with tunnels) the visual-inertial estimator runs beside the
+lidar-inertial one without feeding the autopilot: the source of an axis the
+scans do not observe (specification K129).
+
 The autopilot fuses no magnetometer in any profile (`EKF2_MAG_TYPE 5`): its
 own fusion of the simulated one sat five to six degrees off. The stereo
 estimate reads the sensor itself, which holds the field's direction to 0.03
@@ -126,7 +133,18 @@ Per scan:
    the most where the flight's estimator ran 80.1 m, r5004's stand of 107 s
    3.9 m against 8.3 (the 95th percentile 0.59 against 5.43), and the
    records that carry no such axis come out the same. A level tunnel's
-   axis is still the drag's alone (r4254's 6 m). An
+   axis is still the drag's alone (r4254's 6 m) on a vehicle that carries
+   the lidar set alone. Where the camera block is mounted beside the lidar
+   (specification K129, since 2026-12-20) the stack's visual-inertial
+   estimator runs beside this one, gives the autopilot nothing, and its
+   velocity of the body is taken along the degenerate axis in the drag's
+   place: the latest reading no older than 0.3 s, the drag's Kalman step
+   with a deviation of 0.2 m/s. The pair's velocity along such an axis
+   stood within 0.11 m/s at the median and 0.13 to 0.41 m/s at the 95th
+   percentile on seven stretches of the finals world's tunnels, and a
+   record replayed with it slides 0.23 m at the most along the axis where
+   the drag's slid 1.44 m (r5623 to r5625; `tools/lio/axis_replays.sh`
+   with `AXIS_VELOCITY=true`, `tools/lio/replay_axis_stretches.py`). An
    axis
    whose registered position lies more than five standard deviations of
    the prior and the measurement from the prior is gated for that scan;

@@ -1066,6 +1066,16 @@ lidar_inertial_odometry_node:
     # along itself (deviation 0.5 m).
     rotor_drag_1ps: 0.104
     rotor_drag_velocity_deviation_mps: 1.4
+    # A source that observes the axis the scans do not (specification K129):
+    # where the launch names its topic (the lidar set with the camera block
+    # mounted: the stereo pair's estimator beside this one), the body's
+    # velocity it gives is taken along a degenerate axis in the drag's place,
+    # with this deviation (the pair's velocity along such an axis stood 0.13
+    # to 0.41 m/s off at the 95th percentile with no offset, r5623 to r5625);
+    # a reading older than the age, two of the pair's frames, is none.
+    outside_velocity_topic: ""
+    axis_velocity_deviation_mps: 0.2
+    maximum_axis_velocity_age_s: 0.3
     # An observed axis whose registered position lies farther from the prior
     # than this many standard deviations of the prior and the measurement
     # together is no measurement for that scan either. On r399, at the

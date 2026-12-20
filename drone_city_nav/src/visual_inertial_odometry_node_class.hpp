@@ -13,6 +13,7 @@
 #include "drone_city_nav/visual_inertial_odometry.hpp"
 
 #include <geometry_msgs/msg/pose_stamped.hpp>
+#include <geometry_msgs/msg/twist_stamped.hpp>
 #include <px4_msgs/msg/sensor_gps.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/fluid_pressure.hpp>
@@ -503,6 +504,7 @@ private:
     }
     imu_at_last_frame_ = imu_samples_;
     publishPose(estimate, pair.left->header.stamp);
+    publishBodyVelocity(estimate, pair.left->header.stamp);
     const Point2 map_xy = transform_.localPositionToMap(
         Point2{estimate.position_ned_m.x(), estimate.position_ned_m.y()});
     // The published horizontal sigma carries the drift the filter's own
@@ -693,6 +695,26 @@ private:
     pose_pub_->publish(pose);
   }
 
+  // The body's velocity (forward, right, down) at a frame, for an estimator
+  // that asks this one for it (specification K129: the lidar-inertial
+  // estimator, along an axis its scans do not observe): published while the
+  // estimate is healthy and the pair's tracker holds the frame.
+  void publishBodyVelocity(const VisualInertialEstimate& estimate,
+                           const builtin_interfaces::msg::Time& stamp) {
+    if (!estimate.healthy || estimate.tracked_features < kBodyVelocityMinimumTracked) {
+      return;
+    }
+    const Eigen::Vector3d velocity =
+        estimate.body_to_ned.conjugate() * estimate.velocity_ned_mps;
+    geometry_msgs::msg::TwistStamped twist;
+    twist.header.stamp = stamp;
+    twist.header.frame_id = "body_frd";
+    twist.twist.linear.x = velocity.x();
+    twist.twist.linear.y = velocity.y();
+    twist.twist.linear.z = velocity.z();
+    body_velocity_pub_->publish(twist);
+  }
+
   // The filter is read and advanced by the IMU and frame thread and by the
   // depth thread.
   std::mutex odometry_mutex_;
@@ -738,6 +760,10 @@ private:
   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr left_sub_;
   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr right_sub_;
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr pose_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr body_velocity_pub_;
+  // The frames whose velocity is given out: the tracker holds this many
+  // features or more (175 to 194 in a tunnel under the vehicle's light).
+  static constexpr std::size_t kBodyVelocityMinimumTracked{20U};
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr mission_event_pub_;
   rclcpp::Publisher<px4_msgs::msg::VehicleOdometry>::SharedPtr odometry_pub_;
   // K102: the range the planner is bounded by while the signal is not trusted;

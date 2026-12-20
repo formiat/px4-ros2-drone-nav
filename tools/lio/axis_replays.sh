@@ -5,7 +5,8 @@
 # cores but two at once; then the error of each (tools/lio/closure_replay_error.py) into errors_VARIANT.txt and
 # its degenerate stretches (tools/lio/replay_axis_stretches.py) into stretches_VARIANT.txt. RUNS narrows the
 # records; EXTRA adds key=value overrides of the estimator's configuration and SUFFIX names their outputs; OUT is
-# where the outputs go (log/tools/aos/part2/replays). The records lie in the host's heavy data directory
+# where the outputs go (log/tools/aos/part2/replays); AXIS_VELOCITY=true gives each replay its record's
+# axis_velocity.csv (an outside source's velocity of the body, specification K129; tools/lio/vio_body_velocity.py). The records lie in the host's heavy data directory
 # (DRONE_GAZEBO_HEAVY_DATA_DIR, the container's /datasets) but r3916's, kept in log/tools/replay/r3916; a
 # record's truth is its flight's gz_pose.csv, kept under log/tools/. A run that is none of the ten is a record of
 # tools/lio/record_axis_flight.sh (aos/part2/records/RUN of the heavy directory, its truth beside it). The goal of
@@ -47,10 +48,11 @@ echo "REPLAYS start $(date '+%F %T %z') total $(wc -l < "$list") jobs $jobs"
 run_one() {
   read -r run record heading variant <<< "$1"
   mode=${variant%%_*}; binary=log/tools/replay/replay_lio_${variant#*_}
-  DATASETS_DIR=$heavy ./scripts/container_run.sh bash -lc "cd /workspace && $binary $record $heading attitude=$record/attitude.csv baro=$record/baro.csv closure=$mode ${EXTRA:-} out=$out/${run}_$variant${SUFFIX:-}.csv" > "$out/${run}_$variant${SUFFIX:-}.log" 2>&1
+  axis=""; [ "${AXIS_VELOCITY:-}" = true ] && axis="axisvel=$record/axis_velocity.csv"
+  DATASETS_DIR=$heavy ./scripts/container_run.sh bash -lc "cd /workspace && $binary $record $heading attitude=$record/attitude.csv baro=$record/baro.csv closure=$mode $axis ${EXTRA:-} out=$out/${run}_$variant${SUFFIX:-}.csv" > "$out/${run}_$variant${SUFFIX:-}.log" 2>&1
   echo "REPLAYS done $run $variant at $(date '+%T')"
 }
-export -f run_one; export out heavy EXTRA SUFFIX
+export -f run_one; export out heavy EXTRA SUFFIX AXIS_VELOCITY
 xargs -P "$jobs" -I{} bash -c 'run_one "{}"' < "$list"
 for variant in $VARIANTS; do
   for run in $runs; do

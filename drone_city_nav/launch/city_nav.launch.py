@@ -29,6 +29,7 @@ from point_to_point_scenario import load_point_to_point_scenario
 from px4_map_frame import gazebo_aligned_map_transform_arguments
 from lidar_profile import validate_lidar_profile
 from localization_profile import (
+    axis_source_overrides,
     validate_localization_profile,
     visual_inertial_overrides as compute_visual_inertial_overrides,
 )
@@ -292,6 +293,13 @@ def generate_launch_description():
         visual_inertial_overrides = compute_visual_inertial_overrides(
             localization, gnss_topic.perform(context), map_registration.perform(context),
             loop_closure.perform(context))
+        # The lidar set with the camera block mounted: the pair's estimator
+        # beside the lidar-inertial one, for the axis the scans do not observe
+        # (specification K129).
+        axis_source = axis_source_overrides(navigation_sensors, cameras, localization)
+        if axis_source is not None:
+            visual_inertial_overrides = dict(axis_source[0])
+            lidar_inertial_overrides.update(axis_source[1])
         unaided_bound = unaided_range_bound(navigation_sensors, localization)
         if unaided_bound is not None:
             visual_inertial_overrides.update(unaided_bound[0])

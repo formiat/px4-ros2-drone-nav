@@ -130,6 +130,11 @@ VisualInertialOdometryNode::VisualInertialOdometryNode(
       declare_parameter<std::string>("estimate_pose_topic",
                                      "/drone_city_nav/visual_inertial_odometry/pose"),
       rclcpp::QoS{10});
+  body_velocity_pub_ = create_publisher<geometry_msgs::msg::TwistStamped>(
+      declare_parameter<std::string>(
+          "body_velocity_topic",
+          "/drone_city_nav/visual_inertial_odometry/body_velocity"),
+      rclcpp::QoS{10});
   // Dead reckoning declared and ended, as events of the mission (K26).
   mission_event_pub_ = create_publisher<std_msgs::msg::String>(
       declare_parameter<std::string>("mission_event_topic",

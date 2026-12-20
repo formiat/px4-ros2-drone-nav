@@ -109,6 +109,15 @@ struct LidarInertialOdometryConfig {
   // another.
   double rotor_drag_1ps{0.104};
   double rotor_drag_velocity_deviation_mps{1.4};
+  // A source that observes the axis the scans do not (specification K129:
+  // the forward stereo pair, read by the stack's visual-inertial estimator
+  // beside this one) gives the body's velocity; along a degenerate axis it is
+  // taken in the drag's place, a Kalman step a scan with this deviation (the
+  // pair's velocity along such an axis stood 0.13 to 0.41 m/s off at the
+  // 95th percentile with no offset, r5623 to r5625). A reading older than
+  // the age, two of the pair's frames, is none.
+  double axis_velocity_deviation_mps{0.2};
+  double maximum_axis_velocity_age_s{0.3};
   // An observed axis whose registered position lies farther from the prior
   // than this many standard deviations of the prior and the measurement
   // together is no measurement for that scan either.
@@ -201,6 +210,8 @@ struct LidarInertialEstimate {
   double information_per_point{0.0};
   // Translational axes the registration could not observe this scan.
   std::size_t degenerate_axes{0U};
+  // A degenerate axis of this scan took the outside source's velocity.
+  bool axis_velocity_fused{false};
   std::size_t gated_axes{0U};
   // The position correction the registration applied to the IMU's guess,
   // along the direction of motion (positive ahead); a constant value here
@@ -244,6 +255,11 @@ public:
   // holds the submap's height in the registrations that follow
   // (height_prior_share).
   void observeHeight(std::int64_t stamp_ns, double height_up_m);
+  // An outside velocity of the body (FRD), from a source that observes what
+  // the scans may not: held for the scans that follow within
+  // maximum_axis_velocity_age_s, and taken along a degenerate axis alone.
+  void observeBodyVelocity(std::int64_t stamp_ns,
+                           const Eigen::Vector3d& velocity_frd_mps);
 
   // One scan, its points in the body FRD frame at `stamp_ns`, on the same
   // clock as the IMU samples; returns the estimate at that stamp. The IMU

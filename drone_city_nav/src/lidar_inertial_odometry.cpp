@@ -98,6 +98,11 @@ struct LidarInertialOdometry::Impl {
   double height_offset_m{0.0};
   // The outside level, when one is observed (observeAttitude).
   std::int64_t attitude_stamp_ns{0};
+  // The outside velocity of the body, when one is observed
+  // (observeBodyVelocity).
+  bool has_body_velocity{false};
+  std::int64_t body_velocity_stamp_ns{0};
+  Eigen::Vector3d body_velocity{Eigen::Vector3d::Zero()};
   // The outside height (observeHeight) and its datum: the mean of the
   // height plus the pose's z (NED, so the height the pose itself stands at
   // taken off) over the rest, for as long as the pose stays where the first
@@ -322,6 +327,17 @@ void LidarInertialOdometry::observeAttitude(const std::int64_t stamp_ns,
   impl.attitude = body_to_ned.normalized();
 }
 
+void LidarInertialOdometry::observeBodyVelocity(
+    const std::int64_t stamp_ns, const Eigen::Vector3d& velocity_frd_mps) {
+  Impl& impl = *impl_;
+  if (!velocity_frd_mps.allFinite()) {
+    return;
+  }
+  impl.has_body_velocity = true;
+  impl.body_velocity_stamp_ns = stamp_ns;
+  impl.body_velocity = velocity_frd_mps;
+}
+
 void LidarInertialOdometry::observeHeight(const std::int64_t stamp_ns,
                                           const double height_up_m) {
   Impl& impl = *impl_;
@@ -395,8 +411,9 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
   // filter's blend of them with the IMU.
   Eigen::Vector3d keyframe_position = prior_position;
   Eigen::Vector3d corrected_velocity = propagated.velocity;
-  // Whether a degenerate axis of this scan took the rotors' drag.
-  bool drag_fused = false;
+  // Whether a degenerate axis of this scan took a velocity along itself: the
+  // outside source's or the rotors' drag's.
+  bool axis_held = false;
   Eigen::Vector3d carried_direction = Eigen::Vector3d::Zero();
   if (impl.submap.empty()) {
     healthy = !thinned.empty();
@@ -552,6 +569,41 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
       update.leftCols<3>() -= gain;
       impl.covariance = update * prior_covariance;
       impl.covariance = 0.5 * (impl.covariance + impl.covariance.transpose());
+      // A velocity along the degenerate directions, a Kalman step a
+      // direction: what the IMU's integration is held by there.
+      const auto holdAxes = [&](const Eigen::Vector3d& velocity,
+                                const double variance) {
+        for (int axis = 0; axis < 3; ++axis) {
+          const Eigen::Vector3d direction = degenerate.col(axis);
+          if (direction.isZero()) {
+            continue;
+          }
+          const Eigen::Matrix<double, 6, 1> cross =
+              impl.covariance.rightCols<3>() * direction;
+          const Eigen::Matrix<double, 6, 1> velocity_gain =
+              cross / (direction.dot(cross.tail<3>()) + variance);
+          const double velocity_innovation =
+              direction.dot(velocity - corrected_velocity);
+          corrected_position += velocity_gain.head<3>() * velocity_innovation;
+          corrected_velocity += velocity_gain.tail<3>() * velocity_innovation;
+          impl.covariance -= velocity_gain * cross.transpose();
+        }
+      };
+      // A source that observes the axis the scans do not gives the body's
+      // velocity (specification K129): along a degenerate axis it is taken
+      // in the drag's place, whose reading stands 0.2 m/s off at the median.
+      const bool source_velocity =
+          estimate.degenerate_axes > 0U && impl.has_body_velocity &&
+          std::llabs(stamp_ns - impl.body_velocity_stamp_ns) <=
+              static_cast<std::int64_t>(impl.config.maximum_axis_velocity_age_s *
+                                        1.0e9);
+      if (source_velocity) {
+        holdAxes(registration.rotation * impl.body_velocity,
+                 impl.config.axis_velocity_deviation_mps *
+                     impl.config.axis_velocity_deviation_mps);
+        axis_held = true;
+        estimate.axis_velocity_fused = true;
+      }
       // The rotors' drag: the accelerometer's mean reading across the rotor
       // axis over the interval, less its offset, is the body's velocity
       // there. With every axis observed the scans' velocity teaches the
@@ -568,7 +620,7 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
           impl.rotor_drag_offset +=
               impl.config.accelerometer_bias_gain *
               (across + impl.config.rotor_drag_1ps * body_velocity.head<2>());
-        } else if (estimate.degenerate_axes > 0U &&
+        } else if (!source_velocity && estimate.degenerate_axes > 0U &&
                    across.cwiseAbs().maxCoeff() < kMaximumRotorDragMps2) {
           // The coefficient is not the same at every speed (the camera
           // estimator's ran 11 percent low at 1.8 m/s, specification K21):
@@ -582,23 +634,8 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
                                    (1.0 + body_velocity.head<2>().norm());
           const double variance = deviation * deviation;
           body_velocity.head<2>() = -across / impl.config.rotor_drag_1ps;
-          const Eigen::Vector3d drag_velocity = rotation * body_velocity;
-          for (int axis = 0; axis < 3; ++axis) {
-            const Eigen::Vector3d direction = degenerate.col(axis);
-            if (direction.isZero()) {
-              continue;
-            }
-            const Eigen::Matrix<double, 6, 1> cross =
-                impl.covariance.rightCols<3>() * direction;
-            const Eigen::Matrix<double, 6, 1> drag_gain =
-                cross / (direction.dot(cross.tail<3>()) + variance);
-            const double drag_innovation =
-                direction.dot(drag_velocity - corrected_velocity);
-            corrected_position += drag_gain.head<3>() * drag_innovation;
-            corrected_velocity += drag_gain.tail<3>() * drag_innovation;
-            impl.covariance -= drag_gain * cross.transpose();
-          }
-          drag_fused = true;
+          holdAxes(rotation * body_velocity, variance);
+          axis_held = true;
         }
       }
       // The outside height: with every axis observed the pose's z teaches
@@ -682,8 +719,8 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
   }
   // The IMU alone carries a degenerate axis only so long (the
   // configuration's word on r3176); the run ends with a scan that observes
-  // every axis, or whose degenerate axis took the rotors' drag.
-  if (healthy && estimate.degenerate_axes > 0U && !drag_fused) {
+  // every axis, or whose degenerate axis took a velocity along itself.
+  if (healthy && estimate.degenerate_axes > 0U && !axis_held) {
     if (impl.degenerate_since_ns == 0) {
       impl.degenerate_since_ns = stamp_ns;
     }
