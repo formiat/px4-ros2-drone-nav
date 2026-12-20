@@ -368,8 +368,10 @@ private:
     passes_.distance_m = command->distance_m;
     passes_.face = command->face;
     way_ = InspectionWay{box_minimum_, box_maximum_, command->distance_m};
-    // The box grown by the distance: every face's side, where its viewpoints stand.
+    // The box grown by the distance: every face's side, where its viewpoints
+    // stand, and nothing outside it (F25).
     SurveyConfig config = survey_config_;
+    config.frontiers_outside_volume = false;
     const double grow = command->distance_m;
     config.volume_minimum =
         Point3{box_minimum_.x - grow, box_minimum_.y - grow, box_minimum_.z - grow};

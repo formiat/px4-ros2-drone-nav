@@ -326,7 +326,10 @@ looks along the heading, level, so the top of a box is flown over by nobody.
 **The flight.** The mission is the survey node's mode
 (`enable_inspection_mission`; specification F25 and K110). First the vehicle
 surveys the box grown by d, so that a face its sensor has not seen is looked
-at and never guessed; a survey that finds nothing to fly to from where the
+at and never guessed, and reads frontiers in that box alone (the survey
+mission also follows the unknown outside its volume within the sensor's
+reach, which round an object in a hall took the lidar set through the city
+before the first pass: r5600, r5601); a survey that finds nothing to fly to from where the
 vehicle is, outside that volume, flies to the volume's nearest point and
 begins again there. Then the passes: the memory's measured surface inside
 the box, each cell with the normal of the plane the depth points through it

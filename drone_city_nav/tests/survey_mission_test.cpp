@@ -720,6 +720,11 @@ TEST(SurveyMissionTest, AFrontierOutsideTheVolumeIsReadWhenItLeadsIntoIt) {
   const SurveyReading unseen =
       readSurvey(grid, Point3{6.0, 4.0, 2.0}, short_reach, {}, {});
   EXPECT_EQ(unseen.frontier_cells, 0U);
+  // An inspection's survey reads its volume alone.
+  SurveyConfig inside = volume;
+  inside.frontiers_outside_volume = false;
+  const SurveyReading alone = readSurvey(grid, Point3{6.0, 4.0, 2.0}, inside, {}, {});
+  EXPECT_EQ(alone.frontier_cells, 0U);
 }
 
 // The volume is the level under a hall's floor, reached through an opening in

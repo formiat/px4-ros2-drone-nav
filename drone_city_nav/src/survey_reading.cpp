@@ -275,6 +275,9 @@ struct Lattice {
     if (from == 0) {
       return to == 0;
     }
+    if (!config->frontiers_outside_volume) {
+      return false;
+    }
     const double reach_cells = config->sensor_reach_m / grid->bounds().resolution_m;
     return to <= from && static_cast<double>(to) <= reach_cells * reach_cells + 1.0e-9;
   }

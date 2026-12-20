@@ -50,6 +50,14 @@ struct SurveyConfig {
   // inside it; the vehicle may route outside it.
   Point3 volume_minimum{};
   Point3 volume_maximum{};
+  // Whether a frontier outside the volume that leads into it is read (a
+  // volume reached round the outside, r3151). An inspection reads its box
+  // grown by the distance alone: within the 3D lidar's reach of an object in
+  // a hall the frontiers outside led the vehicle through the city and a
+  // level down before the first pass (r5600: 25 frontiers in 56 s, then an
+  // entry of 145 m given up on its time), and a face reached by a way longer
+  // than the object's size is closed all the same (K128).
+  bool frontiers_outside_volume{true};
   // The band of heights the planner flies in, which bounds the flood (K16).
   FlightEnvelopeConfig envelope{};
   double body_radius_m{0.55};
