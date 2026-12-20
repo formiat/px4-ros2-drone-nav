@@ -2780,6 +2780,17 @@ and the moving layer as what sees a person without a network; where each
 part of the stack falls on the mission; a continuous objective, visibility
 as a cost, a law for the lost target and a standoff from a body.
 
+**A warehouse's stock count as a mission** (the owner's idea of 2026-12-19,
+not begun and not decided): [related_work.md](related_work.md), "How
+Products Count A Warehouse's Stock", holds who sells it and on what, how a
+count is ordered and what comes back, what is read and what cannot be, how
+the drones know where they are among racks that repeat, and eleven
+proposals: the flight is the patrol and the inspection already here; the
+reading of a code needs no network; the camera's lens decides which codes
+can be read; an empty place is the obstacle memory's to tell; the rack's
+location labels as fiducials; a table of exceptions with a picture each; a
+warehouse world to fly it in.
+
 **No demonstration video of the patrol or the inspection** (the owner's
 decision of 2026-12-18). A vehicle flying through points given beforehand
 shows nothing worth a video. A video of a mission is recorded when both of

@@ -814,6 +814,245 @@ all assume the detector.
     law treats it so; the documents call the stack a simulation and name no
     use.
 
+## How Products Count A Warehouse's Stock
+
+What drones do in a warehouse where a person with a scanner and a lift
+counted before: they fly the aisles, read the labels on the pallets and
+tell the warehouse's records where the two disagree. The owner's idea of
+2026-12-19 for a mission here ("an inspector of a warehouse's stock that
+flies between the racks and scans the codes"), read that day in the
+products' pages, the trade press and the research; **read it before such a
+mission is designed**. A statement stands on the page linked beside it,
+opened that day; "(the search's reading)" marks one read through a search's
+summary, "(the vendor's)" one that is marketing nobody checked, "(not
+opened)" one from memory of a standard. Nothing of it is built here; the
+last part is proposals.
+
+**In one sentence.** A stock count by drone is a patrol of rack faces
+without GNSS, in aisles a metre and a half wide, mostly at night with no
+people about, whose product is not the flight but a short list of places
+where the picture and the warehouse's records differ; the flying is sold
+as needing nothing installed, the reading is of the labels that are
+already there, and what the drone cannot see from the aisle it does not count.
+
+### Who Sells It And What They Fly
+
+- **Corvus Robotics** (Corvus One). A drone of its own with 14 cameras,
+  "only cameras and neural networks", no beacon, reflector, sticker or
+  Wi-Fi for its position; it works with the lights on or off and beside
+  the people at work; a dock at the end of a rack charges it and takes its data
+  ([MIT News](https://news.mit.edu/2024/corvus-autonomous-drones-precisely-track-warehouse-inventories-1220)).
+  Its stack is visual-inertial SLAM, a dense volumetric map and motion
+  planning on board, on ROS with PX4 for the flight control; 200 to 400
+  pallet positions an hour a drone, the recharge counted in
+  ([IEEE Spectrum](https://spectrum.ieee.org/drone-warehouse-corvus-robotics)).
+- **Gather AI.** Bought drones, never its own: DJI's first, and since 2025
+  ModalAI's Starling 2 Logis beside them, "powered by ModalAI's VOXL 2
+  autopilot", which flies aisles 4 feet 5 inches wide where the DJI needs
+  5 feet 4; 900 pallets an hour before and 1 500 with it, 99.9 percent
+  accuracy (the vendor's;
+  [ModalAI](https://www.modalai.com/pages/gather-ai)). A person starts and
+  ends each mission and the drone flies the aisle by itself, nobody at a
+  stick
+  ([Modern Materials Handling, Barrett](https://www.mmh.com/article/automation_where_it_counts_at_barrett)).
+  It raised 40 million dollars in February 2026 (the search's reading).
+- **Verity.** A system of drones and chargers, begun with IKEA in 2020:
+  more than 100 drones in 16 of its sites by 2023
+  ([Popular Science](https://www.popsci.com/technology/ikea-drone-warehouse/)),
+  250 in 73 by a later count (the search's reading); more than 100
+  warehouses and millions of unattended checks a month
+  (the vendor's;
+  [ISA](https://www.isa.org/web/acom/article/verity-on-maersk-rfid-tech-autonomous-drones)).
+  What the site gives it: power for the chargers and a network at the
+  chargers, "which mostly is just Wi Fi"; two drones in a small site, "more than 10 of them, but
+  always less than 20" over a million square feet
+  ([JLL, D'Andrea](https://www.jll.com/en-us/podcasts/podcast-how-drone-tech-is-changing-warehouse-management)).
+- **A person flying a bought drone.** Aeriu's customers fly a DJI Mavic 2
+  Pro by hand, in the slow mode, the work area closed to everybody else,
+  and a cloud service reads the pictures
+  ([DJI](https://enterprise-insights.dji.com/blog/drone-barcode-warehousing-with-aeriu)).
+  PINC's customer who flew by hand "crashed"
+  ([Modern Materials Handling](https://www.mmh.com/article/warehouse_drones_ready_for_digital_inventory_management)).
+- **A drone on a ground robot.** The ground vehicle navigates and carries
+  the battery, the drone only rises along the rack: doks. innovation's
+  inventAIRy XL, out of Fraunhofer IML's InventAIRy project of 2014, "in
+  excess of 2000 rack locations per autonomous mission" (the vendor's; the
+  search's reading); Cypher Robotics' Captis, a drone tethered to a mobile
+  robot
+  ([Modern Materials Handling](https://www.mmh.com/article/eyeing_vision_for_inventory_improvements/Gather_AI)).
+- **No drone at all.** Dexory's ground robot raises a tower of cameras up
+  to 14 m and reads a whole rack in one pass of the aisle, "up to 10,000
+  locations per hour", and says of drones what a rival would: short
+  flights, aisles closed, crashes, clearances (the vendor's;
+  [Dexory](https://hub.dexory.com/inventory-drones-alternative)). Vimaan
+  began with drones and moved to cameras and sensors on lift trucks and at
+  the doors (Modern Materials Handling, above).
+
+### How The Count Is Ordered And What Comes Back
+
+- **Ordered by a calendar or by a place, not by a pilot.** Corvus's
+  customers set no-fly zones, flight behaviours and a schedule (MIT News);
+  its software is like a calendar's, and a spot check of named places can
+  be asked for (Modern Materials Handling). Gather AI's mission is a
+  section of an aisle set beforehand, typically every licence plate of ten
+  full bays, in a site of 34 aisles of 26
+  bays and 10 levels (Barrett).
+- **The warehouse's system is the record; the drone brings exceptions.**
+  The scan goes to the customer's warehouse management system, the record
+  of what is where, and each difference comes sorted by kind with a
+  resolution suggested (MIT News). What the people get is "a
+  concise list of items to verify rather than randomly going out and
+  starting to count"
+  ([TechTarget](https://www.techtarget.com/searchenterpriseai/feature/Autonomous-warehouse-drones-streamline-inventory-control)).
+  A person still looks: a blurred picture is zoomed until the plate reads
+  (Barrett), and IKEA's staff review what the drones bring (Popular
+  Science).
+- **What the numbers are.** A warehouse counted once a quarter carries
+  "error rates of four to five percent"; counted nightly, "close to zero"
+  (D'Andrea, JLL). Twice a year becomes once a week or more (MIT News);
+  one pass that took a counter two months becomes 52 a year (TechTarget).
+  1 200 places a day with one operator against 800 with four counters
+  (TechTarget); "$1.50 per scan" by hand against "10 to 20 cents" (Barrett).
+
+### What Is Read
+
+- **The labels that are already there.** The pallet's licence plate (a
+  barcode), the rack's location label, text beside them: PINC reads
+  printed text, barcodes and handwriting, and learns how the site labels
+  its stock; "drone-based technology has to work within existing
+  infrastructure and labeling practices" (Modern Materials Handling; the
+  search's reading of the quotation). Gather AI reads barcodes, text, lot
+  codes, expiry dates and counts of cases, and the empty place (Modern
+  Materials Handling). The codes are mostly one-dimensional; a QR code is
+  the exception, where the site prints one.
+- **By pictures first, decoded after.** The drones photograph and a
+  service reads: in the cloud at Verity and Aeriu, with more than "10 data
+  points with every image" at Gather AI. Nobody describes a scanner's laser
+  on a drone.
+- **Only what faces the aisle.** The stock has to stand before the drone;
+  an analyst doubts the count for that reason, the drone seeing the front
+  of a pallet and no more (Modern Materials Handling). Forward picking
+  areas are not flown, the codes there being out of sight, and the site
+  keeps its labels in one place on every pallet and lets no pallet
+  overhang (Barrett). Depth pictures are sold for "double deep
+  racking" (ModalAI).
+- **Radio where sight ends.** Verity added an RFID reader for "inventory
+  beyond line of sight", "inside and beyond boxes": 1 500 flights, 80
+  million reads of 1.25 million tags, each tag given a place (ISA). MIT's
+  research of 2017 read tags tens of metres away with a mean error of
+  19 cm (Modern Materials Handling). Fraunhofer's first InventAIRy drone
+  carried an RFID reader beside two cameras and a 3D lidar
+  ([Beul et al.](https://arxiv.org/abs/1809.06628)).
+
+### How The Drone Knows Where It Is
+
+- **No satellite, and a place that repeats itself.** Walls, ceilings and
+  shelves look alike and the stock changes all the time; "being able to do
+  place recognition at the granularity that we need while everything is
+  changing is really hard" (Corvus's CTO, IEEE Spectrum). The research
+  says the same: no GNSS, layouts symmetric and repeating, and at height a
+  small error of attitude is a large one of position
+  ([Chaffilla et al.](https://www.mdpi.com/2504-446X/9/11/792)).
+- **A map made once, kept by the flights.** Corvus installs docks and
+  measures the place roughly with tape, and the drones fill in the rest
+  (MIT News); one map of the operating area, of geometry and of meaning,
+  updated on every flight, with the building's structure and things that
+  seldom move taken into the SLAM for its loop closures (IEEE Spectrum). Verity maps on site to confirm "the drones can
+  fly everywhere where they're supposed to fly" (JLL). A site is set up in
+  a week (both).
+- **Nothing stuck on the racks, as a selling point.** Every vendor says it;
+  the markers in Corvus's own video are its test hall's, for the truth to
+  compare with (IEEE Spectrum).
+- **The codes themselves as landmarks, in research.** WareVision corrects
+  the drone's position by the barcodes it has read and shortens the flight
+  by where they are (the search's reading). A ground robot localized on a
+  floor plan with the drone held over it by ArUco markers needs no map of
+  the racks at all (Chaffilla et al.).
+- **Lidar was the first answer, cameras the sold one.** Fraunhofer's drone
+  ran SLAM on a 3D lidar (Beul et al.); the products fly on cameras.
+
+### When And Beside Whom
+
+- **At night, or in an aisle closed for it.** Verity "flies at night"
+  (JLL), IKEA's while the sites are closed (Popular Science); Corvus's
+  customers often fly the third shift, when the warehouse is dark; the
+  rule for people is "if you see a drone in an aisle, just don't go in
+  until it's done" (IEEE Spectrum). Gather AI's aisle is closed with
+  cones, the flight in a break or near a shift's end (Barrett).
+- **The battery is the cycle.** Docks at the rack ends; ten minutes of
+  flight to twenty of charge at Verity (the search's reading); weeks
+  unattended at Corvus (IEEE Spectrum). The ground robots' whole argument
+  is this one (Dexory).
+- **Cold.** Gather AI flies down to -20 °F (Modern Materials Handling).
+- **Not everywhere it was put.** At Maersk's first site with Verity's
+  drones they no longer fly, and no reason is given
+  ([Supply Chain Dive](https://www.supplychaindive.com/news/Maersk-verity-drones-warehouse-management/628296/)).
+
+### What It Means For A Mission Here (Proposals)
+
+1. **Of the three missions read, this is the one the stack is made for.**
+   The products' inspection is of the open air and their following is
+   high and on GNSS; the count is indoors, without GNSS, in aisles 1.35 m
+   wide, in the dark, among racks nobody may touch: the obstacle memory,
+   the planner, the stopping laws and the carried light are the whole of
+   it. One of the three sellers builds on PX4 and ROS as this stack does,
+   and another on the VOXL 2 that roadmap item 37 supports.
+2. **The flight is the two missions already here.** An aisle's route flown
+   bay after bay is the patrol (R10); a rack face looked at from
+   viewpoints at a set distance is the inspection (R11), the face given as
+   the box it is. What is new is the reading and the tie of each reading to
+   a place, not the flying.
+3. **Reading a code is not a network's work.** Decoders of QR and of
+   one-dimensional codes are classical and open; that is inside the
+   owner's rule on networks. What the products add with networks (text,
+   dates, counts of cases) stays a proposal for the owner.
+4. **The camera decides more than the code.** The pair's picture is 1 280
+   pixels over 120 degrees: 2.7 mm a pixel at 1 m, 5.4 mm at 2 m. A
+   one-dimensional licence plate has bars of half a millimetre to a
+   millimetre (GS1's logistic label; not opened) and cannot be read by it
+   at any distance the vehicle keeps; a QR code 20 cm wide is three pixels
+   a module at 1 m. Either the simulated warehouse carries large QR codes,
+   which is the owner's idea as said, or the vehicle carries a reading
+   camera with a narrow lens. The first measurement is which codes the
+   pair reads from the inspection's distance.
+5. **An empty place is the memory's to tell.** The products find it with a
+   network over pictures; here the obstacle memory already says whether a
+   storage position holds a surface. Occupied without a code read, a code
+   read where none is expected and empty where one is are three findings
+   with no network in them.
+6. **A location's label is a fiducial given for nothing.** The inspection's
+   study proposed a fiducial at the start for a shared frame; a rack's
+   location labels are hundreds of them, each naming its place. Read, they
+   tie the estimate to the warehouse's own addresses and answer the
+   repeating aisles that the products call their hardest problem. To
+   measure before building: how often the memory's place recognition
+   confuses two aisles of one simulated warehouse.
+7. **The result is a table of exceptions with a picture for each.** The
+   order is a list of places and what the records hold there (a file
+   standing for the warehouse's system); the answer is, for each place,
+   what was read, and the kept frame where the two differ, for a person to
+   judge. The order goes through the flight supervisor as every command
+   does (roadmap item 59).
+8. **It needs a world.** A warehouse is a new location: racks 10 m high,
+   aisles from 1.35 m, pallets with codes, some of them wrong by the
+   scenario's hand (missing, moved, unlabelled, turned away). What the
+   mission is accepted by would be: the share of the visible codes read,
+   the share tied to the right place, no finding invented, no contact.
+9. **What it will not do, to be said with it.** Only the front of a rack is
+   counted; a pallet behind another and a label on the far side are not.
+   The products answer with radio, which a simulator of cameras does not
+   show.
+10. **The battery and the dock are part of the mission, not after it.** The
+    return on a low battery exists (R1); a count longer than one battery
+    needs the return, the charge and the route taken up where it was left.
+11. **As a product it is a taken place; as a demonstration it is the best
+    of the three.** Three funded sellers, a ground robot that counts
+    faster and a history of pilots that stopped: the project does not
+    enter that market by flying an aisle. It shows there what it claims
+    everywhere else, and in a picture anybody understands. It also meets
+    the owner's condition for a mission's video in one part: the vehicle
+    itself finds what it reports.
+
 ## The Licence Rule
 
 This project is MIT. Code may be taken, with its copyright notice kept, from
