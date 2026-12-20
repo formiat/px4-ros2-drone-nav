@@ -2780,16 +2780,10 @@ and the moving layer as what sees a person without a network; where each
 part of the stack falls on the mission; a continuous objective, visibility
 as a cost, a law for the lost target and a standoff from a body.
 
-**A warehouse's stock count as a mission** (the owner's idea of 2026-12-19,
-not begun and not decided): [related_work.md](related_work.md), "How
-Products Count A Warehouse's Stock", holds who sells it and on what, how a
-count is ordered and what comes back, what is read and what cannot be, how
-the drones know where they are among racks that repeat, and eleven
-proposals: the flight is the patrol and the inspection already here; the
-reading of a code needs no network; the camera's lens decides which codes
-can be read; an empty place is the obstacle memory's to tell; the rack's
-location labels as fiducials; a table of exceptions with a picture each; a
-warehouse world to fly it in.
+**A warehouse's stock count as a mission** (the owner's idea of
+2026-12-19): item 65, a proposal with its stages; how the products do it is
+in [related_work.md](related_work.md), "How Products Count A Warehouse's
+Stock".
 
 **No demonstration video of the patrol or the inspection** (the owner's
 decision of 2026-12-18). A vehicle flying through points given beforehand
@@ -3770,6 +3764,137 @@ from what was measured, are of use in narrow roles, by falling return:
 Extracting planes from every depth frame costs milliseconds of a core a
 frame (an estimate) on the stereo set, where the processor is the bound
 already: not proposed.
+
+## 65. The Inventory Of A Warehouse: Labels Read Along The Racks
+
+**Type:** product, a mission of item 47; the owner's discussion and draft of
+2026-12-19, entered with its sources opened. Not in 1.0. A proposal:
+nothing here is built or measured, and the thresholds below are the owner's
+to set.
+
+**Hard prerequisites:** item 47's inspection of an object (F25, K110), whose
+passes at a set distance this mission flies along a face instead of round a
+box. **Validation prerequisites:** the warehouse world of stage 1; item 59's
+interface for the order.
+
+**Why.** Warehouses count their stock by people on lifts; drones that fly the
+aisles at night and read the labels are sold today (Corvus Robotics, Verity,
+Gather AI), and their competitor is a ground robot with a mast (Dexory, up
+to 14 m). The products fly indoors with no satellite signal and no compass;
+Corvus's drone keeps a map made at installation and updated every flight,
+localises by visual-inertial SLAM over a dense volumetric map and runs its
+autonomy on ROS and PX4, all on board
+([IEEE Spectrum](https://spectrum.ieee.org/drone-warehouse-corvus-robotics)):
+this stack's architecture. Of the missions weighed in the owner's
+discussions it is the nearest to the core, it is measurable against a truth,
+and it observes no person. How the products do it is in
+[related_work.md](related_work.md), "How Products Count A Warehouse's
+Stock", read before stage 0.
+
+**The mission.** The order is an aisle's face as a box in the map frame, its
+levels, and a distance d (as F25: the code knows no warehouse by name, I5).
+The vehicle flies the face level by level at d, its reading camera on the
+face, and logs every code it decodes with the camera's pose and the time.
+What a warehouse system expects at each location is the station's (item 59),
+not the vehicle's: the vehicle reports what it read and where, and the
+station compares. An aisle closed for work is an aisle the station does not
+order; it is no prohibition in the memory (I2). The mission adds no law of
+its own.
+
+**What the stack cannot do today, by its own numbers** (estimates; stage 0
+measures them):
+
+- **An aisle's width.** The clearance law at rest is the envelope's 0.82 m,
+  and with the estimate's 0.33 m and a voxel a viewpoint stands clear at
+  1.40 m from a surface (K110). An aisle flown down its middle with that
+  margin is some 2.8 m wide. The products fly narrower ones: Corvus from
+  1.27 m, and 1.78 m at GNC's reserve with a vehicle of 1.17 m
+  ([DroneXL](https://dronexl.co/2026/06/27/corvus-robotics-drones-gnc-98-day/)).
+  The airframe is not what binds (the x500 is smaller than Corvus's
+  vehicle); the envelope's margin and the 0.25 m voxel are.
+- **The camera.** The stereo set's left camera spreads 120 degrees over 1280
+  pixels: at 1.4 m a pixel is some 3.8 mm of the face. A pallet's SSCC is
+  carried in a GS1-128 bar code alone, its bars from 0.495 to 0.94 mm wide
+  (GS1's guides, read through a search); read at two pixels a bar it needs
+  0.25 to 0.5 mm a pixel, a view of 13 to 26 degrees over 1280 pixels at
+  1.4 m. A tag of 146 mm (AprilTag 36h11) is read by the camera as it is,
+  four or five pixels a cell. The lidar set's thermal camera does not read
+  print.
+- **Aisles that look alike.** Item 41's closures may close on the
+  neighbouring aisle: the racks and the walls stay and look the same while
+  the goods change. A tag at each aisle's end, or the location labels a
+  warehouse already carries on its beams, gives an absolute fix by a
+  program (item 50 is not needed).
+- **The speed.** A code is read from a frame held still or a slow pass
+  without blur (Corvus flies at a walking pace); R3's speeds bind the legs
+  between aisles, not the passes.
+
+**Stage 0** (reading, no mission): (1) the narrowest aisle the stack flies
+as it is, on both sensor sets, its least true clearance read by
+`tools/body_truth_clearance.py`, and what would narrow it (the envelope's
+margin, a finer voxel near the faces, the estimate's error between racks);
+(2) the reading camera: the pixels a millimetre a GS1-128 SSCC, a QR code
+and a tag need, the camera that gives them (a second camera looking
+sideways, or the vehicle's yaw toward the face), its cost in the renderer's
+real-time factor; (3) the decoder, a program: ZXing-C++, ZBar, OpenCV's QR
+detector, AprilTag 3. Their licences are named from memory (Apache-2.0,
+LGPL-2.1, Apache-2.0, BSD-2-Clause) and are read in their repositories
+before any is proposed.
+
+**Stage 1** (the world): a warehouse generated with a seed, as item 63's
+ground is: rows of racks with levels and beams, pallets, a unique code on
+each pallet's face drawn as a texture, a location label on each beam, a tag
+at each aisle's end, aisles of three widths; its truth: every label's code
+and pose beside the truth grid every world carries; and the warehouse
+system's file, what each location holds, with discrepancies planted in it (a
+pallet missing, one moved, one whose label differs). The candidates already
+weighed (AWS RoboMaker Small Warehouse under MIT, some 18 by 25 by 15 m, and
+Industrial-Warehouse) are a check of the loader, not of the mission
+([environment_candidates.md](environment_candidates.md)).
+
+**Stage 2** (the mission): the inspection's passes along a face, level by
+level; the decoder's node; the codes logged with their poses; the station's
+comparison with the file.
+
+### Measurement And Completion
+
+Proposed, for the owner to set (a requirement of the specification, as R11
+for the inspection): of the aisle's labels by the truth at least 0.95
+decoded, each attributed to its location by the camera's pose (within half a
+pallet's width); every planted discrepancy found and none reported where
+there is none; no contact, home, landed and disarmed; on each sensor set
+whose camera reads the codes; the narrowest aisle flown named. The time per
+location is recorded beside the products' figures (Corvus: 200 to 400
+positions an hour a drone with its recharges) as context and not as a
+requirement.
+
+**Among item 47's missions** (the owner's discussion of 2026-12-19). The
+nearest to the core is not the simplest. What the warehouse needs beyond
+the mission is a world of its own (the largest part), a reading camera, a
+decoder and, for the products' aisles, a narrower clearance than the laws of
+K110 give. Of the missions item 47 leaves open (the search by heat, the
+following of a target, the relay, the dock), the search by heat is the
+simplest by the agent's estimate: the survey's frontiers, the thermal core's
+warm body (K64) and the moving layer's bodies (K65, K66) exist, Urban holds
+walking bodies, and what is left is a mode of the survey that reports the
+bodies it found with their places, accepted by the share of the truth's
+bodies found; on the lidar set alone, which carries the thermal camera. It
+is also half of the owner's condition for a mission's video (2026-12-18):
+the vehicle detects its target itself. The order proposed, by the work
+each needs and not measured: the search by heat; this item on wide aisles
+(some 3 m) with codes the stereo set's camera reads (large QR codes or
+tags); this item on the products' aisles and GS1-128 labels; the following
+of a target; the relay, after item 48.
+
+**Not in this item:** the dock and its charging (item 47's shared part);
+several vehicles over one warehouse (item 48: the station handing out aisles
+is the fleet's central tasking); RFID; counting cases in a picture (item 50);
+flight in the dark (item 17's darkness answers part of it).
+
+To be decided by the owner: whether the item is opened, and whether before
+or after the search by heat; whether the aisle's width is a goal of its own
+(the narrow aisles of the products) or the mission is accepted on wide
+aisles first; the reading camera.
 
 ## Completed
 
