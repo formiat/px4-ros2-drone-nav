@@ -605,6 +605,23 @@ Missing or outside-cache distance evidence is neutral. The derived field
 supplies soft risk exposure and bounded controller queries; exact raw occupancy
 remains authoritative for hard swept-footprint validation.
 
+The field's query is a bound, not a distance: from the centre of the voxel a
+sample of the body stands in to the centre of the nearest occupied voxel, less
+the sample's place in its own voxel, less a voxel's half diagonal. A sample in
+the layer of voxels beside an occupied one reads nought, so the bound holds a
+body one whole voxel off every occupied voxel, and the voxel's own face stands
+up to a voxel before the surface it holds: where a patrol crawled with a
+contact, the true envelope stood 0.33 m over the reading on the lidar and
+0.39 m on the stereo set, 0.22 m of it the query, 0.10 to 0.13 m the voxel's
+face, and the laying and the estimate next to nothing
+(`tools/memory_surface_gap.py`; a flight's scans laid again by the true pose
+with `tools/true_pose_bag.py` and `tools/replay_memory.sh`). The clearance laws
+of the motion under execution, of the route and of the column of a vertical
+motion therefore read the occupied voxels themselves where the bound reads
+under the tube of the speed a contact is left at (0.075 m), up to that tube
+(specification K130): a body the voxels show clear by that much is not in
+contact. The rollouts on the device keep the bound.
+
 The no-static field indexes only confirmed occupied sources that can influence
 the capped local output window. Immutable 8-cubed chunks are shared across
 compatible revisions, while inserted or removed sources invalidate only their

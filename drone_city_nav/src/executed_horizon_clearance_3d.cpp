@@ -1,10 +1,14 @@
 #include "drone_city_nav/executed_horizon_clearance_3d.hpp"
 
+#include "drone_city_nav/raw_occupancy_clearance_3d.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
 #include <optional>
+
+#include "swept_footprint_internal.hpp"
 
 namespace drone_city_nav {
 namespace {
@@ -26,6 +30,79 @@ namespace {
 // floor by the estimate put the feet on it (r1184).
 constexpr double kEstimateVerticalErrorM{0.5};
 
+// The largest uniform inflation of a footprint swept from `first` to `second`
+// that clears the occupied voxels' boxes, no more than `cap_m`, over a cover
+// of the sweep `step_m` a step: the footprint at each step's middle, grown by
+// half the step.
+[[nodiscard]] double sweptVoxelMarginM(const ObservedOccupancyGrid3D& occupied,
+                                       const Point3& first, const Point3& second,
+                                       SweptFootprintConfig footprint,
+                                       const double step_m, const double cap_m) {
+  footprint.sweep_step_m = step_m;
+  const auto cover = swept_footprint_detail::makeConservativeSweepCover3D(
+      first, FootprintBodyAxis{}, second, FootprintBodyAxis{}, footprint);
+  if (!cover.valid()) {
+    return 0.0;
+  }
+  const SweptFootprintConfig swept = swept_footprint_detail::inflatedSweepFootprint(
+      footprint, cover, FootprintBodyAxis{});
+  const RawClearanceBody3D body{.radius_m = swept.radius_m,
+                                .lower_extent_m = swept.lower_extent_m,
+                                .upper_extent_m = swept.upper_extent_m};
+  double margin_m = cap_m;
+  for (std::size_t interval = 0U; interval < cover.interval_count && margin_m > 0.0;
+       ++interval) {
+    const double ratio = (static_cast<double>(interval) + 0.5) /
+                         static_cast<double>(cover.interval_count);
+    margin_m = rawBodyInflationMargin3D(
+        occupied, swept_footprint_detail::interpolateSweepPosition(cover, ratio), body,
+        margin_m);
+  }
+  return margin_m;
+}
+
+// The clearance the laws read for a footprint swept from `first` to `second`,
+// given the field's answer for it (specification K130). The field's query is
+// a bound: from the centre of the voxel a sample of the footprint stands in
+// to the centre of the nearest occupied voxel, less the sample's place in its
+// own voxel, less a voxel's half diagonal. A sample in the layer of voxels
+// beside an occupied one reads nought by it, so the footprint was held a whole
+// voxel off every occupied voxel, whose own face stands up to a voxel before
+// the surface it holds: in a shaft's throat the laws read a contact where the
+// true body kept 0.45 m (r5453, r5181, r5525: the bound 0.22 m under the
+// voxels at the mean, 0.39 at the most). Where the bound reads under the tube
+// of the speed a contact is left at (kOccupiedVoxelReadingM) the occupied
+// voxels are read themselves: the largest uniform inflation of the footprint
+// that clears their boxes, no more than that tube. Both are lower bounds of
+// the distance to the voxels and the larger stands, so a surface is never
+// read farther than the face of the voxel that holds it, and the voxels'
+// reading by itself admits no more than the speed the laws already call safe
+// at a contact: a body the voxels show clear by that tube is not standing in
+// them, and no more is said of it. Without the occupancy the bound stands.
+[[nodiscard]] double sweptClearanceM(const EsdfGrid3D& grid,
+                                     const ObservedOccupancyGrid3D* const occupied,
+                                     const Point3& first, const Point3& second,
+                                     const SweptFootprintConfig& footprint,
+                                     const double bound_m) {
+  const double voxel_m = static_cast<double>(grid.resolution_m);
+  if (occupied == nullptr || grid.depth <= 1 || !(voxel_m > 0.0) ||
+      !(bound_m < kOccupiedVoxelReadingM)) {
+    return bound_m;
+  }
+  // The bound's own cover first, a voxel a step: a footprint grown by half
+  // of that which the voxels still leave the tube is clear by it, and most
+  // are. The rest are read an eighth of a voxel a step, so that the cover
+  // costs the reading no more than a sixteenth.
+  if (sweptVoxelMarginM(*occupied, first, second, footprint, footprint.sweep_step_m,
+                        kOccupiedVoxelReadingM) >= kOccupiedVoxelReadingM) {
+    return kOccupiedVoxelReadingM;
+  }
+  return std::max(bound_m,
+                  sweptVoxelMarginM(*occupied, first, second, footprint,
+                                    std::min(footprint.sweep_step_m, 0.125 * voxel_m),
+                                    kOccupiedVoxelReadingM));
+}
+
 // The physical body alone, for the clearance a constrained sample's body keeps.
 [[nodiscard]] SweptFootprintConfig
 bodyFootprint(const SweptFootprintConfig& footprint) {
@@ -45,6 +122,7 @@ bodyFootprint(const SweptFootprintConfig& footprint) {
 // does unshifted.
 [[nodiscard]] double bodyClearanceM(const EsdfGrid3D& grid,
                                     const std::span<const float> esdf_m,
+                                    const ObservedOccupancyGrid3D* const occupied,
                                     const Point3& first, const Point3& second,
                                     const SweptFootprintConfig& body) {
   const double resolution_m = static_cast<double>(grid.resolution_m);
@@ -54,11 +132,15 @@ bodyFootprint(const SweptFootprintConfig& footprint) {
           : kEstimateVerticalErrorM;
   double clearance_m = std::numeric_limits<double>::infinity();
   for (const double shift_m : {0.0, -error_m, error_m}) {
+    const Point3 shifted_first{first.x, first.y, first.z + shift_m};
+    const Point3 shifted_second{second.x, second.y, second.z + shift_m};
     const DerivedFootprintClearance3D clearance = querySweptFootprintClearance3D(
-        grid, esdf_m, Point3{first.x, first.y, first.z + shift_m},
-        Point3{second.x, second.y, second.z + shift_m}, body);
+        grid, esdf_m, shifted_first, shifted_second, body);
     if (clearance.evidence.known_clearance_observed) {
-      clearance_m = std::min(clearance_m, clearance.evidence.minimum_known_clearance_m);
+      clearance_m =
+          std::min(clearance_m,
+                   sweptClearanceM(grid, occupied, shifted_first, shifted_second, body,
+                                   clearance.evidence.minimum_known_clearance_m));
     }
   }
   return clearance_m;
@@ -166,7 +248,8 @@ ExecutedHorizonClearance3D measureExecutedHorizonClearance3D(
     const EsdfGrid3D& grid, const std::span<const float> esdf_m,
     const SweptFootprintConfig& footprint, const double constraint_clearance_m,
     const ObservedOccupancyGrid3D* const memory, const double memory_obstacle_size_m,
-    const LatestSensorClearSight3D* const sight) {
+    const LatestSensorClearSight3D* const sight,
+    const ObservedOccupancyGrid3D* const occupied) {
   ExecutedHorizonClearance3D result;
   if (horizon.states.size() < 2U ||
       first_remaining_state_index + 1U >= horizon.states.size() || esdf_m.empty() ||
@@ -192,13 +275,16 @@ ExecutedHorizonClearance3D measureExecutedHorizonClearance3D(
       result.unobserved_distance_m = travelled_m;
     }
     if (clearance.evidence.known_clearance_observed) {
-      const double clearance_m = clearance.evidence.minimum_known_clearance_m;
+      const double clearance_m =
+          sweptClearanceM(grid, occupied, first, second, footprint,
+                          clearance.evidence.minimum_known_clearance_m);
       result.minimum_clearance_m = std::min(result.minimum_clearance_m, clearance_m);
       if (clearance_m < constraint_clearance_m) {
         result.constrained_samples.push_back(ConstrainedHorizonSample3D{
             .distance_m = travelled_m,
             .clearance_m = clearance_m,
-            .body_clearance_m = bodyClearanceM(grid, esdf_m, first, second, body)});
+            .body_clearance_m =
+                bodyClearanceM(grid, esdf_m, occupied, first, second, body)});
       }
     }
     travelled_m += segmentLength(first, second);
@@ -211,7 +297,8 @@ measureRouteClearance3D(const std::span<const RouteSample3D> route,
                         const double from_station_m, const double lookahead_m,
                         const EsdfGrid3D& grid, const std::span<const float> esdf_m,
                         const SweptFootprintConfig& footprint,
-                        const double constraint_clearance_m) {
+                        const double constraint_clearance_m,
+                        const ObservedOccupancyGrid3D* const occupied) {
   ExecutedHorizonClearance3D result;
   if (route.size() < 2U || !std::isfinite(from_station_m) ||
       !std::isfinite(lookahead_m) || !(lookahead_m > 0.0) || esdf_m.empty() ||
@@ -230,14 +317,16 @@ measureRouteClearance3D(const std::span<const RouteSample3D> route,
     const DerivedFootprintClearance3D clearance = querySweptFootprintClearance3D(
         grid, esdf_m, previous, sample.position, footprint);
     if (clearance.evidence.known_clearance_observed) {
-      const double clearance_m = clearance.evidence.minimum_known_clearance_m;
+      const double clearance_m =
+          sweptClearanceM(grid, occupied, previous, sample.position, footprint,
+                          clearance.evidence.minimum_known_clearance_m);
       result.minimum_clearance_m = std::min(result.minimum_clearance_m, clearance_m);
       if (clearance_m < constraint_clearance_m) {
         result.constrained_samples.push_back(ConstrainedHorizonSample3D{
             .distance_m = std::max(0.0, previous_station_m - from_station_m),
             .clearance_m = clearance_m,
-            .body_clearance_m =
-                bodyClearanceM(grid, esdf_m, previous, sample.position, body)});
+            .body_clearance_m = bodyClearanceM(grid, esdf_m, occupied, previous,
+                                               sample.position, body)});
       }
     }
     if (sample.station_m >= end_station_m) {
@@ -252,7 +341,8 @@ measureRouteClearance3D(const std::span<const RouteSample3D> route,
 ExecutedHorizonClearance3D measureVerticalMotionClearance3D(
     const Point3& position, const double vertical_velocity_mps, const double reach_m,
     const EsdfGrid3D& grid, const std::span<const float> esdf_m,
-    const SweptFootprintConfig& footprint, const double constraint_clearance_m) {
+    const SweptFootprintConfig& footprint, const double constraint_clearance_m,
+    const ObservedOccupancyGrid3D* const occupied) {
   ExecutedHorizonClearance3D result;
   const double step_m = static_cast<double>(grid.resolution_m);
   if (!std::isfinite(vertical_velocity_mps) || vertical_velocity_mps == 0.0 ||
@@ -273,13 +363,16 @@ ExecutedHorizonClearance3D measureVerticalMotionClearance3D(
     if (!clearance.evidence.known_clearance_observed) {
       continue;
     }
-    const double clearance_m = clearance.evidence.minimum_known_clearance_m;
+    const double clearance_m =
+        sweptClearanceM(grid, occupied, first, second, footprint,
+                        clearance.evidence.minimum_known_clearance_m);
     result.minimum_clearance_m = std::min(result.minimum_clearance_m, clearance_m);
     if (clearance_m < constraint_clearance_m) {
       result.constrained_samples.push_back(ConstrainedHorizonSample3D{
           .distance_m = travelled_m,
           .clearance_m = clearance_m,
-          .body_clearance_m = bodyClearanceM(grid, esdf_m, first, second, body)});
+          .body_clearance_m =
+              bodyClearanceM(grid, esdf_m, occupied, first, second, body)});
     }
   }
   return result;

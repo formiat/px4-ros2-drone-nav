@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <numbers>
 #include <optional>
 #include <vector>
@@ -578,6 +579,259 @@ TEST(ExecutedHorizonClearance3DTest,
                                         pointFootprint(), 0.1, nullptr, 0.0, &sight);
   ASSERT_TRUE(horizon.available);
   EXPECT_GT(horizon.distanceToUnobservedM(), 9.5);
+}
+
+// Specification K130: a quarter-metre lattice ten metres along x, six across
+// and three tall, observed free, with a wall one voxel thick whose near face
+// stands at x = 7.0; the field is the true distance between voxel centres, as
+// the stack builds it.
+constexpr int kWallWidth{40};
+constexpr int kWallHeight{24};
+constexpr int kWallDepth{12};
+constexpr int kWallColumn{28};
+constexpr double kWallFaceM{7.0};
+
+[[nodiscard]] EsdfGrid3D wallGrid() {
+  return EsdfGrid3D{.width = kWallWidth,
+                    .height = kWallHeight,
+                    .resolution_m = 0.25F,
+                    .origin_x_m = 0.0F,
+                    .origin_y_m = 0.0F,
+                    .depth = kWallDepth,
+                    .origin_z_m = 0.0F,
+                    .outside_is_unknown = true};
+}
+
+[[nodiscard]] std::vector<float> wallField() {
+  std::vector<float> field(static_cast<std::size_t>(kWallWidth) * kWallHeight *
+                           kWallDepth);
+  for (int z = 0; z < kWallDepth; ++z) {
+    for (int y = 0; y < kWallHeight; ++y) {
+      for (int x = 0; x < kWallWidth; ++x) {
+        field[(static_cast<std::size_t>(z) * kWallHeight +
+               static_cast<std::size_t>(y)) *
+                  kWallWidth +
+              static_cast<std::size_t>(x)] =
+            0.25F * static_cast<float>(std::abs(kWallColumn - x));
+      }
+    }
+  }
+  return field;
+}
+
+[[nodiscard]] ObservedOccupancyGrid3D wallOccupancy() {
+  ObservedOccupancyGrid3D occupancy{GridBounds3D{.resolution_m = 0.25,
+                                                 .width_cells = kWallWidth,
+                                                 .height_cells = kWallHeight,
+                                                 .depth_cells = kWallDepth}};
+  for (int z = 0; z < kWallDepth; ++z) {
+    for (int y = 0; y < kWallHeight; ++y) {
+      for (int x = 0; x < kWallWidth; ++x) {
+        occupancy.setState(GridIndex3D{x, y, z}, x == kWallColumn
+                                                     ? ObservedVoxelState::kOccupied
+                                                     : ObservedVoxelState::kFree);
+      }
+    }
+  }
+  return occupancy;
+}
+
+// A route along the wall, a quarter metre a sample, its axis `gap_m` plus the
+// envelope's radius before the wall's face.
+[[nodiscard]] std::vector<RouteSample3D> routeAlongWall(const double gap_m) {
+  std::vector<RouteSample3D> route;
+  route.reserve(9U);
+  for (int index = 0; index < 9; ++index) {
+    route.push_back(RouteSample3D{
+        .position = {kWallFaceM - SweptFootprintConfig{}.radius_m - gap_m,
+                     2.0 + 0.25 * index, 1.5},
+        .tangent = {0.0, 1.0, 0.0},
+        .station_m = 0.25 * index,
+    });
+  }
+  return route;
+}
+
+TEST(ExecutedHorizonClearance3DTest,
+     TheLawsReadTheOccupiedVoxelsUnderTheDepartureTube) {
+  // The envelope passes 0.04 m off the wall's face. The field's bound reads a
+  // contact there (its samples stand in the voxels beside the wall); with the
+  // occupancy the laws read the face where it is, within the sweep's sixteenth
+  // of a voxel, and the body, 0.27 m farther in, the departure tube.
+  const SweptFootprintConfig footprint;
+  const std::vector<float> field = wallField();
+  const ObservedOccupancyGrid3D occupancy = wallOccupancy();
+  const ExecutedHorizonClearance3D bound = measureRouteClearance3D(
+      routeAlongWall(0.04), 0.0, 2.0, wallGrid(), field, footprint, 0.75);
+  ASSERT_TRUE(bound.constrained());
+  EXPECT_LT(bound.minimum_clearance_m, 0.02);
+  const ExecutedHorizonClearance3D read = measureRouteClearance3D(
+      routeAlongWall(0.04), 0.0, 2.0, wallGrid(), field, footprint, 0.75, &occupancy);
+  ASSERT_TRUE(read.constrained());
+  ASSERT_EQ(read.constrained_samples.size(), bound.constrained_samples.size());
+  for (const ConstrainedHorizonSample3D& sample : read.constrained_samples) {
+    EXPECT_LE(sample.clearance_m, 0.04 + 1.0e-9);
+    EXPECT_GE(sample.clearance_m, 0.04 - 0.25 / 16.0 - 1.0e-9);
+    EXPECT_NEAR(sample.body_clearance_m, kOccupiedVoxelReadingM, 1.0e-9);
+  }
+
+  // The motion under execution and the column of a vertical motion read the
+  // same: a horizon along the wall, a climb beside it.
+  FiniteMotionHorizon3D horizon;
+  horizon.states.reserve(9U);
+  for (const RouteSample3D& sample : routeAlongWall(0.04)) {
+    MotionState3D state;
+    state.x = static_cast<float>(sample.position.x);
+    state.y = static_cast<float>(sample.position.y);
+    state.z = static_cast<float>(sample.position.z);
+    horizon.states.push_back(state);
+  }
+  const ExecutedHorizonClearance3D executed =
+      measureExecutedHorizonClearance3D(horizon, 0U, wallGrid(), field, footprint, 0.75,
+                                        nullptr, 0.0, nullptr, &occupancy);
+  ASSERT_TRUE(executed.constrained());
+  EXPECT_NEAR(executed.minimum_clearance_m, 0.04, 0.25 / 16.0 + 1.0e-4);
+  EXPECT_LT(
+      measureExecutedHorizonClearance3D(horizon, 0U, wallGrid(), field, footprint, 0.75)
+          .minimum_clearance_m,
+      0.02);
+  const Point3 beside{kWallFaceM - footprint.radius_m - 0.04, 3.0, 1.0};
+  const ExecutedHorizonClearance3D column = measureVerticalMotionClearance3D(
+      beside, 1.0, 0.5, wallGrid(), field, footprint, 0.75, &occupancy);
+  ASSERT_TRUE(column.constrained());
+  EXPECT_NEAR(column.minimum_clearance_m, 0.04, 1.0e-6);
+  EXPECT_LT(measureVerticalMotionClearance3D(beside, 1.0, 0.5, wallGrid(), field,
+                                             footprint, 0.75)
+                .minimum_clearance_m,
+            0.02);
+}
+
+TEST(ExecutedHorizonClearance3DTest, TheVoxelsReadingStopsAtTheDepartureTube) {
+  // A tenth of a metre off the face the bound still reads a contact and the
+  // voxels' answer is cut at the departure tube; 1.5 m off the bound reads
+  // over it and stands as it is; and an occupancy that holds no voxel reads
+  // the tube and no more, whatever the field holds.
+  const SweptFootprintConfig footprint;
+  const std::vector<float> field = wallField();
+  const ObservedOccupancyGrid3D occupancy = wallOccupancy();
+  const ExecutedHorizonClearance3D near = measureRouteClearance3D(
+      routeAlongWall(0.10), 0.0, 2.0, wallGrid(), field, footprint, 0.75, &occupancy);
+  ASSERT_TRUE(near.constrained());
+  EXPECT_LT(measureRouteClearance3D(routeAlongWall(0.10), 0.0, 2.0, wallGrid(), field,
+                                    footprint, 0.75)
+                .minimum_clearance_m,
+            0.02);
+  EXPECT_NEAR(near.minimum_clearance_m, kOccupiedVoxelReadingM, 1.0e-9);
+  const ExecutedHorizonClearance3D far_bound = measureRouteClearance3D(
+      routeAlongWall(1.5), 0.0, 2.0, wallGrid(), field, footprint, 5.0);
+  const ExecutedHorizonClearance3D far_read = measureRouteClearance3D(
+      routeAlongWall(1.5), 0.0, 2.0, wallGrid(), field, footprint, 5.0, &occupancy);
+  ASSERT_TRUE(far_bound.constrained());
+  EXPECT_GT(far_bound.minimum_clearance_m, kOccupiedVoxelReadingM);
+  EXPECT_DOUBLE_EQ(far_read.minimum_clearance_m, far_bound.minimum_clearance_m);
+  const ObservedOccupancyGrid3D empty{GridBounds3D{.resolution_m = 0.25,
+                                                   .width_cells = kWallWidth,
+                                                   .height_cells = kWallHeight,
+                                                   .depth_cells = kWallDepth}};
+  const ExecutedHorizonClearance3D unheld = measureRouteClearance3D(
+      routeAlongWall(0.10), 0.0, 2.0, wallGrid(), field, footprint, 0.75, &empty);
+  ASSERT_TRUE(unheld.constrained());
+  EXPECT_NEAR(unheld.minimum_clearance_m, kOccupiedVoxelReadingM, 1.0e-9);
+}
+
+TEST(ExecutedHorizonClearance3DTest, ASurfaceIsNeverReadFartherThanItsVoxel) {
+  // Voxels scattered through the lattice, the field the true distance between
+  // centres, the envelope standing at scattered places: what the laws read is
+  // never under the field's bound, never over the cylinder's distance to the
+  // nearest occupied voxel's box, and over the bound only up to the departure
+  // tube.
+  const SweptFootprintConfig footprint;
+  const EsdfGrid3D lattice = wallGrid();
+  std::uint32_t seed{20261221U};
+  const auto next = [&seed]() {
+    seed = seed * 1664525U + 1013904223U;
+    return static_cast<double>(seed >> 8U) / 16777216.0;
+  };
+  int read_over_bound{0};
+  for (int trial = 0; trial < 60; ++trial) {
+    ObservedOccupancyGrid3D occupancy{GridBounds3D{.resolution_m = 0.25,
+                                                   .width_cells = kWallWidth,
+                                                   .height_cells = kWallHeight,
+                                                   .depth_cells = kWallDepth}};
+    for (int z = 0; z < kWallDepth; ++z) {
+      for (int y = 0; y < kWallHeight; ++y) {
+        for (int x = 0; x < kWallWidth; ++x) {
+          occupancy.setState(GridIndex3D{x, y, z}, ObservedVoxelState::kFree);
+        }
+      }
+    }
+    const Point3 centre{3.0 + 4.0 * next(), 2.0 + 2.0 * next(), 1.0 + next()};
+    std::vector<GridIndex3D> voxels;
+    while (voxels.size() < 12U) {
+      const GridIndex3D voxel{static_cast<int>(next() * kWallWidth),
+                              static_cast<int>(next() * kWallHeight),
+                              static_cast<int>(next() * kWallDepth)};
+      const double dx =
+          std::max({0.25 * voxel.x - centre.x, 0.0, centre.x - 0.25 * (voxel.x + 1)});
+      const double dy =
+          std::max({0.25 * voxel.y - centre.y, 0.0, centre.y - 0.25 * (voxel.y + 1)});
+      // Within half a metre of the envelope's side, never inside the envelope.
+      if (std::hypot(dx, dy) < footprint.radius_m + 0.01 ||
+          std::hypot(dx, dy) > footprint.radius_m + 0.5) {
+        continue;
+      }
+      voxels.push_back(voxel);
+      occupancy.setState(voxel, ObservedVoxelState::kOccupied);
+    }
+    std::vector<float> field(static_cast<std::size_t>(kWallWidth) * kWallHeight *
+                             kWallDepth);
+    for (int z = 0; z < kWallDepth; ++z) {
+      for (int y = 0; y < kWallHeight; ++y) {
+        for (int x = 0; x < kWallWidth; ++x) {
+          double nearest = 1.0e9;
+          for (const GridIndex3D& voxel : voxels) {
+            nearest = std::min(
+                nearest,
+                0.25 * std::hypot(std::hypot(voxel.x - x, voxel.y - y), voxel.z - z));
+          }
+          field[(static_cast<std::size_t>(z) * kWallHeight +
+                 static_cast<std::size_t>(y)) *
+                    kWallWidth +
+                static_cast<std::size_t>(x)] = static_cast<float>(nearest);
+        }
+      }
+    }
+    double exact_m = 1.0e9;
+    for (const GridIndex3D& voxel : voxels) {
+      const double dx =
+          std::max({0.25 * voxel.x - centre.x, 0.0, centre.x - 0.25 * (voxel.x + 1)});
+      const double dy =
+          std::max({0.25 * voxel.y - centre.y, 0.0, centre.y - 0.25 * (voxel.y + 1)});
+      const double beside = std::max(0.0, std::hypot(dx, dy) - footprint.radius_m);
+      const double over =
+          std::max({0.25 * voxel.z - (centre.z + footprint.upper_extent_m), 0.0,
+                    (centre.z - footprint.lower_extent_m) - 0.25 * (voxel.z + 1)});
+      exact_m = std::min(exact_m, std::hypot(beside, over));
+    }
+    const std::vector<RouteSample3D> standing{
+        RouteSample3D{.position = centre, .tangent = {1.0, 0.0, 0.0}, .station_m = 0.0},
+        RouteSample3D{.position = {centre.x + 1.0e-3, centre.y, centre.z},
+                      .tangent = {1.0, 0.0, 0.0},
+                      .station_m = 1.0e-3}};
+    const double bound_m =
+        measureRouteClearance3D(standing, 0.0, 1.0, lattice, field, footprint, 9.0)
+            .minimum_clearance_m;
+    const double read_m = measureRouteClearance3D(standing, 0.0, 1.0, lattice, field,
+                                                  footprint, 9.0, &occupancy)
+                              .minimum_clearance_m;
+    EXPECT_GE(read_m, bound_m) << "trial " << trial;
+    EXPECT_LE(read_m, exact_m + 1.0e-6) << "trial " << trial;
+    EXPECT_LE(read_m, std::max(bound_m, kOccupiedVoxelReadingM) + 1.0e-9)
+        << "trial " << trial;
+    read_over_bound += read_m > bound_m + 0.02 ? 1 : 0;
+  }
+  // The reading is not the bound renamed: in many places it stands over it.
+  EXPECT_GT(read_over_bound, 10);
 }
 
 } // namespace

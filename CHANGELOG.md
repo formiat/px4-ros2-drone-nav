@@ -6,6 +6,17 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The clearance laws read the memory's occupied voxels where the distance field read a contact that was not
+  one** (roadmap item 47; specification K130; [docs/obstacle_mapping.md](docs/obstacle_mapping.md)). In a shaft's
+  throat the vehicle crawled with the true body 0.45 m off the walls. Measured on 18 flights and seven replayed
+  bags (`tools/memory_surface_gap.py`, `tools/true_pose_bag.py`): the 0.33 to 0.39 m between the truth and what
+  the planner read are the distance field's conservative query (0.22 m: a body may not come within one voxel of
+  an occupied voxel) and the voxel's own face before its surface (0.10 to 0.13 m); the memory's laying and the
+  estimate are next to nothing. The laws of the motion under execution, of the route and of a vertical motion's
+  column now read the occupied voxels themselves where the field's bound reads under the tube of the speed a
+  contact is left at (0.075 m, 1 m/s), up to that tube: a body the voxels show clear is no longer driven at the
+  contact's 0.27 m/s. The rollouts on the device keep the bound. The planner's track carries the body's
+  clearance at the first constrained sample (`constrained_body_clearance_m`).
 - **The lidar set holds an axis its scans do not observe by the forward stereo pair** (roadmap item 41;
   specification K129; [docs/localization.md](docs/localization.md)). In a level tunnel longer than the lidar's
   range the estimate slid along the tunnel on the rotors' drag (4.4 m in 26 s on one record). Three sources of the

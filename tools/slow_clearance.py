@@ -8,6 +8,11 @@ another) beside what the memory gave the planner there: the body's contact dista
 (contact_distance_m of 0 or more) and the constrained clearance. Printed a flight: the seconds read, the true
 clearance at the median and at the least, the seconds the memory held the body within 0.05 m of evidence, the true
 clearance in those seconds at the median, and the estimate's height against the truth at the median.
+The contact distance is the chosen rollout's: its envelope (0.82 m) in the distance field's bound, which reads a
+contact anywhere within a voxel of an occupied voxel. Since specification K130 the clearance laws read the
+occupied voxels themselves there, and a track that carries the body's clearance at the motion's first constrained
+sample (constrained_body_clearance_m with distance_to_constraint_m at nought) is read for it too: the seconds the
+laws read the body within 0.05 m of evidence, and the true clearance in them.
 Evaluation only: nothing of the truth reaches the vehicle."""
 import bisect
 import csv
@@ -34,9 +39,12 @@ for run in RUNS:
         last = t
         r = rows[min(bisect.bisect_left(stamps, t), len(rows) - 1)]
         contact = d["contact_distance_m"]
+        laws = d.get("constrained_body_clearance_m")
         read.append((body.clearance(r[1], r[2], r[3] + body.CENTRE, reach=1.5),
                      contact if contact is not None and contact >= 0.0 else np.nan,
-                     d["p"][2] - r[3] - body.CENTRE))
+                     d["p"][2] - r[3] - body.CENTRE,
+                     -1.0 if laws is None else
+                     (laws if laws >= 0.0 and d["distance_to_constraint_m"] == 0.0 else np.inf)))
     if not read:
         print(f"{run}: no second under 0.5 m/s with a route")
         continue
@@ -46,4 +54,8 @@ for run in RUNS:
           f"{a[:, 0].min():.2f} at the least; the memory held the body within 0.05 m for {len(held)} s"
           + (f", the true clearance in them {np.median(held[:, 0]):.2f} m at the median and {held[:, 0].min():.2f} at "
              f"the least" if len(held) else "")
-          + f"; the estimate's height {np.median(a[:, 2]):+.2f} m from the truth at the median")
+          + f"; the estimate's height {np.median(a[:, 2]):+.2f} m from the truth at the median"
+          + ("" if (a[:, 3] < 0.0).all() else
+             f"; the laws read the body within 0.05 m for {int((a[:, 3] < 0.05).sum())} s"
+             + (f", the true clearance in them {np.median(a[a[:, 3] < 0.05, 0]):.2f} m at the median and "
+                f"{a[a[:, 3] < 0.05, 0].min():.2f} at the least" if (a[:, 3] < 0.05).any() else "")))

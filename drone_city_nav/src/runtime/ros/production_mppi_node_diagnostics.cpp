@@ -494,6 +494,11 @@ void ProductionMppiNode::processDiagnostics(
                  snapshot.executed_horizon_clearance.has_value()
                      ? snapshot.executed_horizon_clearance->distanceToConstraintM()
                      : std::numeric_limits<double>::infinity())
+          << ",\"constrained_body_clearance_m\":"
+          << finiteOrNegative(
+                 snapshot.executed_horizon_clearance.has_value()
+                     ? snapshot.executed_horizon_clearance->constrainedBodyClearanceM()
+                     : std::numeric_limits<double>::infinity())
           << ",\"distance_to_unobserved_m\":"
           << finiteOrNegative(
                  snapshot.executed_horizon_clearance.has_value()

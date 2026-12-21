@@ -76,6 +76,13 @@ struct ExecutedHorizonClearance3D {
                          : std::numeric_limits<double>::infinity();
   }
 
+  // The body's own clearance at the first constrained sample: what bounds the
+  // reference where the envelope stands in evidence.
+  [[nodiscard]] double constrainedBodyClearanceM() const noexcept {
+    return constrained() ? constrained_samples.front().body_clearance_m
+                         : std::numeric_limits<double>::infinity();
+  }
+
   // The remaining motion enters space the evidence has not observed.
   [[nodiscard]] bool unobserved() const noexcept {
     return available && unobserved_distance_m.has_value();
@@ -88,6 +95,14 @@ struct ExecutedHorizonClearance3D {
   }
 };
 
+// How far the clearance laws read the occupied voxels themselves in place of
+// the distance field's bound (specification K130): the tube of the speed a
+// contact is left at, 1 m/s at the 0.075 s response horizon (K18). The bound
+// reads nought anywhere within a voxel of an occupied voxel; a body the voxels
+// show clear by this much is read to keep it, which admits the speed the laws
+// already call safe at a contact and no more.
+inline constexpr double kOccupiedVoxelReadingM{0.075};
+
 // Measures the remaining part of `horizon` from `first_remaining_state_index`
 // against the current evidence. Samples whose clearance is unknown or off the
 // grid are not constraints: unknown space stays traversable and carries no
@@ -97,13 +112,18 @@ struct ExecutedHorizonClearance3D {
 // is asked whether the body's sweep was observed (specification K74), at the
 // scale of `memory_obstacle_size_m`: a voxel no beam went through is observed
 // when no obstacle of that size could hold it unseen.
+// `occupied` is the memory's occupancy the field was built from. Where the field's
+// bound reads a clearance under kOccupiedVoxelReadingM the occupied voxels'
+// boxes are read themselves, up to that much, here and in the route's and the
+// column's measures below (specification K130); without it the bound stands.
 [[nodiscard]] ExecutedHorizonClearance3D measureExecutedHorizonClearance3D(
     const FiniteMotionHorizon3D& horizon, std::size_t first_remaining_state_index,
     const EsdfGrid3D& grid, std::span<const float> esdf_m,
     const SweptFootprintConfig& footprint, double constraint_clearance_m,
     const ObservedOccupancyGrid3D* memory = nullptr,
     double memory_obstacle_size_m = 0.0,
-    const LatestSensorClearSight3D* sight = nullptr);
+    const LatestSensorClearSight3D* sight = nullptr,
+    const ObservedOccupancyGrid3D* occupied = nullptr);
 
 // Route length from `from_station_m` to the start of the first route segment
 // whose body envelope reaches space the evidence has not observed, probing no
@@ -175,7 +195,8 @@ measureObservedRangeAlong3D(const ObservedOccupancyGrid3D& occupancy,
 [[nodiscard]] ExecutedHorizonClearance3D measureRouteClearance3D(
     std::span<const RouteSample3D> route, double from_station_m, double lookahead_m,
     const EsdfGrid3D& grid, std::span<const float> esdf_m,
-    const SweptFootprintConfig& footprint, double constraint_clearance_m);
+    const SweptFootprintConfig& footprint, double constraint_clearance_m,
+    const ObservedOccupancyGrid3D* occupied = nullptr);
 
 // Where the vertical motion the vehicle carries right now comes close to known
 // occupied evidence: the column the body sweeps under a descent, or over a
@@ -189,6 +210,7 @@ measureObservedRangeAlong3D(const ObservedOccupancyGrid3D& occupancy,
 [[nodiscard]] ExecutedHorizonClearance3D measureVerticalMotionClearance3D(
     const Point3& position, double vertical_velocity_mps, double reach_m,
     const EsdfGrid3D& grid, std::span<const float> esdf_m,
-    const SweptFootprintConfig& footprint, double constraint_clearance_m);
+    const SweptFootprintConfig& footprint, double constraint_clearance_m,
+    const ObservedOccupancyGrid3D* occupied = nullptr);
 
 } // namespace drone_city_nav

@@ -213,6 +213,17 @@ bool PlanningCycleCoordinator3D::goalCaptureLatchedFor(
   return goal_capture_latch_.latchedFor(mission_goal);
 }
 
+namespace {
+
+// The occupancy the clearance laws read the voxels of (specification K130):
+// the memory's, where the distance field was built from it alone.
+[[nodiscard]] const ObservedOccupancyGrid3D*
+fieldOccupancy(const WorldSnapshot3D& world) noexcept {
+  return world.static_occupancy == nullptr ? world.observed_occupancy.get() : nullptr;
+}
+
+} // namespace
+
 std::optional<ExecutedHorizonClearance3D>
 PlanningCycleCoordinator3D::measureResidentExecutionClearance(
     const PlanningCycleRequest3D& request) const {
@@ -250,7 +261,7 @@ PlanningCycleCoordinator3D::measureResidentExecutionClearance(
       request.latest_raw_world != nullptr && request.latest_raw_world->valid()
           ? &request.latest_raw_world->occupancy()
           : nullptr,
-      promise.obstacle_size_m, promise.clearSight());
+      promise.obstacle_size_m, promise.clearSight(), fieldOccupancy(*request.world));
   return clearance.available ? std::optional<ExecutedHorizonClearance3D>{clearance}
                              : std::nullopt;
 }
@@ -454,7 +465,8 @@ PlanningCycleCoordinator3D::prepare(const PlanningCycleRequest3D& request) {
                 config_.route_execution.latest_sensor_route_lookahead_m,
                 request.world->grid, *request.world->distances_m,
                 config_.physical_footprint,
-                config_.executed_horizon_constraint_clearance_m)}
+                config_.executed_horizon_constraint_clearance_m,
+                fieldOccupancy(*request.world))}
           : std::nullopt;
   // The column the vertical motion sweeps, as far as that motion goes before
   // it can stop: a second of it and the braking distance at the vertical
@@ -472,7 +484,8 @@ PlanningCycleCoordinator3D::prepare(const PlanningCycleRequest3D& request) {
                                    .guaranteed_vertical_deceleration_mps2),
                 request.world->grid, *request.world->distances_m,
                 config_.physical_footprint,
-                config_.executed_horizon_constraint_clearance_m)}
+                config_.executed_horizon_constraint_clearance_m,
+                fieldOccupancy(*request.world))}
           : std::nullopt;
   output.route_clearance_ms =
       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() -
