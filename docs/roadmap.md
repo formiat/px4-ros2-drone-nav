@@ -2160,6 +2160,69 @@ The paths are the truth's track. No contact and no false closure in the ten flig
 (the ten counted of r5458 to r5468: the stereo set 1.382 m/s, the lidar 2.226; r5514 to r5523: 1.415 and 2.208), every goal within
 1.10 m by the truth. The lidar's mean is under R3's 2.28 in both (the register's row of the lidar's speed).
 
+**The lidar set: the axis its scans do not observe, 2026-12-20** (part 2 of the goal of 2026-12-18; the owner's
+decision of 2026-12-18: three sources of motion along such an axis measured, the best built; specification K129;
+[localization.md](localization.md)). Not yet in a release (after v0.10.0). In a level tunnel longer than the lidar's
+range the scans do not say where the vehicle is along the axis, and the rotors' drag that carried it stood 0.16 to
+0.26 m/s off at the median (r4254: 4.4 m of slide in 26 s). Three records were flown for the measure on the lidar
+set with the camera block mounted, at a real-time factor of 0.35 (`tools/lio/record_axis_flight.sh`: the lidar,
+the IMU, every frame of the stereo pair and of the camera that looks down, its rangefinder): r5623 the ordinary
+flight, r5624 and r5625 a route of 48 goals through the corridor at y 218 and the bare tunnel at y 297; seven
+degenerate stretches of 2 to 15 s. The three candidates, each on those stretches against the truth
+(`tools/lio/axis_source_stretches.py`):
+
+- the registration by the walls' relief with the map not laid from a carried place: unfit in four trial builds
+  of the estimator over the thirteen records. The reading taken along the axis slides 1.6 to 3.8 m on five
+  stretches; the map not laid from a carried place holds a tunnel at its exit, where the scans meet the map laid
+  before it (r4254 0.76 m at the 95th percentile against 4.82), and loses 1.1 to 2.2 m where no earlier map stands
+  at the far end; the two together lose the estimate (r4254 18 m, r5624 99 m). A bare tunnel reads 0.0004 of
+  information a point: there is nothing to register;
+- the camera that looks down with its rangefinder: unfit. Under the vehicle's light, which looks forward, its
+  frame reads a mean of 4 to 6 of 255 and the floor's texture 0.33 under a pixel noise of 3; what it tracks is
+  the edge of the light's own spot (a frame correlates 0.97 to 0.99 with the next one unshifted at 2 to 6 m/s,
+  the reading is -0.07 of the true speed);
+- the forward stereo pair, read by the stack's visual-inertial estimator: fit. A reading 0.99 to 1.00 of the
+  stretches' time (175 to 194 features tracked), the velocity along the axis within 0.11 m/s at the median and
+  0.13 to 0.41 at the 95th percentile, a place carried on it alone sliding 0.39 m at the most where the base
+  slid 1.44 m.
+
+Built (`e740b8a6`): on the lidar set with the block mounted the visual-inertial estimator runs beside the
+lidar-inertial one, gives the autopilot nothing, and its velocity of the body is taken along a degenerate axis
+in the drag's place (the series' set `axis`, `tools/world_series.sh`). Replayed with it, every degenerate scan of
+the three records took the reading and the slide along the axis is 0.23 m at the most over the seven stretches
+(the 95th percentile without the closure / with it: r5623 1.00 / 0.99 m, r5624 0.92 / 0.74 against the base's 2.29
+/ 0.88, r5625 1.67 / 1.61 against 1.65 / 1.45); without a source the thirteen records replay to the byte, and the
+estimator's scan time is the base's to a percent. Flown on `5e738f59`, every flight at its first attempt, no
+contact, no false closure, the stereo estimator healthy throughout:
+
+| Flight | Mission | Path, m | Closures (false) | Estimate's error p50 / p95 / end, m | Goal or home by the truth, m | Scans that took the source | Slides on the weak stretches, m |
+|---|---|---|---|---|---|---|---|
+| r5626 | to the goal | 625 | 4 (0) | 0.23 / 0.42 / 0.36 | 0.61 | 22 | 0.14, 0.16, 0.15 |
+| r5627 | to the goal | 698 | 0 (0) | 0.56 / 1.40 / 1.52 | 1.40 | 30 | 0.31, 0.15 |
+| r5628 | to the goal | 477 | 0 (0) | 0.35 / 0.62 / 0.62 | 0.94 | 26 | 0.31, 0.16, 0.17 |
+| r5629 | survey | 1792 | 116 (0) | 0.37 / 0.78 / 0.11 | 0.57, landed | 240 | 0.04, 0.71, 0.45 |
+| r5630 | survey | 691 | 17 (0) | 0.32 / 0.92 / 0.20 | 0.43, landed | 226 | 0.48 |
+
+The three goals were acknowledged within the radius and no weak stretch slid over 0.71 m (0.09 to 1.58 m in the
+flights before); both surveys ended with no frontier left, their eleven vantages acknowledged 0.26 to 0.86 m from
+the truth. Urban five and five on `5e738f59` (r5633 to r5644, ten counted: the host went down under
+the first chain, which had one flight, and two attempts were stopped under another task's load and flown again):
+ten goals, no contact, no check failed, every goal within 1.35 m by the truth, the stereo set 1.441 m/s (1.381 to
+1.509), the lidar 2.263 (2.005 to 2.340), `tools/flight_sweep.py` 0 of 10 with a problem; GitHub's run of the
+commit green in both jobs.
+
+Not met, one figure of the goal's own step: the record r5625 replays 1.61 m at the 95th percentile with the
+closure where the step asked 1.0 m on the new records. It read 1.45 m before the source: the error grows where
+every axis is observed (0.1 to 0.85 m over the climb to the upper level, no degenerate scan in it), as r5627's
+flight shows it too, and is not the unobserved axis's. r4254's record carries no camera and replays 4.82 m as it
+did: the blocker the goal of 2026-12-07 named for it stands for the record, and the same tunnel flown with the
+source slid 0.01 to 0.19 m in the replays and 0.04 to 0.71 m in the flights.
+
+The price: the stereo process as it stands computes its depth too, 3.1 cores of a simulated second at the median
+on the lidar set where the estimator's own tracker and filter take 0.48 (the register); the pair and the
+vehicle's light on the lidar set; a real-time factor of 0.35 in the finals world on the development host. A
+vehicle that carries the lidar set alone rides the drag as before.
+
 This item is complete when, on routes that return over seen ground, the
 estimate's error at the return is bounded by the closure on both sensor
 sets (the figure measured against stage 0's), no closure is accepted

@@ -6,6 +6,16 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The lidar set holds an axis its scans do not observe by the forward stereo pair** (roadmap item 41;
+  specification K129; [docs/localization.md](docs/localization.md)). In a level tunnel longer than the lidar's
+  range the estimate slid along the tunnel on the rotors' drag (4.4 m in 26 s on one record). Three sources of the
+  motion along such an axis were measured on records of the finals world's tunnels: the registration by the
+  walls' relief and a camera looking down do not hold it, the forward stereo pair does. Where the camera block is
+  mounted beside the lidar (`CAMERA_PROFILE=stereo_tof NAVIGATION_SENSOR_PROFILE=lidar`; `finals-axis` and
+  `cave-axis` of `tools/world_series.sh`) the visual-inertial estimator runs beside the lidar-inertial one and
+  its velocity of the body is taken along the degenerate axis in the drag's place: the slide is 0.23 m at the
+  most on the records where it was 1.44 m, and 0.71 m at the most in five flights. A vehicle that carries the
+  lidar set alone flies as before.
 - **The inspection flies round a free-standing object, and a face is named in the command** (roadmap item 47;
   specification F26, F27, K128, F25, K110; [docs/missions.md](docs/missions.md)). An object the world does not hold
   is set down by the scenario at the launch (`SCENARIO_OBJECTS`), its place chosen by the truth

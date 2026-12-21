@@ -164,6 +164,17 @@ by this arithmetic; the NX 8GB and the Nano Super need levers 1 to 3
 together and stay at the edge. None of it is measured on an Orin: item 27
 block 2 and item 28 step 1 are where the numbers come from without a board.
 
+## The Lidar Set In Tunnels
+
+A level tunnel longer than the lidar's range leaves its axis unobserved by the scans, and of three sources of the
+motion along it measured in the simulator the forward stereo pair is the one that holds it (specification K129,
+2026-12-20; the registration by the walls' relief and a camera looking down under the forward light do not). A
+vehicle built on the lidar set that is to fly such tunnels therefore carries the pair of the table below and the
+flood light as well: the two global-shutter cameras on the 0.20 m bar ($173.62 the kit; its mass is not in this
+document's sources) and half a core of the computer for the tracker and the filter, 3.1 cores while the stereo
+process still computes its depth beside them ([resource_budget.md](resource_budget.md)). Nothing of it has been
+bought or flown.
+
 ## Stereo Cameras
 
 The simulated pair is the yardstick: 0.20 m of baseline behind a 120 degree

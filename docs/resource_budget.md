@@ -96,6 +96,19 @@ simulates its 8192 rollouts in 6.4 ms at p50 and 8.1 at p95 of GPU time
 inside a controller step of 11.2 ms at p50; the rest of the GPU's time is
 the simulated lidar's rendering, which does not fly.
 
+### The Lidar Set With The Camera Block (Specification K129)
+
+In the worlds with tunnels the lidar set flies with the camera block mounted since 2026-12-20: the stereo pair's
+estimator runs beside the lidar-inertial one and gives it the velocity along an axis the scans do not observe.
+Measured on the finals world (r5626 and r5628, `5e738f59`, a real-time factor of 0.35; a process's cores over the
+factor, so of a simulated second): the stereo process 3.06 to 3.12 cores at the median and 3.55 to 3.71 at the
+95th percentile, the lidar-inertial node 0.31 / 0.49 (0.30 / 0.45 without the source, r5455). Of the stereo
+process's cores the estimator's own tracker and filter are 0.48 at the median and 0.64 at the 95th percentile
+(61 and 77 ms of tracking and 3 and 8 ms of filter a frame at 7.5 frames a second: the replay's clocks on r5624
+and r5625); the rest is the depth matcher, which nothing reads on this set (the technical debt). On the
+development host the finals world renders at 0.4 with the whole block and the 3D lidar, so these flights are
+flown at 0.35 (`tools/world_series.sh`, the set `axis`).
+
 ## Transport
 
 Every consumer of a ROS transport hop measures the delivery of each message
