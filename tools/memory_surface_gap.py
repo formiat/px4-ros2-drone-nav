@@ -41,7 +41,10 @@ laying beyond the voxel (voxel less laid: the sensor's range error and beam, the
 laying rules), the estimate (laid less memory: the pose the scans were laid by against the pose the body is read
 at) and the field's reading (memory less reading: what the conservative query takes off the exact distance to the
 occupied voxels). Without TRUE_POSE_MEMORY the laying and the estimate are one figure. The rebuilt reading is
-checked against the planner's own: the share of the seconds it reads a contact (at or under nought) in. The gap
+checked against the planner's own: the share of the seconds it reads a contact (at or under nought) in. Where
+the track carries the laws' own answers at the vehicle (constrained_clearance_m with distance_to_constraint_m at
+nought, constrained_body_clearance_m; a horizon's first sample is swept, so they stand at or under the rebuilt),
+they are printed beside the rebuilt: in how many seconds each stands at or under 0.02 m. The gap
 by the laws' reading (true less laws) is printed beside it: the field's reading is gone from it but for what the
 band up to the departure tube and the inflation's measure leave.
 
@@ -277,7 +280,10 @@ def read_flight(spec, every_second=False):
             continue
         last = stamp
         contact = d["contact_distance_m"]
-        seconds.append((stamp, np.array(d["p"]), every_second or (contact is not None and 0.0 <= contact < 0.05)))
+        at_vehicle = d["distance_to_constraint_m"] == 0.0
+        seconds.append((stamp, np.array(d["p"]), every_second or (contact is not None and 0.0 <= contact < 0.05),
+                        d["constrained_clearance_m"] if at_vehicle else np.nan,
+                        d.get("constrained_body_clearance_m", np.nan) if at_vehicle else np.nan))
     ticks = np.array(ticks)
     truth_at_ticks = np.stack([np.interp(ticks[:, 0], pose[:, 0], pose[:, 1]),
                                np.interp(ticks[:, 0], pose[:, 0], pose[:, 2]),
@@ -291,7 +297,7 @@ def read_flight(spec, every_second=False):
     grid_origin = np.array([grid.origin_x_m, grid.origin_y_m, grid.origin_z_m])
     rows = []
     outside = 0
-    for stamp, estimated, held in seconds:
+    for stamp, estimated, held, stack_envelope, stack_body in seconds:
         if not held or not memory.stamps:
             continue
         centre = true_centre(stamp)
@@ -342,7 +348,8 @@ def read_flight(spec, every_second=False):
             if window.any():
                 laying = error[window].mean(axis=0)
         rows.append([stamp, body_distance, true_distance, voxel_distance, laid_distance, memory_distance, reading,
-                     place, *now, *laying, float(np.dot(now - laying, direction)), laws, body_bound, body_laws])
+                     place, *now, *laying, float(np.dot(now - laying, direction)), laws, body_bound, body_laws,
+                     stack_envelope, stack_body])
     return name, len(seconds), sum(1 for second in seconds if second[2]), outside, rows, error[flying], \
         bool(true_memory)
 
@@ -352,7 +359,7 @@ def report(name, read, held, outside, rows, error, with_laid):
         return f"{name}: {read} s under 0.5 m/s with a route, {held} with the envelope in the memory's evidence, " \
                f"none of them read ({outside} outside the snapshots' volume, the rest with the true body within " \
                f"0.05 m of the truth)"
-    a = np.array([[*row[1:7], *row[8:18]] for row in rows], dtype=float)
+    a = np.array([[*row[1:7], *row[8:20]] for row in rows], dtype=float)
     places = [row[7] for row in rows]
     known = ~np.isnan(a[:, 5])
     text = (f"{name}: " + ("the flights' seconds together, " if name == "ALL" else
@@ -389,7 +396,10 @@ def report(name, read, held, outside, rows, error, with_laid):
              f"it (K27's three heights): a contact (at or under 0.02 m) in {int((a[:, 15] <= 0.02).sum())} seconds "
              f"against {int((a[:, 14] <= 0.02).sum())} by the field's reading, at the departure tube or over it in "
              f"{int((a[:, 15] >= DEPARTURE_TUBE_M - 1.0e-9).sum())} against "
-             f"{int((a[:, 14] >= DEPARTURE_TUBE_M - 1.0e-9).sum())}; the binding cell beside "
+             f"{int((a[:, 14] >= DEPARTURE_TUBE_M - 1.0e-9).sum())}; the track's own answers at the vehicle: the "
+             f"envelope at or under 0.02 m in {int((a[:, 16] <= 0.02).sum())} of "
+             f"{int((~np.isnan(a[:, 16])).sum())} seconds, the body in {int((a[:, 17] <= 0.02).sum())} of "
+             f"{int((~np.isnan(a[:, 17])).sum())}; the binding cell beside "
              f"{places.count('beside')}, above {places.count('above')}, below {places.count('below')}; the estimate "
              f"less the truth in these seconds (x, y, z at the median) {np.median(a[:, 6]):+.2f} "
              f"{np.median(a[:, 7]):+.2f} {np.median(a[:, 8]):+.2f} m, at the binding cells' laying "
@@ -445,7 +455,7 @@ def main() -> int:
                                      "reading_m", "binding", "error_x_m",
                                      "error_y_m", "error_z_m", "laying_error_x_m", "laying_error_y_m",
                                      "laying_error_z_m", "change_toward_cell_m", "laws_m",
-                                     "body_bound_m", "body_laws_m"])
+                                     "body_bound_m", "body_laws_m", "track_envelope_m", "track_body_m"])
                     writer.writerows(rows)
     if len(flights) > 1:
         print(report("ALL", 0, 0, 0, pooled, np.concatenate(pooled_error), laid_everywhere), flush=True)

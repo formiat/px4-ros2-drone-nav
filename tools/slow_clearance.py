@@ -52,8 +52,9 @@ for run in RUNS:
     held = a[a[:, 1] < 0.05]
     print(f"{run}: {len(a)} s under 0.5 m/s with a route; the true clearance {np.median(a[:, 0]):.2f} m at the median, "
           f"{a[:, 0].min():.2f} at the least; the memory held the body within 0.05 m for {len(held)} s"
-          + (f", the true clearance in them {np.median(held[:, 0]):.2f} m at the median and {held[:, 0].min():.2f} at "
-             f"the least" if len(held) else "")
+          + (f" ({int((held[:, 0] > 0.25).sum())} of them with the true clearance over 0.25 m), the true clearance "
+             f"in them {np.median(held[:, 0]):.2f} m at the median and {held[:, 0].min():.2f} at the least"
+             if len(held) else "")
           + f"; the estimate's height {np.median(a[:, 2]):+.2f} m from the truth at the median"
           + ("" if (a[:, 3] < 0.0).all() else
              f"; the laws read the body within 0.05 m for {int((a[:, 3] < 0.05).sum())} s"
