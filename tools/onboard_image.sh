@@ -54,16 +54,20 @@ docker run --rm --platform "${platform}" "${gpus[@]}" "${cpuset[@]}" --user "$(i
     cargo_jobs=\$(nproc --ignore=2)
     echo \"== build start \$(date -u +%H:%M:%S) on \$(uname -m) nproc \$(nproc)\"
     # The library first, on its own: the package's options passed to it are a CMake warning (unused variables).
-    colcon --log-base log/tools/board/colcon-${arch} build --packages-select px4_ros2_cpp \
+    # A build that fails says why: colcon keeps a package's errors in its log, and the three lines of its summary
+    # do not carry them (the arm64 run of 2026-12-22 read \"1 package failed: px4_ros2_cpp\" and no more).
+    built() {
+      \"\$@\" --event-handlers console_direct- 2>&1 | tail -3 ||
+        { tail -n 60 log/tools/board/colcon-${arch}/latest_build/*/stderr.log; exit 1; }
+    }
+    built colcon --log-base log/tools/board/colcon-${arch} build --packages-select px4_ros2_cpp \
+      --build-base build-onboard-${arch} --install-base install-onboard-${arch}
+    built colcon --log-base log/tools/board/colcon-${arch} build --packages-select drone_city_nav \
       --build-base build-onboard-${arch} --install-base install-onboard-${arch} \
-      --event-handlers console_direct- 2>&1 | tail -3
-    colcon --log-base log/tools/board/colcon-${arch} build --packages-select drone_city_nav \
+      --cmake-args -DDRONE_CITY_NAV_ENABLE_SIMULATION=OFF -DDRONE_CITY_NAV_ENABLE_CUDA_MPPI=${cuda_mppi}
+    built colcon --log-base log/tools/board/colcon-${arch} build --packages-select flight_supervisor \
       --build-base build-onboard-${arch} --install-base install-onboard-${arch} \
-      --cmake-args -DDRONE_CITY_NAV_ENABLE_SIMULATION=OFF -DDRONE_CITY_NAV_ENABLE_CUDA_MPPI=${cuda_mppi} \
-      --event-handlers console_direct- 2>&1 | tail -3
-    colcon --log-base log/tools/board/colcon-${arch} build --packages-select flight_supervisor \
-      --build-base build-onboard-${arch} --install-base install-onboard-${arch} \
-      --cargo-args --release --jobs \${cargo_jobs} --event-handlers console_direct- 2>&1 | tail -3
+      --cargo-args --release --jobs \${cargo_jobs}
     echo \"== build end \$(date -u +%H:%M:%S)\"
     # The supervisor's unit tests, in the environment colcon built it in and from outside the checkout (Makefile,
     # quality-rust); before the package's, two of which assume the development host's speed and fail under
