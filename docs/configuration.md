@@ -525,7 +525,9 @@ or temporary parameter overrides. The 3D lidar is the one lidar profile
 (`LIDAR_PROFILE=3d`); a static-map flight needs `STATIC_OCCUPANCY_3D_PATH`
 and refuses to start without it. `MEMORY_PRIOR_OCCUPANCY_3D_PATH` names a
 survey's map the obstacle memory starts from (specification K71; the node's
-`prior_occupancy_3d_path`).
+`prior_occupancy_3d_path`). `SAFETY_AREA_BOUNDS_M`
+(`min_x,min_y,min_z,max_x,max_y,max_z` in the map's frame) gives the flight
+supervisor its safety area (specification K131); without it there is none.
 `CAMERA_PROFILE=none|stereo_tof` and `NAVIGATION_SENSOR_PROFILE=lidar|stereo_tof`
 select the sensor set and what navigates on it; both default to `stereo_tof`
 everywhere (`launch/sensor_profile.py` holds the defaults, what the set

@@ -34,7 +34,8 @@ three sides:
 
 - **The stack's side** (ROS 2): it hears each watched process, declares the
   ladder's rung on one topic, and passes commands to the stack on the
-  operator's channel.
+  operator's channel. Where the launch gives a safety area it also reads the
+  autopilot's local position there (below).
 - **The autopilot's side** (MAVLink on the onboard link, not through the
   stack's nodes and not through the uXRCE-DDS agent): it reads the
   autopilot's heartbeat (armed, the mode), its battery and its parameter
@@ -87,8 +88,8 @@ its cause, the stamp) every 250 ms and at once on a change. That topic is also
 the supervisor's own heartbeat. A change is one line of its log, with how long
 the process had been silent: `FLIGHT_SUPERVISOR rung=N cause=NAME silent_s=S`.
 
-The executor executes a declared rung whose cause is the planner, the memory
-or the monitor. One whose cause is the estimator it does not: rung 3 is its
+The executor executes a declared rung whose cause is the planner, the memory,
+the monitor or the safety area (below). One whose cause is the estimator it does not: rung 3 is its
 own reflex by the same measurement (below), and the declaration is the
 station's and the record's. One whose cause is the offboard nobody can
 execute.
@@ -138,6 +139,49 @@ item). Where only a mode could help (the executor itself gone), the reaction
 is the autopilot's own failsafe by its parameters (`COM_OF_LOSS_T`,
 `COM_OBL_RC_ACT`: [px4_parameters.md](px4_parameters.md)); the supervisor
 reports it to the station.
+
+## The Safety Area
+
+The ladder's last layer (specification K131; the owner's decision of
+2026-12-18): a vehicle whose estimate ran away, or whose route left the
+volume of its task, is stopped by something that does not ask the planner.
+The autopilot's geofence cannot be that: PX4 evaluates it on a global
+position only, and a flight without GNSS has none
+([px4_parameters.md](px4_parameters.md)). The supervisor checks the area
+itself and answers with the ladder's own rungs; the autopilot is not touched
+and is given no global origin.
+
+- **The area** is a box in the map's frame, its sides along the map's axes:
+  six numbers the scenario gives at the launch (`SAFETY_AREA_BOUNDS_M`,
+  `min_x,min_y,min_z,max_x,max_y,max_z`; the launch argument
+  `safety_area_bounds_m`; the supervisor's parameters
+  `safety_area_minimum_x_m` to `safety_area_maximum_z_m`). Without them there
+  is no area and the supervisor behaves as before. The code knows no location
+  (I5).
+- **The position** is the one the autopilot flies by: its local position
+  (`/fmu/out/vehicle_local_position_v1`, the samples it holds valid), brought
+  into the map's frame by the transform the launch gives the stack and the
+  supervisor alike (`px4_local_origin_*_m`, `px4_to_map_m**`). The
+  simulator's truth is not the supervisor's to read.
+- **The answer** is K90's rungs with K90's numbers: the vehicle outside the
+  area is rung 1 (the hover) at once; outside for 5.0 s it is rung 2 (the
+  landing where it stands). The cause is the area's own (`cause=area`, 6 in
+  the state), and the line of the change carries how long the vehicle has
+  been out: `FLIGHT_SUPERVISOR rung=N cause=area outside_s=S`. The arbitration
+  is unchanged: the highest rung asked stands, and a watched process's on a
+  tie.
+- **The return.** The rung is left when the vehicle is inside again, as every
+  cause's is, and it is inside again when it stands 0.10 m inside the
+  boundary: the most the autopilot's estimate wandered about its own place
+  while the vehicle stood (0.082 m over 38 stands of 27 Urban flights), so
+  that a vehicle held at the boundary does not leave and return by the noise
+  of its estimate.
+- **A position that is not heard** declares no area: a position source that
+  fell silent for 0.5 s is the ladder's own rung (the estimator's), and the
+  count of the time outside goes on when the position is heard again.
+- **What it is not.** The supervisor does not keep the vehicle inside: that
+  is the planner's, by the envelope of its task. It answers when that failed,
+  whatever the planner believes. It commands no mode and never arms (K29).
 
 ## The Launch
 

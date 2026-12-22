@@ -61,11 +61,36 @@ impl Process {
     }
 }
 
-/// What the supervisor declares: the rung and the process that asks for it.
+/// What asks for a rung: a watched process by its silence, or the safety area by the vehicle outside it
+/// (specification K131).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cause {
+    Process(Process),
+    Area,
+}
+
+impl Cause {
+    /// The cause as `FlightSupervisorState` and the station's `cause` carry it.
+    pub const fn code(self) -> u8 {
+        match self {
+            Self::Process(process) => process.cause(),
+            Self::Area => 6,
+        }
+    }
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Process(process) => process.name(),
+            Self::Area => "area",
+        }
+    }
+}
+
+/// What the supervisor declares: the rung and what asks for it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Declaration {
     pub rung: u8,
-    pub cause: Option<Process>,
+    pub cause: Option<Cause>,
 }
 
 /// The highest rung any watched process asks for; among equals the one silent the longest. `silence_s` follows
@@ -84,12 +109,32 @@ pub fn declare(silence_s: &[Option<f64>; 5]) -> Declaration {
         {
             declaration = Declaration {
                 rung,
-                cause: Some(process),
+                cause: Some(Cause::Process(process)),
             };
             longest_s = silence_s;
         }
     }
     declaration
+}
+
+/// The processes' declaration with the safety area's request beside it (specification K131). The vehicle
+/// outside its area for `outside_s` asks for the hover at once and for the landing where it stands after K90's
+/// five seconds: the ladder's own rungs and numbers. The higher rung stands, and the processes' on a tie: the
+/// arbitration is as it was. The request ends when the vehicle is inside again (`outside_s` none).
+pub fn with_area(processes: Declaration, outside_s: Option<f64>) -> Declaration {
+    let rung = match outside_s {
+        Some(outside_s) if outside_s >= LAND_AFTER_S => 2,
+        Some(_) => 1,
+        None => 0,
+    };
+    if rung > processes.rung {
+        Declaration {
+            rung,
+            cause: Some(Cause::Area),
+        }
+    } else {
+        processes
+    }
 }
 
 /// Whether the mission monitor is watched after `event`, one of the mission's own (specification K26). The
@@ -155,12 +200,15 @@ mod tests {
             declare(&silence_s),
             Declaration {
                 rung: 1,
-                cause: Some(Process::ObstacleMemory)
+                cause: Some(Cause::Process(Process::ObstacleMemory))
             }
         );
         // The monitor has been silent the longer of the two at rung 1.
         silence_s[Process::MissionMonitor as usize] = Some(3.0);
-        assert_eq!(declare(&silence_s).cause, Some(Process::MissionMonitor));
+        assert_eq!(
+            declare(&silence_s).cause,
+            Some(Cause::Process(Process::MissionMonitor))
+        );
         // The memory reaches the landing first.
         silence_s[Process::ObstacleMemory as usize] = Some(5.2);
         silence_s[Process::MissionMonitor as usize] = Some(4.0);
@@ -168,7 +216,7 @@ mod tests {
             declare(&silence_s),
             Declaration {
                 rung: 2,
-                cause: Some(Process::ObstacleMemory)
+                cause: Some(Cause::Process(Process::ObstacleMemory))
             }
         );
         // The estimator's rung is the higher one.
@@ -177,7 +225,7 @@ mod tests {
             declare(&silence_s),
             Declaration {
                 rung: 3,
-                cause: Some(Process::Estimator)
+                cause: Some(Cause::Process(Process::Estimator))
             }
         );
     }
@@ -215,5 +263,8 @@ mod tests {
     #[test]
     fn the_causes_follow_the_message() {
         assert_eq!(Process::ALL.map(Process::cause), [1, 2, 3, 4, 5]);
+        assert_eq!(Cause::Process(Process::Estimator).code(), 4);
+        assert_eq!(Cause::Area.code(), 6);
+        assert_eq!(Cause::Area.name(), "area");
     }
 }

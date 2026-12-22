@@ -267,6 +267,15 @@ def city_nav_launch_arguments(default_params_file, default_rviz_config):
             description="Enable route release after a perceived stall.",
         ),
         DeclareLaunchArgument(
+            "safety_area_bounds_m",
+            default_value="",
+            description=(
+                "Optional safety area of the flight supervisor (specification K131): "
+                "min_x,min_y,min_z,max_x,max_y,max_z in the map's frame. Leave empty "
+                "for no area."
+            ),
+        ),
+        DeclareLaunchArgument(
             "memory_prior_occupancy_3d_path",
             default_value="",
             description=(

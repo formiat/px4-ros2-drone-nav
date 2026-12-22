@@ -6,6 +6,15 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The flight supervisor holds the vehicle to a safety area** (roadmap item 44; specification K131;
+  [docs/flight_supervisor.md](docs/flight_supervisor.md), "The Safety Area"). The failsafe ladder had every layer
+  but this one, and the autopilot's geofence cannot be it: PX4 evaluates its fence on a global position, which a
+  flight without GNSS has not. A scenario gives a box in the map's frame (`SAFETY_AREA_BOUNDS_M`); the supervisor
+  reads the autopilot's own local position against it, whatever the planner believes, and declares the ladder's
+  rungs with the ladder's numbers: outside the box the hover at once, outside for 5.0 s the landing where the
+  vehicle stands (`FLIGHT_SUPERVISOR rung=N cause=area outside_s=S`; cause 6 in the state and at the station).
+  The vehicle is back when it stands 0.10 m inside the boundary, the most its estimate wanders at a stand.
+  Without the box nothing changes. The autopilot is not touched.
 - **The clearance laws read the memory's occupied voxels where the distance field read a contact that was not
   one** (roadmap item 47; specification K130; [docs/obstacle_mapping.md](docs/obstacle_mapping.md)). In a shaft's
   throat the vehicle crawled with the true body 0.45 m off the walls. Measured on 18 flights and seven replayed

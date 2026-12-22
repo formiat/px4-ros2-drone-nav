@@ -145,6 +145,18 @@ if [[ -n "${OBSERVED_3D_ROUTE_VOLUME_BOUNDS_M:-}" ]]; then
     exit 1
   fi
 fi
+# The safety area the flight supervisor keeps the vehicle's local position to
+# (specification K131): a box in the map's frame, the scenario's. Without it
+# there is no area.
+safety_area_bounds_m=""
+if [[ -n "${SAFETY_AREA_BOUNDS_M:-}" ]]; then
+  if ! safety_area_bounds_m="$(
+    normalize_route_volume_bounds "${SAFETY_AREA_BOUNDS_M}"
+  )"; then
+    echo "Invalid SAFETY_AREA_BOUNDS_M" >&2
+    exit 1
+  fi
+fi
 # Where the raw Occupancy3D bits are persisted from. The acceptance volume sits
 # near the start (the geometry the crossing check is about); a pocket the vehicle
 # gets stuck in is elsewhere and the start's snapshots cannot reproduce it
@@ -847,6 +859,11 @@ fi
 if [[ -n "${memory_prior_occupancy_3d_path}" ]]; then
   ros_launch_args+=(
     memory_prior_occupancy_3d_path:="${memory_prior_occupancy_3d_path}"
+  )
+fi
+if [[ -n "${safety_area_bounds_m}" ]]; then
+  ros_launch_args+=(
+    safety_area_bounds_m:="${safety_area_bounds_m}"
   )
 fi
 if [[ -n "${static_esdf_3d_cache_path_override}" ]]; then

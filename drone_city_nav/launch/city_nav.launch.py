@@ -24,6 +24,7 @@ from launch_overrides import (
     optional_nonnegative_float_override,
     optional_waypoint_sequence_override,
     rollouts_overrides,
+    safety_area_parameters,
 )
 from point_to_point_scenario import load_point_to_point_scenario
 from px4_map_frame import gazebo_aligned_map_transform_arguments
@@ -138,6 +139,7 @@ def generate_launch_description():
     memory_prior_occupancy_3d_path = LaunchConfiguration(
         "memory_prior_occupancy_3d_path"
     )
+    safety_area_bounds_m = LaunchConfiguration("safety_area_bounds_m")
     static_esdf_3d_cache_path = LaunchConfiguration("static_esdf_3d_cache_path")
     static_free_space_topology_3d_path = LaunchConfiguration(
         "static_free_space_topology_3d_path"
@@ -810,6 +812,9 @@ def generate_launch_description():
                             for name, value in navigation_overrides.items()
                             if name.startswith("px4_")
                         },
+                        **safety_area_parameters(
+                            safety_area_bounds_m.perform(context)
+                        ),
                     }
                 ],
             )

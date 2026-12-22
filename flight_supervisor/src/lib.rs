@@ -5,6 +5,7 @@
 //! operator's channel; the main battery's return (K32) and the lost station's are its decisions. It never arms
 //! the vehicle and never commands the autopilot a mode (K29). This library is its decisions, without a node.
 
+pub mod area;
 pub mod battery;
 pub mod commands;
 pub mod ladder;

@@ -7,10 +7,18 @@ the stack (`PILOT_EVENTS` `fault:stop:NODE@T`, `fault:kill:NODE@T`). For each ru
 injection, the way and the descent after it, the touchdown, the attitude at the end), the stack's log (the
 ladder's and the autopilot contract's events, the contact detector) and the autopilot's (its failsafe), and
 prints the events in order and one line of the outcome.
+
+A flight with a safety area that the vehicle left (specification K131, `SAFETY_AREA_BOUNDS_M`) is read the same way,
+the exit in the injection's place: when the autopilot's position (the planner's track, in the map's frame) first
+stood outside the box, how long after it the supervisor declared each rung for the area, how far beyond the boundary
+the true vehicle came, and the braking path of the speed it crossed at (the hold's deceleration and response of
+`drone_city_nav/config/urban_mvp.yaml`, and the time the declaration took).
 """
 from __future__ import annotations
 
+import bisect
 import csv
+import json
 import math
 import re
 import sys
@@ -34,15 +42,78 @@ def tilt_deg(qx: float, qy: float) -> float:
     return math.degrees(math.acos(max(-1.0, min(1.0, 1.0 - 2.0 * (qx * qx + qy * qy)))))
 
 
+def beyond(box: list[float], point: list[float]) -> float:
+    """How far outside the box the point stands, on the axis it stands out the most; nought and less inside."""
+    return max(max(box[axis] - point[axis], point[axis] - box[axis + 3]) for axis in range(3))
+
+
+def area_exit(directory: Path) -> float | None:
+    """The simulation clock at which the vehicle left its safety area by the autopilot's position, with the exit's
+    own lines printed; none where the flight had no area or stayed inside it."""
+    bounds = json.load(open(directory / "manifest.json"))["effective_overrides"].get("SAFETY_AREA_BOUNDS_M")
+    if not bounds:
+        return None
+    box = [float(value) for value in bounds.split(",")]
+    crossed = None
+    with open(directory / "mppi/mppi_track.jsonl") as track:
+        inside = None
+        for line in track:
+            row = json.loads(line)
+            if beyond(box, row["p"]) > 0.0:
+                crossed = (row["stamp_ns"] * 1.0e-9, row["p"], inside)
+                break
+            inside = row["stamp_ns"] * 1.0e-9
+    if crossed is None:
+        print(f"the safety area {bounds} was not left by the autopilot's position")
+        return None
+    at, position, inside = crossed
+    print(f"- area {bounds}: the autopilot's position outside at {at:.2f} at ({position[0]:.2f}, {position[1]:.2f}, "
+          f"{position[2]:.2f}), {beyond(box, position):.2f} m beyond"
+          + ("" if inside is None else f"; inside {at - inside:.2f} s before"))
+    # The truth: clock, x, y, z, the quaternion, the wall's stamp, by which the log's lines are placed on the clock.
+    truth = sorted([float(value) for value in row] for row in csv.reader(open(directory / "gz_pose.csv")) if len(row) >= 9)
+    wall = sorted((sample[8], sample[0]) for sample in truth)
+
+    def clock_at(wall_s: float) -> float:
+        index = min(max(bisect.bisect_left(wall, (wall_s, -math.inf)), 1), len(wall) - 1)
+        (wall_before, clock_before), (wall_after, clock_after) = wall[index - 1], wall[index]
+        if wall_after <= wall_before:
+            return clock_before
+        return clock_before + (wall_s - wall_before) / (wall_after - wall_before) * (clock_after - clock_before)
+
+    log = (directory / "ros_drone_nav.log").read_text(errors="replace")
+    declared = None
+    for found in re.finditer(r"\[(\d+\.\d+)\] \[flight_supervisor\]: FLIGHT_SUPERVISOR (rung=\d cause=\S+(?: \S+=\S+)?)", log):
+        clock = clock_at(float(found.group(1)))
+        if clock >= at - 1.0:
+            print(f"- supervisor {clock:.2f} ({clock - at:+.2f} s): {found.group(2)}")
+            if declared is None and "cause=area" in found.group(2):
+                declared = clock
+    after = [sample for sample in truth if sample[0] >= at]
+    here = next((sample for sample in reversed(truth) if sample[0] <= at), truth[0])
+    back = next((sample for sample in reversed(truth) if sample[0] <= at - 0.4), truth[0])
+    speed = math.dist(here[1:4], back[1:4]) / max(here[0] - back[0], 1e-6)
+    farthest = max(after, key=lambda sample: beyond(box, sample[1:4]))
+    hold = (ROOT / "drone_city_nav/config/urban_mvp.yaml").read_text()
+    deceleration = float(re.search(r"unavailable_path_braking_acceleration_mps2: ([\d.]+)", hold).group(1))
+    response = float(re.search(r"unavailable_path_braking_response_s: ([\d.]+)", hold).group(1))
+    delay = max((declared if declared is not None else at) - at, 0.0)
+    path = speed * (delay + response) + speed * speed / (2.0 * deceleration)
+    print(f"- truth beyond the boundary: {beyond(box, here[1:4]):+.2f} m at the exit at {speed:.2f} m/s, at the most "
+          f"{beyond(box, farthest[1:4]):.2f} m at {farthest[0]:.2f}; the braking path of that speed {path:.2f} m "
+          f"({delay:.2f} s to the declaration, {response:.2f} s of response, {deceleration:.1f} m/s^2)")
+    return at
+
+
 def outcome(run: str) -> None:
     directory = ROOT / "log/runs" / run
     pilot = list(csv.DictReader(open(directory / "pilot.csv")))
     faults = [row for row in pilot if row["vehicle"] == "fault"]
     print(f"## {run}")
-    if not faults:
-        print("no injection in the pilot's record")
+    at = float(faults[0]["clock_s"]) if faults else area_exit(directory)
+    if at is None:
+        print("no injection in the pilot's record and no exit from a safety area")
         return
-    at = float(faults[0]["clock_s"])
     for row in pilot:
         if float(row["clock_s"]) >= at:
             detail = row["detail"]

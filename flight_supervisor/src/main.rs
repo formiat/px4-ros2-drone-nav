@@ -2,16 +2,20 @@
 //! executable, the same in the simulation and on board: it hears the planner, the offboard, the obstacle memory,
 //! the position source and the mission monitor, declares the failsafe ladder's rung their silence asks for, reads
 //! the autopilot on its onboard MAVLink link and speaks there with a station through the autopilot's forwarding
-//! (`docs/supervisor_interface.md`). It sends the autopilot its own heartbeat and one parameter read: no arming
-//! and no mode (K29).
+//! (`docs/supervisor_interface.md`). Where the launch gives a safety area it reads the autopilot's local position
+//! against it and declares the ladder's rung for a vehicle outside it (K131). It sends the autopilot its own
+//! heartbeat and one parameter read: no arming and no mode (K29).
 
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use flight_supervisor::area::{AreaWatch, SafetyArea};
 use flight_supervisor::battery::{MainBattery, turns_home};
-use flight_supervisor::ladder::{Declaration, Process, declare, monitor_watched_after};
+use flight_supervisor::ladder::{
+    Cause, Declaration, Process, declare, monitor_watched_after, with_area,
+};
 use flight_supervisor::link::{self, Answer, Frame, Heard, PatrolRoute, Sender};
 use flight_supervisor::returns::{REPEAT_AFTER_S, returning_after, station_lost};
 use mavlink::dialects::common::{MavCmd, MavSeverity};
@@ -21,7 +25,7 @@ use rclrs::{
 };
 use ros_env::builtin_interfaces::msg::Time;
 use ros_env::drone_city_nav::msg::{FlightSupervisorState, ObstacleMemoryStatus};
-use ros_env::px4_msgs::msg::VehicleOdometry;
+use ros_env::px4_msgs::msg::{VehicleLocalPosition, VehicleOdometry};
 use ros_env::std_msgs::msg::{Bool, Float64, String as Text};
 
 /// The ladder is evaluated this often,
@@ -54,6 +58,8 @@ struct Supervisor {
     frame: Frame,
     /// When each watched process was last heard, by `Process::ALL`, on the node clock.
     heard_ns: [Option<i64>; 5],
+    /// The safety area and the vehicle's place against it, where the launch gave one (specification K131).
+    area: Option<AreaWatch>,
     declared: Declaration,
     declared_ns: i64,
     /// When the law was last evaluated.
@@ -88,6 +94,25 @@ impl Supervisor {
         let now_ns = self.now_ns();
         if now_ns > 0 {
             self.heard_ns[process as usize] = Some(now_ns);
+        }
+    }
+
+    /// The autopilot's local position, the one it flies by: read against the safety area in the map's frame.
+    /// A sample the autopilot does not hold valid is no position.
+    fn on_position(&mut self, position: &VehicleLocalPosition) {
+        let now_ns = self.now_ns();
+        let Some(area) = self.area.as_mut() else {
+            return;
+        };
+        if now_ns > 0 && position.xy_valid && position.z_valid {
+            area.on_position(
+                self.frame.local_ned_to_map(
+                    f64::from(position.x),
+                    f64::from(position.y),
+                    f64::from(position.z),
+                ),
+                now_ns,
+            );
         }
     }
 
@@ -260,6 +285,9 @@ impl Supervisor {
             {
                 *heard_ns += deaf_ns;
             }
+            if let Some(area) = self.area.as_mut() {
+                area.stalled(deaf_ns);
+            }
             log!(
                 self.node.warn(),
                 "FLIGHT_SUPERVISOR stalled_s={:.2}",
@@ -272,7 +300,8 @@ impl Supervisor {
         let silence_s = self
             .heard_ns
             .map(|heard_ns| heard_ns.map(|heard_ns| seconds(now_ns - heard_ns)));
-        let declaration = declare(&silence_s);
+        let outside_s = self.area.and_then(|area| area.outside_s(now_ns));
+        let declaration = with_area(declare(&silence_s), outside_s);
         let changed = declaration != self.declared;
         // A clock that went back (a record played again) is no reason to fall silent.
         if changed
@@ -285,7 +314,7 @@ impl Supervisor {
                     nanosec: (now_ns % 1_000_000_000) as u32,
                 },
                 rung: declaration.rung,
-                cause: declaration.cause.map_or(0, Process::cause),
+                cause: declaration.cause.map_or(0, Cause::code),
             });
             self.declared_ns = now_ns;
         }
@@ -293,13 +322,19 @@ impl Supervisor {
             self.declared = declaration;
             let text = declaration.cause.map_or_else(
                 || "FLIGHT_SUPERVISOR rung=0 cause=none".to_string(),
-                |cause| {
-                    format!(
+                |cause| match cause {
+                    Cause::Process(process) => format!(
                         "FLIGHT_SUPERVISOR rung={} cause={} silent_s={:.2}",
                         declaration.rung,
+                        process.name(),
+                        silence_s[process as usize].unwrap_or(0.0)
+                    ),
+                    Cause::Area => format!(
+                        "FLIGHT_SUPERVISOR rung={} cause={} outside_s={:.2}",
+                        declaration.rung,
                         cause.name(),
-                        silence_s[cause as usize].unwrap_or(0.0)
-                    )
+                        outside_s.unwrap_or(0.0)
+                    ),
                 },
             );
             if declaration.rung > 0 {
@@ -316,7 +351,7 @@ impl Supervisor {
         if changed || now_ns - self.link_ns >= LINK_PERIOD_NS || now_ns < self.link_ns {
             let time_boot_ms = (now_ns / 1_000_000) as u32;
             let rung = self.declared.rung;
-            let cause = self.declared.cause.map_or(0, Process::cause);
+            let cause = self.declared.cause.map_or(0, Cause::code);
             let mut frames = vec![
                 self.sender
                     .named_value(time_boot_ms, "rung", i32::from(rung)),
@@ -374,6 +409,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             number("px4_to_map_m11", 1.0)?,
         ],
     };
+    // The safety area, a box in the map's frame (specification K131): the launch gives its six numbers from the
+    // scenario, and with none there is no area.
+    let area = SafetyArea::new(
+        [
+            number("safety_area_minimum_x_m", f64::NAN)?,
+            number("safety_area_minimum_y_m", f64::NAN)?,
+            number("safety_area_minimum_z_m", f64::NAN)?,
+        ],
+        [
+            number("safety_area_maximum_x_m", f64::NAN)?,
+            number("safety_area_maximum_y_m", f64::NAN)?,
+            number("safety_area_maximum_z_m", f64::NAN)?,
+        ],
+    );
     let system_id = u8::try_from(
         node.declare_parameter("mavlink_system_id")
             .default(1_i64)
@@ -410,6 +459,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         system_id,
         frame,
         heard_ns: [None; 5],
+        area: area.map(AreaWatch::new),
         declared: Declaration::default(),
         declared_ns: 0,
         evaluated_ns: 0,
@@ -457,6 +507,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .volatile(),
         |supervisor: &mut Supervisor, _: VehicleOdometry| supervisor.hear(Process::Estimator),
     )?;
+    let _position = worker.create_subscription(
+        "/fmu/out/vehicle_local_position_v1"
+            .keep_last(10)
+            .best_effort()
+            .volatile(),
+        |supervisor: &mut Supervisor, position: VehicleLocalPosition| {
+            supervisor.on_position(&position)
+        },
+    )?;
     let _monitor = worker.create_subscription(
         "/drone_city_nav/way_home_estimate_s"
             .keep_last(1)
@@ -481,7 +540,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })?;
     log!(
         node.info(),
-        "FLIGHT_SUPERVISOR started system_id={system_id} link={link_address}"
+        "FLIGHT_SUPERVISOR started system_id={system_id} link={link_address} area={area:?}"
     );
     executor.spin(SpinOptions::default()).first_error()?;
     Ok(())
@@ -503,5 +562,6 @@ mod tests {
         ];
         assert_eq!(FlightSupervisorState::CAUSE_NONE, 0);
         assert_eq!(Process::ALL.map(Process::cause), constants);
+        assert_eq!(Cause::Area.code(), FlightSupervisorState::CAUSE_AREA);
     }
 }

@@ -33,12 +33,12 @@ TEST(SupervisedRung, TheSupervisorsSilenceIsARung) {
   EXPECT_STREQ(supervisedRungReason(1.02, quiet, 1.0), "supervisor_lost");
 }
 
-// A declared rung is flown for the planner, the memory and the monitor, and
-// left with the declaration; the estimator's and the offboard's are not the
-// executor's to fly.
+// A declared rung is flown for the planner, the memory, the monitor and the
+// safety area (specification K131), and left with the declaration; the
+// estimator's and the offboard's are not the executor's to fly.
 TEST(SupervisedRung, ADeclaredRungIsFlownByItsCause) {
   for (const std::uint8_t cause : {State::CAUSE_PLANNER, State::CAUSE_OBSTACLE_MEMORY,
-                                   State::CAUSE_MISSION_MONITOR}) {
+                                   State::CAUSE_MISSION_MONITOR, State::CAUSE_AREA}) {
     EXPECT_EQ(supervisedRung(0.1, declared(1U, cause), 1.0, 5.0), 1U);
     EXPECT_EQ(supervisedRung(0.1, declared(2U, cause), 1.0, 5.0), 2U);
     EXPECT_EQ(supervisedRung(0.1, declared(0U, cause), 1.0, 5.0), 0U);
@@ -53,6 +53,8 @@ TEST(SupervisedRung, ADeclaredRungIsFlownByItsCause) {
       "monitor_lost");
   EXPECT_STREQ(supervisedRungReason(0.1, declared(1U, State::CAUSE_PLANNER), 1.0),
                "planner_lost");
+  EXPECT_STREQ(supervisedRungReason(0.1, declared(1U, State::CAUSE_AREA), 1.0),
+               "area_left");
 }
 
 } // namespace

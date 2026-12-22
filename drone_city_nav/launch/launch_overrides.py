@@ -100,3 +100,23 @@ def engine_overrides(value):
     if text not in ("cuda", "cpu", "vulkan"):
         raise RuntimeError(f"Launch argument 'mppi_engine' must be cuda, cpu or vulkan, got '{value}'")
     return {"mppi_engine": text}
+
+
+def safety_area_parameters(value):
+    """The flight supervisor's safety area (specification K131) given as text
+    (SAFETY_AREA_BOUNDS_M of a scenario: min_x,min_y,min_z,max_x,max_y,max_z in
+    the map's frame), an empty dict for none: the supervisor then has no area."""
+    text = value.strip()
+    if not text:
+        return {}
+    bounds = [float(part) for part in text.split(",")]
+    if len(bounds) != 6 or any(bounds[axis] >= bounds[axis + 3] for axis in range(3)):
+        raise RuntimeError(
+            "Launch argument 'safety_area_bounds_m' must be "
+            f"min_x,min_y,min_z,max_x,max_y,max_z with minima below maxima, got '{value}'"
+        )
+    return {
+        f"safety_area_{end}_{axis}_m": bounds[3 * index + offset]
+        for index, end in enumerate(("minimum", "maximum"))
+        for offset, axis in enumerate("xyz")
+    }
