@@ -816,9 +816,14 @@ TEST(PersistentDStarLitePlanner3DTest,
   PlannerUpdate3D result = planner.plan(request(
       Point3{54.0, 54.0, 18.0}, Point3{216.0, 378.0, 18.0}, world(occupancy, 1U)));
   std::size_t slices = 1U;
+  // A slice's telemetry is its own: a route the feasibility search found as a
+  // slice's budget ran out is published by the next, which expands nothing
+  // (the gate beside another build, 2026-12-22: two slices of 150 ms).
+  std::size_t feasibility_expansions = result.telemetry.feasibility_expansions;
   for (; slices < 30U && !result.publishable(); ++slices) {
     result = planner.plan(request(Point3{54.0, 54.0, 18.0}, Point3{216.0, 378.0, 18.0},
                                   world(occupancy, 1U)));
+    feasibility_expansions += result.telemetry.feasibility_expansions;
   }
 
   EXPECT_TRUE(result.publishable())
@@ -836,7 +841,7 @@ TEST(PersistentDStarLitePlanner3DTest,
                   SpatialRouteCandidateSource3D::kExecutionTimeRefinement);
   if (candidate(result).source == SpatialRouteCandidateSource3D::kFeasibilitySearch) {
     EXPECT_TRUE(result.telemetry.feasibility_route_found);
-    EXPECT_GT(result.telemetry.feasibility_expansions, 0U);
+    EXPECT_GT(feasibility_expansions, 0U);
   }
   EXPECT_FALSE(result.telemetry.execution_time_search_complete);
   EXPECT_EQ(result.progress, SearchProgress3D::kRunning);
