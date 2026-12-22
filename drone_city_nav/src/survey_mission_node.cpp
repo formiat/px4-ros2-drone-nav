@@ -296,6 +296,7 @@ private:
     const auto& ay = scan.body_y_axis_map;
     const auto& az = scan.body_z_axis_map;
     std::vector<Eigen::Vector3d> points;
+    std::vector<Point3> returns;
     for (const geometry_msgs::msg::Point32& body : scan.hit_points_body_frd) {
       const Eigen::Vector3d point{o.x + body.x * ax.x + body.y * ay.x + body.z * az.x,
                                   o.y + body.x * ax.y + body.y * ay.y + body.z * az.y,
@@ -304,10 +305,18 @@ private:
           point.y() >= box_minimum_.y - 1.0 && point.y() <= box_maximum_.y + 1.0 &&
           point.z() >= box_minimum_.z - 1.0 && point.z() <= box_maximum_.z + 1.0) {
         points.push_back(point);
+        returns.push_back(Point3{point.x(), point.y(), point.z()});
       }
     }
-    planes_.insert(points, scan.sequence,
-                   rclcpp::Time{scan.header.stamp}.nanoseconds());
+    const std::int64_t stamp_ns = rclcpp::Time{scan.header.stamp}.nanoseconds();
+    planes_.insert(points, scan.sequence, stamp_ns);
+    // The object as this scan itself measures it from the vehicle: the box as
+    // ordered and a voxel of the memory round it.
+    if (memory_ != nullptr) {
+      range_m_ = inspectionRange(returns, Point3{o.x, o.y, o.z}, box_minimum_,
+                                 box_maximum_, memory_->bounds().resolution_m);
+      range_stamp_ns_ = stamp_ns;
+    }
   }
 
   void onMissionEvent(const std::string& event) {
@@ -612,7 +621,9 @@ private:
   }
 
   // The frame: the pose and the time, the distance from the viewpoint's plane
-  // along its normal and the heading's error from facing it.
+  // along its normal, the heading's error from facing it, and the range to the
+  // object by the last scan's own returns with that scan's age (nan: no
+  // return on the object).
   void logFrame(const std::int64_t now_ns) {
     const InspectionViewpoint& viewpoint = plan_.viewpoints.front();
     const Vec3& normal = viewpoint.normal;
@@ -624,12 +635,15 @@ private:
                 "INSPECTION_FRAME index=%zu stamp_ns=%" PRId64
                 " position=(%.3f,%.3f,%.3f) yaw_deg=%.1f heading_valid=%s "
                 "heading_error_deg=%.1f distance_m=%.3f speed_mps=%.2f "
-                "surface=(%.3f,%.3f,%.3f) normal=(%.3f,%.3f,%.3f)",
+                "surface=(%.3f,%.3f,%.3f) normal=(%.3f,%.3f,%.3f) range_m=%.3f "
+                "range_age_s=%.2f",
                 frames_, now_ns, position_.x, position_.y, position_.z,
                 yaw_rad_ * 180.0 / std::numbers::pi, heading_valid_ ? "true" : "false",
                 error * 180.0 / std::numbers::pi, distance, speed_mps_,
                 viewpoint.surface.x, viewpoint.surface.y, viewpoint.surface.z, normal.x,
-                normal.y, normal.z);
+                normal.y, normal.z,
+                range_m_.value_or(std::numeric_limits<double>::quiet_NaN()),
+                static_cast<double>(now_ns - range_stamp_ns_) * 1.0e-9);
     ++frames_;
   }
 
@@ -770,6 +784,8 @@ private:
   std::vector<InspectionViewpoint> flown_;
   std::vector<Vec3> closed_faces_;
   InspectionWay way_;
+  std::optional<double> range_m_;
+  std::int64_t range_stamp_ns_{0};
   double route_remaining_m_{std::numeric_limits<double>::quiet_NaN()};
   std::int64_t goal_accepted_ns_{0};
   PassStage stage_{PassStage::kApproach};

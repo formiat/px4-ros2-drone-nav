@@ -183,6 +183,17 @@ private:
 [[nodiscard]] double inspectionHeadingError(const InspectionViewpoint& viewpoint,
                                             double yaw_rad) noexcept;
 
+// The range to the object by a scan's own returns, which neither the memory's
+// cells nor the estimate's place stand in (r5610: frames taken 2.0 to 2.4 m
+// off a surface the vehicle was to stand 1.5 m off, the mission's own distance
+// reading 1.7): from the scan's origin to its returns inside the box grown by
+// `margin_m`, the nearest twentieth of them at its farthest, so that a few
+// returns short of the surface are not the surface. None without a return
+// there.
+[[nodiscard]] std::optional<double>
+inspectionRange(std::span<const Point3> returns, const Point3& origin,
+                const Point3& box_minimum, const Point3& box_maximum, double margin_m);
+
 // The distance from a point to the nearest occupied cell's centre within
 // `reach_m` of it, or `reach_m` when there is none.
 [[nodiscard]] double occupiedDistance(const ObservedOccupancyGrid3D& grid,

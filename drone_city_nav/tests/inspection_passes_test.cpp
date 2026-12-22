@@ -453,6 +453,36 @@ TEST(InspectionPassesTest, NoViewpointStandsOverTheSurface) {
   EXPECT_TRUE(parapet_seen);
 }
 
+// The range to the object is read on the scan's own returns: to the face the
+// vehicle looks at, not to a return or two short of it, and not to what
+// stands outside the box.
+TEST(InspectionPassesTest, TheRangeIsToTheFaceTheScanReturnsFrom) {
+  const Point3 origin{0.0, 0.0, 1.0};
+  const Point3 box_minimum{2.0, -1.5, 0.0};
+  const Point3 box_maximum{5.0, 1.5, 3.0};
+  std::vector<Point3> returns;
+  returns.reserve(1024U);
+  for (int row = 0; row <= 30; ++row) {
+    for (int column = 0; column <= 30; ++column) {
+      returns.push_back(Point3{2.0, -1.5 + 0.1 * column, 0.1 * row});
+    }
+  }
+  // Two returns short of the face inside the box's margin, and a wall nearer
+  // than the object outside it.
+  returns.push_back(Point3{1.8, 0.0, 1.0});
+  returns.push_back(Point3{1.85, 0.1, 1.0});
+  for (int column = 0; column <= 30; ++column) {
+    returns.push_back(Point3{1.0, -3.0 - 0.1 * column, 1.0});
+  }
+  const double range =
+      inspectionRange(returns, origin, box_minimum, box_maximum, 0.25).value_or(0.0);
+  EXPECT_GE(range, 2.0);
+  EXPECT_LE(range, 2.05);
+  EXPECT_FALSE(inspectionRange(returns, origin, Point3{-9.0, -9.0, 0.0},
+                               Point3{-6.0, -6.0, 3.0}, 0.25)
+                   .has_value());
+}
+
 TEST(InspectionPassesTest, AWayLongerThanTheObjectsSizeIsReadOnceAFrameIsTaken) {
   // The wall of r5439 and of the accepted flights, at 1.5 m: 27 m round the
   // box grown by the distance and 4 m of height.

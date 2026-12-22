@@ -285,6 +285,28 @@ double inspectionHeadingError(const InspectionViewpoint& viewpoint,
                      2.0 * std::numbers::pi));
 }
 
+std::optional<double> inspectionRange(const std::span<const Point3> returns,
+                                      const Point3& origin, const Point3& box_minimum,
+                                      const Point3& box_maximum,
+                                      const double margin_m) {
+  std::vector<double> ranges;
+  for (const Point3& point : returns) {
+    if (point.x >= box_minimum.x - margin_m && point.x <= box_maximum.x + margin_m &&
+        point.y >= box_minimum.y - margin_m && point.y <= box_maximum.y + margin_m &&
+        point.z >= box_minimum.z - margin_m && point.z <= box_maximum.z + margin_m) {
+      ranges.push_back(
+          std::hypot(point.x - origin.x, point.y - origin.y, point.z - origin.z));
+    }
+  }
+  if (ranges.empty()) {
+    return std::nullopt;
+  }
+  const auto twentieth =
+      ranges.begin() + static_cast<std::ptrdiff_t>(ranges.size() / 20U);
+  std::nth_element(ranges.begin(), twentieth, ranges.end());
+  return *twentieth;
+}
+
 double occupiedDistance(const ObservedOccupancyGrid3D& grid, const Point3& point,
                         const double reach_m) {
   return occupiedDistanceBetween(grid, point, reach_m, -reach_m, reach_m);
