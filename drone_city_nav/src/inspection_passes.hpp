@@ -194,6 +194,20 @@ private:
 inspectionRange(std::span<const Point3> returns, const Point3& origin,
                 const Point3& box_minimum, const Point3& box_maximum, double margin_m);
 
+// A viewpoint the vehicle rested at with the scan's range off the distance,
+// set where the range says the distance is (specification K132): along the
+// viewpoint's level normal the vehicle's place moved by what the range has
+// over the distance, the viewpoint's height and its place across the normal
+// kept, its approach as far out as it was. The memory's cells have no say in
+// where the surface is (the range is the measurement), only in what the
+// vehicle may not stand in: none where the viewpoint or a point of its
+// approach would stand outside the grid, in a cell or inside the clearance
+// law of one, and none for a normal that is not level anywhere.
+[[nodiscard]] std::optional<InspectionViewpoint>
+inspectionViewpointByRange(const ObservedOccupancyGrid3D& grid,
+                           const InspectionViewpoint& viewpoint, const Point3& vehicle,
+                           double range_m, const InspectionPassConfig& config);
+
 // The distance from a point to the nearest occupied cell's centre within
 // `reach_m` of it, or `reach_m` when there is none.
 [[nodiscard]] double occupiedDistance(const ObservedOccupancyGrid3D& grid,

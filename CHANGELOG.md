@@ -6,6 +6,15 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **An inspection holds its frames' distance by the scan itself** (roadmap item 47; specification K132;
+  [docs/missions.md](docs/missions.md)). A frame was taken where the planner had rested the vehicle, a quarter
+  metre off its viewpoint, and at the ordered distance from the surface as the memory held it, up to half a
+  metre off the truth: one flight of four round the object read 0.51 m off the distance at the 95th percentile
+  against the acceptance's 0.5. The range to the object is now read on the last scan's own returns
+  (`range_m` in `INSPECTION_FRAME`), and a vehicle that rested more than 0.25 m off the distance by it flies
+  the viewpoint again, set where the range says the distance is (`INSPECTION_VIEWPOINT_AGAIN`), twice at the
+  most. `tools/inspection_coverage.py` reads a frame's distance to the object and no longer to the strip of
+  floor at its foot.
 - **The flight supervisor holds the vehicle to a safety area** (roadmap item 44; specification K131;
   [docs/flight_supervisor.md](docs/flight_supervisor.md), "The Safety Area"). The failsafe ladder had every layer
   but this one, and the autopilot's geofence cannot be it: PX4 evaluates its fence on a global position, which a

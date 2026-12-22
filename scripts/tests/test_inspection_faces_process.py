@@ -3,7 +3,9 @@ survey node in its inspection mode, started alone, with the stack round it playe
 scripts/tests/inspection_stack_double.py. The object is a wall whose two faces the memory has seen. Without a
 face named the hall's side is framed and the far side, whose way is 40 m by the planner's route against the
 object's bound of 31 m, is closed at its first viewpoint; with the hall's face named no goal is sent to the far
-side at all. No flight of the acceptance executes the first: a wall is flown with its face named."""
+side at all. No flight of the acceptance executes the first: a wall is flown with its face named. And the
+frame's distance by the scan itself (specification K132): a vehicle that rests 0.4 m short of its viewpoints is
+sent to each again and frames it at the distance."""
 import os
 import re
 import signal
@@ -34,7 +36,8 @@ class InspectionFacesProcessTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         # Both inspections at once, each in a ROS domain of its own.
-        runs = {"every": inspection(95, ""), "named": inspection(96, "-1 0 0")}
+        runs = {"every": inspection(95, ""), "named": inspection(96, "-1 0 0"),
+                "short": inspection(97, "-1 0 0 short")}
         cls.said = {}
         for name, (node, double) in runs.items():
             try:
@@ -83,6 +86,22 @@ class InspectionFacesProcessTest(unittest.TestCase):
         self.assertFalse([goal for goal in self.goals("named") if goal[0] > WALL_FAR_X_M])
         self.assertNotIn("INSPECTION_VIEWPOINT_SKIPPED", log)
         self.assertRegex(log, r"INSPECTION_PLAN .* other_face_points=384 closed_faces=0")
+
+    def test_a_vehicle_that_rests_short_of_a_viewpoint_is_sent_to_it_again_by_the_scans_range(self) -> None:
+        commands, log = self.said["short"]
+        self.assertIn("END home=True", commands, log[-3000:])
+        again = re.findall(r"INSPECTION_VIEWPOINT_AGAIN index=(\d+) again=(\d+) range_m=([\d.]+)", log)
+        frames = [float(value) for value in re.findall(r"INSPECTION_FRAME index=\d+ .* range_m=([\d.]+)", log)]
+        self.assertGreaterEqual(len(frames), 2, log[-3000:])
+        # Every viewpoint was flown again once, from a range 0.4 m over the distance, and framed at the distance.
+        self.assertEqual(len(frames), len(again), log[-3000:])
+        for index, time, range_m in again:
+            self.assertEqual("1", time)
+            self.assertAlmostEqual(1.9, float(range_m), delta=0.05)
+        for range_m in frames:
+            self.assertAlmostEqual(1.5, range_m, delta=0.05)
+        # Without a scan nothing is flown again.
+        self.assertNotIn("INSPECTION_VIEWPOINT_AGAIN", self.said["named"][1])
 
 
 if __name__ == "__main__":

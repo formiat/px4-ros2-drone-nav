@@ -483,6 +483,46 @@ TEST(InspectionPassesTest, TheRangeIsToTheFaceTheScanReturnsFrom) {
                    .has_value());
 }
 
+// Specification K132: a viewpoint the vehicle rested at with the scan's range
+// off the distance is set where the range says the distance is, whatever the
+// memory holds in front of the surface, and never inside the clearance law.
+TEST(InspectionPassesTest, AViewpointIsSetAgainWhereTheScansRangeSaysTheDistanceIs) {
+  // The memory holds the wall half a metre nearer than it stands (cells in
+  // front of its face): the face is at x 8.0, the memory's at 7.5.
+  const ObservedOccupancyGrid3D grid =
+      field([](const Point3& point) { return point.x >= 7.5; });
+  const InspectionPassConfig config;
+  const InspectionViewpoint viewpoint{.position = Point3{6.0, 6.0, 4.0},
+                                      .approach = Point3{3.5, 6.0, 4.0},
+                                      .surface = Point3{7.5, 6.0, 4.0},
+                                      .normal = Vec3{-1.0, 0.0, 0.0}};
+  // The vehicle rested 0.2 m short of the viewpoint and a little beside it;
+  // its scan reads the face 2.2 m off.
+  const Point3 vehicle{5.8, 6.1, 4.0};
+  const std::optional<InspectionViewpoint> again =
+      inspectionViewpointByRange(grid, viewpoint, vehicle, 2.2, config);
+  const InspectionViewpoint set = again.value_or(InspectionViewpoint{});
+  ASSERT_TRUE(again.has_value());
+  EXPECT_NEAR(set.position.x, 8.0 - config.distance_m, 1.0e-9);
+  EXPECT_NEAR(set.position.y, viewpoint.position.y, 1.0e-9);
+  EXPECT_NEAR(set.position.z, viewpoint.position.z, 1.0e-9);
+  EXPECT_NEAR(set.approach.x, set.position.x - config.approach_m, 1.0e-9);
+  EXPECT_GE(occupiedDistance(grid, set.position, 3.0), config.clearance_m);
+  // A vehicle that rested too near is set farther out.
+  EXPECT_NEAR(
+      inspectionViewpointByRange(grid, viewpoint, Point3{6.9, 6.0, 4.0}, 1.1, config)
+          .value_or(InspectionViewpoint{})
+          .position.x,
+      8.0 - config.distance_m, 1.0e-9);
+  // A range that would set the vehicle inside the clearance law of what the
+  // memory holds sets nothing, and neither does a surface that looks up.
+  EXPECT_FALSE(
+      inspectionViewpointByRange(grid, viewpoint, vehicle, 3.0, config).has_value());
+  InspectionViewpoint up = viewpoint;
+  up.normal = Vec3{0.0, 0.0, 1.0};
+  EXPECT_FALSE(inspectionViewpointByRange(grid, up, vehicle, 2.2, config).has_value());
+}
+
 TEST(InspectionPassesTest, AWayLongerThanTheObjectsSizeIsReadOnceAFrameIsTaken) {
   // The wall of r5439 and of the accepted flights, at 1.5 m: 27 m round the
   // box grown by the distance and 4 m of height.

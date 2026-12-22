@@ -351,7 +351,16 @@ finishes it (specification K121). At rest there for a second, the heading
 within 10 degrees of facing the surface, or after five seconds whatever they
 are, the frame is logged
 with the pose and the time (`INSPECTION_FRAME`; the pictures themselves are
-the flight's record's). After every viewpoint the passes are planned again
+the flight's record's). The distance of a frame is held by the scan itself
+(specification K132): the planner rests a vehicle near a goal, a quarter
+metre off it at the 95th percentile, and the memory holds a surface up to
+half a metre off where it stands, so the range from the vehicle to the
+object is read on the last scan's own returns (those inside the ordered box
+and a voxel round it, the nearest twentieth of them at its farthest:
+`range_m` of the frame's line), and a vehicle that rested with that range
+more than 0.25 m off d flies the viewpoint again, set where the range says
+the distance is, from its approach (`INSPECTION_VIEWPOINT_AGAIN`), twice at
+the most. After every viewpoint the passes are planned again
 on the memory as it then is, leaving out what the frames taken saw from
 where they were taken, so a frame taken with the nose off the surface is
 taken again. When no surface is left the vehicle comes home, lands and

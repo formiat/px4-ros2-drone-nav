@@ -285,6 +285,34 @@ double inspectionHeadingError(const InspectionViewpoint& viewpoint,
                      2.0 * std::numbers::pi));
 }
 
+std::optional<InspectionViewpoint>
+inspectionViewpointByRange(const ObservedOccupancyGrid3D& grid,
+                           const InspectionViewpoint& viewpoint, const Point3& vehicle,
+                           const double range_m, const InspectionPassConfig& config) {
+  const double level = std::hypot(viewpoint.normal.x, viewpoint.normal.y);
+  if (!(level > 0.0) || !std::isfinite(range_m)) {
+    return std::nullopt;
+  }
+  const Vec3 out{viewpoint.normal.x / level, viewpoint.normal.y / level, 0.0};
+  const double rested = dot(between(viewpoint.position, vehicle), out);
+  InspectionViewpoint again = viewpoint;
+  again.position =
+      along(viewpoint.position, out, rested - (range_m - config.distance_m));
+  again.approach = along(again.position, viewpoint.normal, config.approach_m);
+  const double resolution = grid.bounds().resolution_m;
+  const int steps = static_cast<int>(std::ceil(config.approach_m / resolution));
+  for (int step = 0; step <= steps; ++step) {
+    const Point3 point =
+        along(again.position, viewpoint.normal, config.approach_m * step / steps);
+    if (!grid.worldToCell(point).has_value() || occupiedAt(grid, point) ||
+        occupiedDistance(grid, point, config.clearance_m + resolution) <
+            config.clearance_m) {
+      return std::nullopt;
+    }
+  }
+  return again;
+}
+
 std::optional<double> inspectionRange(const std::span<const Point3> returns,
                                       const Point3& origin, const Point3& box_minimum,
                                       const Point3& box_maximum,

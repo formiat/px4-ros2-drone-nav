@@ -470,6 +470,7 @@ private:
   // what was flown for twice; the first viewpoint is flown, then they are
   // planned again (inspection_passes.hpp).
   void planPasses() {
+    again_ = 0U;
     std::vector<InspectionSurfacePoint> surface;
     std::size_t cells{0U};
     std::size_t without_plane{0U};
@@ -607,6 +608,30 @@ private:
          inspectionHeadingError(plan_.viewpoints.front(), yaw_rad_) <= kFacingRad);
     if (stage_ == PassStage::kSettle && settled_s >= kSettleMinimumS &&
         (settled || settled_s >= kSettleMaximumS)) {
+      // The distance by the scan itself (specification K132): a vehicle that
+      // rested with the object's range off the ordered distance by more than
+      // half the frame's tolerance flies the viewpoint again, set where the
+      // range says the distance is, from its approach; twice at the most.
+      if (again_ < kAgainMost && range_m_.has_value() &&
+          range_stamp_ns_ >= settle_since_ns_ &&
+          std::abs(*range_m_ - passes_.distance_m) > 0.5 * passes_.range_tolerance_m &&
+          memory_ != nullptr) {
+        if (const std::optional<InspectionViewpoint> again = inspectionViewpointByRange(
+                *memory_, plan_.viewpoints.front(), position_, *range_m_, passes_);
+            again.has_value()) {
+          ++again_;
+          RCLCPP_INFO(get_logger(),
+                      "INSPECTION_VIEWPOINT_AGAIN index=%zu again=%zu range_m=%.3f "
+                      "position=(%.3f,%.3f,%.3f) approach=(%.3f,%.3f,%.3f)",
+                      frames_ + skipped_, again_, *range_m_, again->position.x,
+                      again->position.y, again->position.z, again->approach.x,
+                      again->approach.y, again->approach.z);
+          plan_.viewpoints.front() = *again;
+          stage_ = PassStage::kApproach;
+          sendPassGoal();
+          return;
+        }
+      }
       logFrame(now_ns);
       if (heading_valid_) {
         frames_taken_.push_back(
@@ -740,6 +765,11 @@ private:
   static constexpr double kSettledSpeedMps{0.2};
   static constexpr double kFacingRad{10.0 * std::numbers::pi / 180.0};
   static constexpr double kSettleMaximumS{5.0};
+  // A viewpoint is flown again for its distance this often at the most: the
+  // second arrival is off the first one's place by the planner's own scatter
+  // (a quarter metre at the 95th percentile; r5703, r5704), not by where the
+  // memory held the surface.
+  static constexpr std::size_t kAgainMost{2U};
 
   enum class PassStage : std::uint8_t {
     kApproach,
@@ -786,6 +816,7 @@ private:
   InspectionWay way_;
   std::optional<double> range_m_;
   std::int64_t range_stamp_ns_{0};
+  std::size_t again_{0U};
   double route_remaining_m_{std::numeric_limits<double>::quiet_NaN()};
   std::int64_t goal_accepted_ns_{0};
   PassStage stage_{PassStage::kApproach};
