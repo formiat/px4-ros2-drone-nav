@@ -42,7 +42,8 @@ reached when all of the following hold on one commit:
    supervisor in its own process and the manager of estimators (the first
    three shipped in v0.9.0; the supervisor built and flown on 2026-12-07;
    the manager of estimators measured on 2026-12-08 and not built: on the
-   record that carries both sensors no stretch pays for a switch, K108). The safety
+   record that carries both sensors no stretch pays for a switch, K108; the
+   failsafe's safety area built and flown on 2026-12-22, K131). The safety
    filter is in only if a measurement over the kept flights shows what it
    would have corrected: it stands between the horizon and every command,
    and every acceptance is flown again for it. The sensors' synchronisation
@@ -138,10 +139,10 @@ those items; the rest are proposals.
   its cheap form is to count in the kept flights' logs which rules never
   acted and to fly without those alone.
 - Item 44: the safety filter's measurement over the kept flights is offline
-  and decides whether it is built; the safety area can be built in the
-  simulator, checked by the flight supervisor on the autopilot's local
-  position (the owner's decision of 2026-12-18: the autopilot's geofence
-  needs a global position); the sensors' synchronisation needs the sensors and belongs with
+  and decides whether it is built; the safety area is built in the
+  simulator and flown (2026-12-22, K131), checked by the flight supervisor
+  on the autopilot's local position (the owner's decision of 2026-12-18: the
+  autopilot's geofence needs a global position); the sensors' synchronisation needs the sensors and belongs with
   item 27; the manager of estimators is measured and not built (K108).
 - Item 59: stage 1 for 1.0; stage 4's model of the link is the component
   item 15's stage 1 needs, one simulator of a channel for both.
@@ -2248,7 +2249,8 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
 - **A staged failsafe**: hover, emergency landing, landing without an
   estimator, motors off; a safety area.
   **Done on 2026-11-24, but for the safety area** (`7e530521`; specification
-  K90). Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. One ladder of four rungs, each
+  K90); **the safety area built and flown on 2026-12-22** (`e731c6fa`;
+  specification K131; below). Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. One ladder of four rungs, each
   entered and left by measurement; flown a rung a flight on each set with a
   planner or an estimator hung (r4204 to r4209), no contact; before it a hung
   lidar estimator ended in a rotor on the staging area's base at 3.3 m/s
@@ -2265,10 +2267,29 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   autopilot's local position, holds an area given to it at launch, and
   declares a rung of the ladder when the vehicle is outside it; the
   autopilot is not touched, and its own geofence stays what a vehicle with a
-  global position has (`drone_city_nav/config/px4/real_vehicle.params`). The
-  supervisor reads no position today (it watches five processes' silence,
-  the battery and the station's link). Not built; it is flight code: gates,
-  its own scenario three times a set, Urban five and five.
+  global position has (`drone_city_nav/config/px4/real_vehicle.params`).
+  **Built and flown on 2026-12-22** (`e731c6fa`; specification K131;
+  [flight_supervisor.md](flight_supervisor.md), "The Safety Area"; the goal
+  of 2026-12-18, part 4). Not yet in a release (after v0.10.0). A scenario
+  gives a box in the map's frame (`SAFETY_AREA_BOUNDS_M`); the supervisor
+  reads the autopilot's local position against it, in the map's frame by the
+  launch's own transform, and declares K90's rungs with K90's numbers:
+  outside the box rung 1 at once, outside for 5.0 s rung 2, cause `area`,
+  executed by the offboard. The vehicle is back when it stands 0.10 m
+  inside the boundary (its estimate wandered 0.082 m at the most over 38
+  stands of 27 flights). Flown: an ordinary Urban flight to the goal with a
+  box that ends across the southern corridor before it, three flights a set
+  (r5687 to r5692): rung 1 within 0.06 s of the planner's tick outside the
+  box, rung 2 5.0 s after, the brake ended 2.8 to 3.3 m beyond the boundary
+  on the lidar set (it leaves at 4.0 to 4.6 m/s, accelerating; the stack's
+  stopping law gives 3.3 to 4.0 m) and no more than 0.65 m on the cameras,
+  every vehicle landed on the corridor's floor and disarmed, no contact.
+  Urban five and five with the box of the whole location (r5693 to r5702):
+  no rung, no check failed, 1.430 and 2.346 m/s. What it is not: it reads
+  the autopilot's estimate, so it answers a metre early or late where the
+  estimate is a metre off (r5692: the truth stood 1.07 m inside), and it
+  does not keep the vehicle in, the planner does. Of this item what is left
+  open is the safety filter, the owner's to decide by its measurement.
 - **A flight supervisor of its own process**: the safety of item 27's block 1
   (arming, the pilot's priority, the battery, the geofence, the lost link, the
   planner's heartbeat) independent of what it watches, speaking MAVLink to the

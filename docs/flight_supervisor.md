@@ -182,6 +182,35 @@ and is given no global origin.
 - **What it is not.** The supervisor does not keep the vehicle inside: that
   is the planner's, by the envelope of its task. It answers when that failed,
   whatever the planner believes. It commands no mode and never arms (K29).
+  It reads the autopilot's estimate and is as far off the truth as that is.
+
+Flown on 2026-12-22 (`tools/injection_outcome.py`): an ordinary Urban flight
+to the goal with a box that ends across the southern corridor before it
+(`SAFETY_AREA_BOUNDS_M=-35,-35,0,36,50,20`), three flights a sensor set.
+
+| Run | Set | Rung 1 after the planner's tick outside the box, s | Rung 2 after it, s | True speed at the exit, m/s | The brake ended beyond the boundary, m | The stack's stopping law for that speed, m | At rest, disarmed after the exit, s |
+|---|---|---|---|---|---|---|---|
+| r5687 | lidar | -0.06 | 4.97 | 4.26 | 3.29 | 3.52 | 9.2, 12.6 |
+| r5688 | lidar | -0.05 | 4.97 | 4.04 | 2.77 | 3.25 | 9.1, 12.4 |
+| r5689 | lidar | -0.05 | 4.95 | 4.64 | 3.14 | 4.01 | 10.9, 14.2 |
+| r5690 | cameras | 0.01 | 5.00 | 1.47 | 0.65 | 0.82 | 9.1, 12.4 |
+| r5691 | cameras | -0.01 | 4.99 | 1.88 | 0.28 | 1.11 | 9.4, 12.7 |
+| r5692 | cameras | 0.01 | 4.98 | 1.91 | -0.21 | 1.15 | 10.0, 13.4 |
+
+The supervisor hears the autopilot's position before the planner's next
+tick, hence a rung declared before it; by its own count the rung stands 0.00
+to 0.04 s after the first position outside, and on a replayed record 0.008 s
+after the position's own crossing. The lidar set leaves the box accelerating
+out of the corridor's entry, and its speed still rises for 0.2 s after the
+declaration (the velocity loop's lag): the stopping law is the one the
+stack's speed laws charge, the speed over 0.40 s of latency and its square
+over twice the hold's 5.0 m/s^2; by the square alone the three stopped 1.0 to
+1.5 m farther than 1.6 to 2.2 m. Every vehicle landed on the corridor's
+floor and was disarmed by the autopilot's landing detector; no contact. In
+r5692 the truth stood 1.07 m inside the boundary when the estimate left it.
+Urban five and five with the box of the whole location
+(`-35,-35,0,85,50,20`; r5693 to r5702): no rung of any cause, no check
+failed, 1.430 m/s on the cameras and 2.346 on the lidar.
 
 ## The Launch
 

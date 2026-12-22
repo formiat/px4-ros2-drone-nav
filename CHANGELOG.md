@@ -14,7 +14,11 @@ release names the asset tags it was validated with.
   rungs with the ladder's numbers: outside the box the hover at once, outside for 5.0 s the landing where the
   vehicle stands (`FLIGHT_SUPERVISOR rung=N cause=area outside_s=S`; cause 6 in the state and at the station).
   The vehicle is back when it stands 0.10 m inside the boundary, the most its estimate wanders at a stand.
-  Without the box nothing changes. The autopilot is not touched.
+  Without the box nothing changes. The autopilot is not touched. Flown with a box that ends across a corridor
+  before the goal, three flights a sensor set: the hover is declared within 0.06 s of the exit, the landing 5.0 s
+  after it, the vehicle stops 2.8 to 3.3 m past the boundary on the lidar set (it leaves at 4 m/s and more) and
+  within 0.65 m on the cameras, lands and disarms, no contact; and Urban five and five with the box of the whole
+  location, where the area says nothing (`tools/injection_outcome.py` reads an exit).
 - **The clearance laws read the memory's occupied voxels where the distance field read a contact that was not
   one** (roadmap item 47; specification K130; [docs/obstacle_mapping.md](docs/obstacle_mapping.md)). In a shaft's
   throat the vehicle crawled with the true body 0.45 m off the walls. Measured on 18 flights and seven replayed
