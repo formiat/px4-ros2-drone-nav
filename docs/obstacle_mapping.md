@@ -620,7 +620,11 @@ of the motion under execution, of the route and of the column of a vertical
 motion therefore read the occupied voxels themselves where the bound reads
 under the tube of the speed a contact is left at (0.075 m), up to that tube
 (specification K130): a body the voxels show clear by that much is not in
-contact. The rollouts on the device keep the bound.
+contact. The rollouts on the device keep the bound. Flown on 2026-12-21 and 22
+without a contact: a lidar patrol rests under the two clearance laws 12.2 s a
+flight against 25.7 s before; what still holds the vehicle in a throat is the
+rollouts' bound and K27's heights (the register's row on the holds at
+surfaces).
 
 The no-static field indexes only confirmed occupied sources that can influence
 the capped local output window. Immutable 8-cubed chunks are shared across

@@ -2852,6 +2852,57 @@ interface by its scripted station. Shipped in [v0.10.0](https://github.com/formi
   (2.039 to 2.547; 2.212), `tools/flight_sweep.py` 0 of 10 with a problem;
   GitHub's run of the commit green in both jobs.
 
+- **The stands in a shaft's throat: what stands between the memory and the
+  truth, and the clearance laws' reading** (2026-12-22; part 3 of the goal of
+  2026-12-18; specification K130; [obstacle_mapping.md](obstacle_mapping.md)).
+  Not yet in a release (after v0.10.0). In a shaft's throat the vehicle
+  crawled with the true body 0.45 m off the walls, and the register read it
+  as surfaces laid "up to two voxels" from the truth. Measured on 18 flights
+  and seven kept bags, each replayed as it is and with the autopilot's pose
+  replaced by the truth (`tools/memory_surface_gap.py`,
+  `tools/true_pose_bag.py`): in the seconds a patrol crawls with a contact
+  the true envelope stands 0.33 m (the lidar, 254 s) and 0.39 m (the stereo
+  set, 110 s) over what the planner reads, and that is the distance field's
+  conservative query (0.22 and 0.21 m: a sample of the body in the layer of
+  voxels beside an occupied one reads nought, so the body is held one whole
+  voxel off every occupied voxel), the voxel's own face before the surface
+  it holds (0.13 and 0.10 m), the laying (the sensor: 0.06 and 0.12 m) and
+  the estimate (-0.09 and -0.04 m: it stands off the truth alike at a laying
+  and at a pass and costs nothing). The memory's laying is not the cause.
+  Built (K130): the clearance laws of the motion under execution, of the
+  route and of a vertical motion's column read the occupied voxels themselves
+  where the field's bound reads under the tube of the speed a contact is left
+  at (0.075 m, K18's 1 m/s), up to that tube. A band of one voxel was not
+  taken: on the records it reads the body at 0.25 m with the true body 0.18 m
+  off a wall, and admits 3 m/s there. On the bags replayed on the build the
+  laws' reference stands under 0.5 m/s in 33 of 168 of the base's held
+  seconds against 71 of 170 (the lidar) and in 27 against 39 of 71 (the
+  stereo set); the planner's tick is within 3 percent.
+  Flown on `c4351402` (2026-12-21 and 22), no contact in 25 counted flights.
+  Three patrols on the lidar (r5645 to r5647) and the patrol's group of four
+  (r5648, r5658, r5659, r5661; R10 met whole: the later laps +5.2 and +1.2,
+  +0.6 and +7.7, +15.4 and +14.5, +0.7 and -0.7 percent from their first,
+  the first lap from a map 313.6 s against 377.6 and 449.6 s against 1123.1,
+  goals within 1.22 m): on the lidar without a map the vehicle rests under
+  the two clearance laws 9.7 to 14.9 s a flight against 12.7 to 46.2 s in the
+  four patrols before (12.2 against 25.7 at the mean), the laws' reference
+  stands under 0.5 m/s in 6.4 to 8.4 percent of the ticks against 9.6 to
+  14.9, the seconds the rollouts read a contact with the true body over
+  0.25 m off are 20 to 32 against 25 to 51, and the laps' mean is 2.309 m/s
+  against 2.262. The object's inspection on both sets (r5663, r5678: the
+  sides 0.971 and 0.984, R11 met), the finals world's tunnels (r5665 to
+  r5667, three goals of three) and the cave (r5668 to r5670, three of three)
+  on the lidar, Urban five and five (r5671 to r5675 the lidar 2.315 m/s,
+  2.171 to 2.471; r5679, r5681, r5684 to r5686 the stereo set 1.429, 1.365
+  to 1.471; goals within 1.12 m, no check failed).
+  What stands (the register): in the seconds that remain the true body still
+  keeps 0.33 to 0.45 m at the median. The rollouts' population reads the
+  field's bound on the device (a scan of the voxels in each of its 655
+  thousand states a tick does not fit the tick), and where the laws
+  themselves still read the body within 0.05 m it is K27's heights half a
+  metre under and over the body that meet a throat's edge (27 of 37 seconds
+  of the three patrols), with the true body 0.40 to 0.61 m clear.
+
 **The part's acceptance** (2026-12-09, `6201a87a`: the flight code of
 `145ec791`; Urban five and five, r5041 to r5051): ten counted of ten, no
 contact, ten landings on the level floor, the vehicle resting level

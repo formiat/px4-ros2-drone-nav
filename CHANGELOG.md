@@ -16,7 +16,11 @@ release names the asset tags it was validated with.
   column now read the occupied voxels themselves where the field's bound reads under the tube of the speed a
   contact is left at (0.075 m, 1 m/s), up to that tube: a body the voxels show clear is no longer driven at the
   contact's 0.27 m/s. The rollouts on the device keep the bound. The planner's track carries the body's
-  clearance at the first constrained sample (`constrained_body_clearance_m`).
+  clearance at the first constrained sample (`constrained_body_clearance_m`). Flown without a contact in 25
+  flights (patrols, the object's inspection, the finals world's tunnels, the cave, Urban five and five): on the
+  lidar's patrols the vehicle rests under the clearance laws 12.2 s a flight against 25.7 s before. What still
+  slows a throat is recorded in the register: the rollouts read the bound, and the half metre the laws take for
+  the estimate's height (K27) meets a throat's edge.
 - **The lidar set holds an axis its scans do not observe by the forward stereo pair** (roadmap item 41;
   specification K129; [docs/localization.md](docs/localization.md)). In a level tunnel longer than the lidar's
   range the estimate slid along the tunnel on the rotors' drag (4.4 m in 26 s on one record). Three sources of the
