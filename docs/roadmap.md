@@ -2249,13 +2249,13 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
 - **A staged failsafe**: hover, emergency landing, landing without an
   estimator, motors off; a safety area.
   **Done on 2026-11-24, but for the safety area** (`7e530521`; specification
-  K90); **the safety area built and flown on 2026-12-22** (`e731c6fa`;
-  specification K131; below). Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. One ladder of four rungs, each
+  K90). Shipped in [v0.9.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.9.0) on 2026-12-06. **The safety area built and flown on 2026-12-22**
+  (`e731c6fa`; specification K131; below). One ladder of four rungs, each
   entered and left by measurement; flown a rung a flight on each set with a
   planner or an estimator hung (r4204 to r4209), no contact; before it a hung
   lidar estimator ended in a rotor on the staging area's base at 3.3 m/s
-  (r4196). The safety area is not built: it needs a position the failsafe can
-  trust, the autopilot's geofence's (docs/px4_parameters.md).
+  (r4196). The safety area was not built with it: it needs a position the
+  failsafe can trust, the autopilot's geofence's (docs/px4_parameters.md).
   **Decided by the owner on 2026-12-18.** First defined that day as "the
   autopilot's geofence on the position estimate with the supervisor's
   answer"; read in the autopilot's source the same day, its geofence is
@@ -3955,7 +3955,12 @@ from what was measured, are of use in narrow roles, by falling return:
    5.4 on the cameras and its distance within 0.11 m, where the distance
    field's gradient points more than 45 degrees off in 15 to 23 percent of
    its answers; the inspection keeps a plane map of its own for the box and
-   needs no global map of planes.
+   needs no global map of planes. Since 2026-12-20 (the goal of 2026-12-18,
+   part 1; specification F27, K128) the measured normal also tells the face:
+   a surface belongs to the face named in the operator's command when its
+   normal stands within 45 degrees of the named one, and round a
+   free-standing object every face is planned. Not yet in a release (after
+   v0.10.0).
 4. **A compact map for the station and the fleet** (items 59 and 48): a wall
    is a few numbers and not thousands of voxels, on a channel that loses
    packets. A global map of planes kept up to date (merging, updating,
