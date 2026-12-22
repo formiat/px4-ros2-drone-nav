@@ -11,8 +11,9 @@ prints the events in order and one line of the outcome.
 A flight with a safety area that the vehicle left (specification K131, `SAFETY_AREA_BOUNDS_M`) is read the same way,
 the exit in the injection's place: when the autopilot's position (the planner's track, in the map's frame) first
 stood outside the box, how long after it the supervisor declared each rung for the area, how far beyond the boundary
-the true vehicle came, and the braking path of the speed it crossed at (the hold's deceleration and response of
-`drone_city_nav/config/urban_mvp.yaml`, and the time the declaration took).
+the true vehicle came (where its brake ended and at the most to the record's end), and the braking path of the speed it crossed at by the stack's own stopping law
+(`drone_city_nav/config/urban_mvp.yaml`: the latency its speed laws charge, `speed_reaction_latency_s` and
+`reference_tracking_lag_s`, and the hold's deceleration), with the time the declaration took.
 """
 from __future__ import annotations
 
@@ -91,17 +92,25 @@ def area_exit(directory: Path) -> float | None:
                 declared = clock
     after = [sample for sample in truth if sample[0] >= at]
     here = next((sample for sample in reversed(truth) if sample[0] <= at), truth[0])
-    back = next((sample for sample in reversed(truth) if sample[0] <= at - 0.4), truth[0])
-    speed = math.dist(here[1:4], back[1:4]) / max(here[0] - back[0], 1e-6)
+    # The speed at the exit over a tenth of a second: a vehicle that leaves accelerating is slower over any longer.
+    back = next((sample for sample in reversed(truth) if sample[0] <= at - 0.05), truth[0])
+    ahead = next((sample for sample in truth if sample[0] >= at + 0.05), truth[-1])
+    speed = math.dist(ahead[1:4], back[1:4]) / max(ahead[0] - back[0], 1e-6)
     farthest = max(after, key=lambda sample: beyond(box, sample[1:4]))
+    # Where the brake ended: the first sample a tenth of a second on from which the vehicle moved under 0.02 m.
+    stopped = next((first for first, second in zip(after, after[5:]) if math.dist(first[1:4], second[1:4]) < 0.02),
+                   after[-1])
     hold = (ROOT / "drone_city_nav/config/urban_mvp.yaml").read_text()
     deceleration = float(re.search(r"unavailable_path_braking_acceleration_mps2: ([\d.]+)", hold).group(1))
-    response = float(re.search(r"unavailable_path_braking_response_s: ([\d.]+)", hold).group(1))
+    latency = sum(float(re.search(name + r": ([\d.]+)", hold).group(1))
+                  for name in ("speed_reaction_latency_s", "reference_tracking_lag_s"))
     delay = max((declared if declared is not None else at) - at, 0.0)
-    path = speed * (delay + response) + speed * speed / (2.0 * deceleration)
-    print(f"- truth beyond the boundary: {beyond(box, here[1:4]):+.2f} m at the exit at {speed:.2f} m/s, at the most "
+    path = speed * (delay + latency) + speed * speed / (2.0 * deceleration)
+    print(f"- truth beyond the boundary: {beyond(box, here[1:4]):+.2f} m at the exit at {speed:.2f} m/s, "
+          f"{beyond(box, stopped[1:4]):.2f} m where the brake ended at {stopped[0]:.2f}, at the most "
           f"{beyond(box, farthest[1:4]):.2f} m at {farthest[0]:.2f}; the braking path of that speed {path:.2f} m "
-          f"({delay:.2f} s to the declaration, {response:.2f} s of response, {deceleration:.1f} m/s^2)")
+          f"({delay:.2f} s to the declaration, {latency:.2f} s of the laws' latency, {deceleration:.1f} m/s^2; "
+          f"{speed * speed / (2.0 * deceleration):.2f} m without a latency)")
     return at
 
 
