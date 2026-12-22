@@ -120,7 +120,12 @@ ENV ROS_DISTRO=${ROS_DISTRO}
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# The base image's own packages are brought up with the ones installed here: `apt-get install` of a package the
+# base already holds takes that package's newest version alone, and after a sync of the distribution the image
+# held a new rclcpp over the base's older rcl, which does not link (2026-12-22, the arm64 run: undefined
+# reference to rcl_timer_set_on_schedule_change_callback).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
         build-essential \
         ca-certificates \
         cmake \
