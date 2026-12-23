@@ -266,7 +266,16 @@ averages it over the flight's turns: 0.67, 0.71 and 0.57 m, and 0.27 to
 0.94 m over the same replays with the scan's points or the keyframes' step
 changed a little (fifteen in all, none over a metre; with no field six of
 the fifteen are, 0.31 to 1.57 m; a thousandth leaves two over, a
-two-hundredth one). In a real tunnel steel turns the field, and
+two-hundredth one). Flown on `301713a3` (r5730 to r5734), no contact and no
+false closure: the two surveys of the finals world read 0.12 and 0.26 m at
+the 95th percentile where the two before the prior read 0.78 and 0.92, the
+three flights to the goal 0.46, 0.99 and 1.33 m. The field's heading is as
+good as the level it is turned by: 0.15 to 0.21 degree off at the median
+for the estimate, the autopilot's attitude no better, so 0.3 to 0.5 degree
+of heading at the 95th percentile over 50 s where the true level gives 0.06
+to 0.08 (`tools/lio/field_level.py`); a flight of a kilometre through the
+tunnels is still within a metre of the truth or not by the draw (the
+register). In a real tunnel steel turns the field, and
 the prior follows what it reads under twenty degrees: the register's row
 of the stereo set's prior is this one's too.
 

@@ -11,7 +11,10 @@ release names the asset tags it was validated with.
   speed to fall faster than the loop follows: the vehicle passed its goals at 0.6 to 1.1 m/s and rested 0.15 to
   0.43 m past them, 0.75 m past an inspection's viewpoint at the most, once to 0.80 m from the inspected object
   where the clearance law is 0.82 m. A terminal stop is now approached no faster than the distance left over
-  e times the lag the speed laws charge (1.09 s).
+  e times the lag the speed laws charge (1.09 s). Six inspections flown with it never came nearer the object
+  than 0.97 m; the passes round the object take longer on the lidar, the vehicle resting short of a viewpoint
+  more often and flying it again. Urban five and five
+  with it: ten goals, the stereo set 1.444 m/s, the lidar 2.334.
 - **The lidar set's heading is held by the magnetometer where the camera block is mounted** (roadmap item 41;
   specification K133; [docs/localization.md](docs/localization.md)). Nothing but the scans' registration held the
   lidar-inertial estimate's heading, and it walked half a degree to a degree in ten to fifteen minutes of the
@@ -19,7 +22,12 @@ release names the asset tags it was validated with.
   horizontal direction, against its direction at rest, as an outside heading at a five-hundredth of the points' own
   information, as it takes the autopilot's level and the barometer's height; a field turned over 20 degrees is
   left out. The field comes from the camera block's node (`CAMERA_PROFILE=stereo_tof
-  NAVIGATION_SENSOR_PROFILE=lidar`); a lidar set without the block flies as before.
+  NAVIGATION_SENSOR_PROFILE=lidar`); a lidar set without the block flies as before. On three records of the
+  tunnels that carry the field the estimate replays 0.57 to 0.71 m off at the 95th percentile, and 0.27 to
+  0.94 m over fifteen replays where six of the fifteen stood over a metre without it; two surveys of the
+  finals world read 0.12 and 0.26 m (0.78 and 0.92 before). The field is turned by the estimate's level, so
+  its heading is good to some 0.3 to 0.5 degree: a long flight through the tunnels can still stand over a
+  metre off (1.33 m in one of three).
 - **An inspection holds its frames' distance by the scan itself** (roadmap item 47; specification K132;
   [docs/missions.md](docs/missions.md)). A frame was taken where the planner had rested the vehicle, a quarter
   metre off its viewpoint, and at the ordered distance from the surface as the memory held it, up to half a
@@ -28,7 +36,8 @@ release names the asset tags it was validated with.
   (`range_m` in `INSPECTION_FRAME`), and a vehicle that rested more than 0.25 m off the distance by it flies
   the viewpoint again, set where the range says the distance is (`INSPECTION_VIEWPOINT_AGAIN`), twice at the
   most. `tools/inspection_coverage.py` reads a frame's distance to the object and no longer to the strip of
-  floor at its foot.
+  floor at its foot. In twelve inspections flown with it the frames stand within 0.18 to 0.31 m of the
+  distance at the 95th percentile.
 - **The flight supervisor holds the vehicle to a safety area** (roadmap item 44; specification K131;
   [docs/flight_supervisor.md](docs/flight_supervisor.md), "The Safety Area"). The failsafe ladder had every layer
   but this one, and the autopilot's geofence cannot be it: PX4 evaluates its fence on a global position, which a

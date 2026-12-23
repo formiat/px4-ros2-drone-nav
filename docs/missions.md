@@ -421,6 +421,39 @@ estimate). The truth of the object is a copy of the world's grid with the box
 in it (`tools/truth_with_box.py`), named to the tool by `--grid` and
 `--passes-grid`.
 
+**With the frame's distance held by the scan and the arrival bounded**
+(2026-12-23; specification K132 and K134; the same object, wall and orders;
+each flight one that counts, the lidar's second round the object at its
+second attempt, the first refused by the host's verdict):
+
+| Sensors | Commit | Flight | Order | Frames | Coverage | Least side face | Top | Distance's error from d, p50 / p95, m | Least distance over the passes, m | Passes, s | Home and landed | Contact |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3D lidar | 301713a3 | r5735 | the object | 93 | 0.967 | 0.901 | 0.047 | 0.09 / 0.20 | 1.12 | 1622 | yes | none |
+| 3D lidar | 301713a3 | r5737 | the object | 81 | 0.967 | 0.910 | 0.035 | 0.08 / 0.21 | 1.18 | 1329 | yes | none |
+| cameras | 301713a3 | r5738 | the object | 52 | 0.992 | 0.989 | 0.116 | 0.12 / 0.31 | 1.02 | 1013 | yes | none |
+| cameras | 301713a3 | r5739 | the object | 52 | 0.975 | 0.946 | 0.122 | 0.10 / 0.31 | 0.97 | 918 | yes | none |
+| 3D lidar | 301713a3 | r5740 | the wall, its hall side named | 50 | 1.000 | - | - | 0.09 / 0.22 | over 1.0 | 601 | yes | none |
+| cameras | 301713a3 | r5741 | the wall, its hall side named | 14 | 0.992 | - | - | 0.04 / 0.18 | over 1.0 | 312 | yes | none |
+
+Every measure is met in the six: no viewpoint given up, none on the wall's
+far side (every frame of the wall taken from the hall, by the truth), the
+frames within 0.31 m of d at the 95th percentile, the vehicle never nearer
+the truth than 0.97 m over the passes. The series flown with the scan's
+range alone (`35fdf4e1`, r5708 to r5712 and r5714) had held the frames
+(0.18 to 0.30 m at the 95th percentile, the sides 0.961 to 1.000) and came
+0.80 m from the object for a tenth of a second once (r5708): the leg to a
+viewpoint is flown toward the surface, and the vehicle passed the viewpoint
+by 0.31 m at the 95th percentile and 0.75 m at the most over 983 legs
+(`tools/inspection_legs.py`). A stop is since approached no faster than the
+distance left over 1.09 s (specification K134): on the lidar the advance is
+0.17 m at the 95th percentile and 0.27 m at the most over the 225 legs of
+r5735 and r5737. On the stereo set the truth's advance still reads 0.26 to
+0.40 m at the 95th percentile: there it is the estimate's own error, which
+the vehicle flies by. The price is time: a vehicle that now rests short of
+a viewpoint is brought in by the scan's rule (20 to 31 repeats a flight
+round the object), and the lidar's passes take 1329 and 1622 s against 1185
+and 1192.
+
 **To fly it in the simulator** (the station's steps: the box's centre north,
 east and down of the autopilot's origin, which is the start, its
 half-extents, the distance):

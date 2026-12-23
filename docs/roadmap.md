@@ -2224,6 +2224,53 @@ on the lidar set where the estimator's own tracker and filter take 0.48 (the reg
 vehicle's light on the lidar set; a real-time factor of 0.35 in the finals world on the development host. A
 vehicle that carries the lidar set alone rides the drag as before.
 
+**The lidar set's heading, 2026-12-23** (step ж of part 2 of the goal of 2026-12-18; the owner's permission of
+2026-12-22 for a mechanism that holds the heading; specification K133; [localization.md](localization.md)). Not
+yet in a release (after v0.10.0). The figure not met above is the heading's walk, not the axis: 0.5 to 0.9 degree
+in ten to fifteen minutes, a metre and more of place a hundred metres on. Measured before a build: the keyframes'
+step and the map's reach shift the walk and do not hold it (93 replays of the three records: 0.27 to 2.09 m, a
+fifth of the draws over a metre at the best setting); the walls' own direction differs a degree from place to
+place; the stereo estimator's heading stands 1 to 12 degrees off; the magnetometer's field, by the true attitude,
+stands within 0.02 degree of its rest's direction. Built (`35993501`, its share `0f4240bb`): where the camera
+block is mounted the registration takes the field's horizontal direction, against its direction at rest, as an
+outside heading, at a five-hundredth of the points' own information about the turn. Three records flown anew
+with the magnetometer in the bag (r5727 to r5729, the route of r5625) replay with the source and the closure:
+
+| Record | Path, m | No field: place p95, m / heading p95, degree | The field at a five-hundredth: place p95 / heading p95 | At a fiftieth: place p95 | Largest slide over a degenerate stretch, m | Closures (false) | Tick p95 with the field / without, ms |
+|---|---|---|---|---|---|---|---|
+| r5727 | 760 | 0.31 / 0.17 | 0.67 / 0.25 | 0.89 | 0.30 | 2 (0) | 41.3 / 42.3 |
+| r5728 | 760 | 1.15 / 0.69 | 0.71 / 0.43 | 1.03 | 0.23 | 2 (0) | 39.4 / 38.9 |
+| r5729 | 784 | 0.62 / 0.45 | 0.57 / 0.41 | 1.25 | 0.27 | 2 (0) | 43.2 / 42.5 |
+
+Over fifteen replays (the three records, the scan's points 3900 and 4100 of 4000, the keyframes' step 0.45 and
+0.55 m of 0.50) the five-hundredth reads 0.27 to 0.94 m and none over a metre; no field 0.31 to 1.57 m, six
+over; a thousandth two over, a two-hundredth one, a fiftieth two of three. The ten earlier records and r5623 to
+r5625 carry no field and replay as before to the last digit (r5625 1.61 m). Why a strong share is the worse: the
+estimator turns the field through its own attitude, the field dips 63 degrees, and an error of the level reads
+twice as large in the heading; the level is 0.15 to 0.21 degree off at the median for the estimate and 0.14 to
+0.18 for the autopilot's attitude, so the heading the field gives, smoothed over 50 s, is 0.3 to 0.5 degree off at
+the 95th percentile with either and 0.06 to 0.08 with the true level (`tools/lio/field_level.py`). Flown on
+`301713a3`, each flight at its first attempt, no contact, no false closure:
+
+| Flight | Mission | Path, m | Closures (false) | Estimate's error p50 / p95 / end, m | Goal or home by the truth, m | Slides on the weak stretches, m |
+|---|---|---|---|---|---|---|
+| r5730 | to the goal | 1162 | 17 (0) | 0.38 / 0.99 / 0.03 | not reached: the lower level | 0.17 |
+| r5731 | to the goal | 1070 | 15 (0) | 0.39 / 1.33 / 0.53 | 0.66 | 0.08, 0.10, 0.09, 0.21 |
+| r5732 | to the goal | 433 | 0 (0) | 0.13 / 0.46 / 0.46 | 0.69 | 0.22, 0.04, 0.12 |
+| r5733 | survey | 708 | 53 (0) | 0.06 / 0.12 / 0.02 | 0.19, landed | no weak line |
+| r5734 | survey | 762 | 25 (0) | 0.07 / 0.26 / 0.03 | 0.22, landed | no weak line |
+
+Both surveys ended with no frontier left, their eight vantages acknowledged 0.05 to 0.90 m from the truth, and
+read 0.12 and 0.26 m at the 95th percentile where the two before read 0.78 and 0.92. r5730 took the northern ramp
+at (151, 220) down to the lower level, stood 17 m under its goal, came up again and ran out of the scenario's
+time 114 m from it: the planner's optimism in the unknown, the register's row of the two-level maze (r5731 took
+the same ramp and came back in time). What stands (the register): a flight through the tunnels is still within a
+metre of the truth or not by the draw (r5731 1.33 m over 1070 m; the three record flights at a fiftieth read
+0.45, 0.81 and 1.29 m, the three before the prior 0.42, 1.40 and 0.62): the field's heading is as good as the
+level it is turned by, and no level on board is better than 0.15 degree. The prior takes the tail off; it does
+not hold every flight within a metre. Urban five and five on `301713a3` is item 47's
+(r5742 to r5751: no check failed, the stereo set 1.444 m/s, the lidar 2.334).
+
 This item is complete when, on routes that return over seen ground, the
 estimate's error at the return is bounded by the closure on both sensor
 sets (the figure measured against stage 0's), no closure is accepted
@@ -2872,6 +2919,52 @@ interface by its scripted station. Shipped in [v0.10.0](https://github.com/formi
   stereo set 1.360 m/s (1.330 to 1.395; 1.358 at v0.10.0), the lidar 2.288
   (2.039 to 2.547; 2.212), `tools/flight_sweep.py` 0 of 10 with a problem;
   GitHub's run of the commit green in both jobs.
+
+- **The frame's distance by the scan, and the arrival at a stop** (2026-12-22
+  and 23; part 1 of the goal of 2026-12-18 and the owner's choice of
+  2026-12-22; specification K132 and K134; [missions.md](missions.md)). Not
+  yet in a release (after v0.10.0). The one measure left open above, the
+  frame's distance in r5610, was the vehicle at rest a quarter metre off
+  its viewpoint and the memory's surface up to half a metre off the
+  truth's together: the range to the object is now read on the last scan's
+  own returns inside the order, and a vehicle that rested more than 0.25 m
+  off the distance flies the viewpoint again, set where the range says the
+  distance is (K132, `ed389500`; the range against the truth: +0.03 to
+  +0.05 m at the median, 0.16 to 0.20 at the 95th percentile, r5703 and
+  r5704). Flown on `35fdf4e1` (r5708 to r5712, r5714; Urban five and five
+  r5715 to r5724, no check failed), the frames stood within 0.18 to 0.30 m
+  of the distance at the 95th percentile in all six, and one leg came
+  0.80 m from the object for a tenth of a second where the clearance law is
+  0.82 (r5708, no contact): 0.68 m before the route's end the endpoint's
+  law admitted 1.14 m/s and 0.2 m on nought, no horizon could be assembled
+  and the one in hand flew on. Over 983 legs of thirteen flights the
+  vehicle had passed its viewpoint by 0.31 m at the 95th percentile and
+  0.75 m at the most (`tools/inspection_legs.py`), and in Urban it passed
+  its goals at 0.6 to 1.1 m/s and rested 0.15 to 0.43 m past them. The
+  owner chose the planner's arrival: a stop is approached no faster than
+  the distance left over e times the lag the speed laws charge, 1.09 s
+  (K134, `23eb5186`; a loop that follows with a lag passes a stop it is
+  driven to any faster). Flown on `301713a3`, six inspections at the first
+  attempt but one the host refused, no contact, six landings with a disarm,
+  no viewpoint given up: round the object the sides together and the least
+  of them, the frame's distance at the 95th percentile and the least
+  distance over the passes read 0.967, 0.901, 0.20 m, 1.12 m (r5735) and
+  0.967, 0.910, 0.21 m, 1.18 m (r5737) on the lidar, 0.992, 0.989, 0.31 m,
+  1.02 m (r5738) and 0.975, 0.946, 0.31 m, 0.97 m (r5739) on the cameras;
+  the wall with its face 1.000 and 0.22 m (r5740), 0.992 and 0.18 m
+  (r5741), every frame from the hall's side. R11 is met whole in the six.
+  The advance on the lidar is 0.17 m at the 95th percentile and 0.27 m at
+  the most; on the stereo set the truth reads 0.26 to 0.40 m, the
+  estimate's own error. What it costs and what stands (the register): the
+  passes round the object are longer on the lidar (1329 and 1622 s against
+  1185 and 1192), the vehicle resting short of a viewpoint and being
+  brought in by the scan's rule 20 to 31 times a flight, and in Urban a
+  goal is reached by a second approach where the route's own end stands a
+  metre before it (r5725). Urban five and five on `301713a3` (r5742 to
+  r5751): ten goals at the first attempt, no contact, no check failed, every
+  goal within 1.49 m by the truth, the stereo set 1.444 m/s (1.384 to
+  1.495), the lidar 2.334 (2.265 to 2.428), `tools/flight_sweep.py` 0 of 10
+  with a problem; GitHub's run of the commit green in both jobs.
 
 - **The stands in a shaft's throat: what stands between the memory and the
   truth, and the clearance laws' reading** (2026-12-22; part 3 of the goal of
