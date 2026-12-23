@@ -6,6 +6,12 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The vehicle comes to a stop it is sent to without passing it** (specification K134; roadmap item 47's
+  inspection). A goal and a route's end were approached by the stopping law alone, which near its end asks the
+  speed to fall faster than the loop follows: the vehicle passed its goals at 0.6 to 1.1 m/s and rested 0.15 to
+  0.43 m past them, 0.75 m past an inspection's viewpoint at the most, once to 0.80 m from the inspected object
+  where the clearance law is 0.82 m. A terminal stop is now approached no faster than the distance left over
+  e times the lag the speed laws charge (1.09 s).
 - **The lidar set's heading is held by the magnetometer where the camera block is mounted** (roadmap item 41;
   specification K133; [docs/localization.md](docs/localization.md)). Nothing but the scans' registration held the
   lidar-inertial estimate's heading, and it walked half a degree to a degree in ten to fifteen minutes of the

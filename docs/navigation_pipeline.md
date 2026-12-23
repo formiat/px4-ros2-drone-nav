@@ -309,6 +309,9 @@ Reference speed is bounded by:
   leads away from the body owe it nothing;
 - goal approach;
 - the finite certified route endpoint and the reserve needed to stop before it;
+  both, where the vehicle is to stop, no faster than the distance left over
+  e times the lag the laws charge (specification K134: a loop that follows
+  with a lag passes a stop it is driven to any faster);
 - the first route sample the persistent raw world blocks, braked toward as
   toward a route end while the replacement is searched;
 - the first route sample the latest sensor scan touches within the distance the

@@ -279,7 +279,10 @@ Persistent 3D planner and route lifecycle:
   follows a reference that falls, less the reaction latency; the distance
   laws of the speed policy that face evidence (clearance, route clearance,
   blocked route, route endpoint) charge it as latency, see
-  [trajectory_optimization.md](trajectory_optimization.md);
+  [trajectory_optimization.md](trajectory_optimization.md); a terminal stop
+  (the goal's law and the route endpoint's) is besides approached no faster
+  than the distance left to it over e times the whole lag, 1.09 s
+  (specification K134);
 - `overspeed_weight` charges every rollout state above the MPPI dynamics
   speed caps (the absolute limit horizontally, the sensor-braking limit
   translationally) and above the reference speed the speed policy derives

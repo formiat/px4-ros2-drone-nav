@@ -438,6 +438,19 @@ MppiSpeedPolicyResult evaluateMppiSpeedPolicy(const MppiSpeedPolicyConfig& confi
   // r459 against r461 to r463) and took 0.3 m/s off the mean speed.
   StoppingCapability law_capability = along_motion.stopping_capability;
   law_capability.reaction_latency_s += config.reference_tracking_lag_s;
+  // A stop the loop follows with a lag is approached no faster than the
+  // distance left to it over e times that lag (specification K134). Near its
+  // end the stopping law is the distance over the lag itself, and a speed
+  // that falls so fast is not followed: a loop that tracks x' = -x(t - lag) /
+  // T passes its stop unless lag / T is 1 / e or less. The vehicle came to
+  // its goals at 0.6 to 1.1 m/s and rested 0.15 to 0.43 m past them (Urban,
+  // r5715 to r5724), 0.75 m past an inspection's viewpoint at the most, and
+  // within the clearance law of the surface beyond it (r5708).
+  const auto approachLimitedSpeed = [&law_capability](const double distance_m) {
+    const double approach_s = std::numbers::e * law_capability.reaction_latency_s;
+    return approach_s > 0.0 ? distance_m / approach_s
+                            : std::numeric_limits<double>::infinity();
+  };
   result.sensor_braking_limit_mps = sensorBrakingMaximumSpeedMps(
       config.sensor_braking_contract, config.stopping_capability,
       config.absolute_speed_limit_mps, braking_direction);
@@ -486,9 +499,11 @@ MppiSpeedPolicyResult evaluateMppiSpeedPolicy(const MppiSpeedPolicyConfig& confi
         std::max(0.0, distance3D(input.mission_goal,
                                  Point3{input.state.x, input.state.y, input.state.z}) -
                           config.goal_margin_m);
-    result.goal_limit_mps = stoppingLimitedSpeed(
-        goal_distance, 0.0, along_motion.stopping_capability,
-        along_motion.sensor_braking_contract, input.forward_acceleration_mps2);
+    result.goal_limit_mps = std::min(
+        stoppingLimitedSpeed(goal_distance, 0.0, along_motion.stopping_capability,
+                             along_motion.sensor_braking_contract,
+                             input.forward_acceleration_mps2),
+        approachLimitedSpeed(goal_distance));
   }
   if (result.route_endpoint_stop_required &&
       input.route_endpoint_remaining_m.has_value()) {
@@ -505,9 +520,11 @@ MppiSpeedPolicyResult evaluateMppiSpeedPolicy(const MppiSpeedPolicyConfig& confi
                    distance3D(input.route.back().position,
                               Point3{input.state.x, input.state.y, input.state.z}));
     }
-    result.route_endpoint_limit_mps = stoppingLimitedSpeed(
-        route_endpoint_distance, 0.0, law_capability,
-        along_motion.sensor_braking_contract, input.forward_acceleration_mps2);
+    result.route_endpoint_limit_mps =
+        std::min(stoppingLimitedSpeed(route_endpoint_distance, 0.0, law_capability,
+                                      along_motion.sensor_braking_contract,
+                                      input.forward_acceleration_mps2),
+                 approachLimitedSpeed(route_endpoint_distance));
     // A descent stops at the lowest height the route still has to fly, where
     // the route's vertical speed is nought, wherever the distance along it or
     // in the plane stands. Read off the distance alone, a vehicle that ran

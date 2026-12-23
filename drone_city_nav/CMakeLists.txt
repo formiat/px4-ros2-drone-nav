@@ -1954,6 +1954,10 @@ if(BUILD_TESTING)
   target_compile_features(mppi_speed_policy_test_current PRIVATE cxx_std_20)
   target_link_libraries(mppi_speed_policy_test_current drone_city_nav_core)
   enable_project_warnings(mppi_speed_policy_test_current)
+  ament_add_gtest(mppi_speed_policy_terminal_test tests/mppi_speed_policy_terminal_test.cpp)
+  target_compile_features(mppi_speed_policy_terminal_test PRIVATE cxx_std_20)
+  target_link_libraries(mppi_speed_policy_terminal_test drone_city_nav_core)
+  enable_project_warnings(mppi_speed_policy_terminal_test)
 
   ament_add_gtest(sensor_braking_contract_3d_test
                   tests/sensor_braking_contract_3d_test.cpp)
