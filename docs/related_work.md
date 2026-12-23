@@ -1262,9 +1262,9 @@ and is a matter of showing what is built; the fourth is the shortest to
 measure; the fifth waits for item 57's harness; the second is the form of
 the first.
 
-## Read On 2026-12-23: A Standard For Agents And Devices, A Photogrammetry Tool
+## Read On 2026-12-23: A Standard For Agents And Devices, A Photogrammetry Tool, A Simulator
 
-Two things the owner sent, each read on its own pages and weighed against
+Three things the owner sent, each read on its own pages and weighed against
 this project; nothing of them is built.
 
 - **The Model Hardware Standard** (Anthropic with HHMI Janelia, a research
@@ -1303,6 +1303,27 @@ this project; nothing of them is built.
   were meant for a model and not for a reader (R11 counts a surface as
   covered once one frame sees it; an overlap between frames is not a
   measure today).
+
+- **PteroSim** (`PteroLabsAI/PteroSim-UAV-Simulator`; PteroLabs AI, whose
+  co-founder showed it in an interview of Think Autonomous, a school of
+  courses for engineers of self-driving cars, on 2026-12-04: eight drones
+  with depth cameras through a forest, a planner on ROS 2 sending points to
+  PX4). By its README: a simulator of aircraft on Unreal Engine with
+  JSBSim's flight dynamics, PX4 and ArduPilot in the loop with lockstep, an
+  IMU, a satellite receiver, a barometer, an airspeed sensor and a camera,
+  a Python API; proprietary, "free for non-commercial, personal, and
+  academic use", its free tier one vehicle and two hours a session; it is
+  among PX4's community-supported simulators. Its README names no lidar, no
+  thermal camera and no ROS 2. **Take:** nothing now. It cannot stand in
+  roadmap item 57's benchmark or in CI (closed, not to be redistributed,
+  no commercial use, where this project is MIT and its acceptance is meant
+  to be rerun by anyone); it lacks two of the sensors both sets fly on; and
+  the development host does not hold real time on Gazebo's own cameras
+  (specification A17). What it has that Gazebo's x500 does not is the
+  airframe's aerodynamics; what a second renderer would test, the stereo
+  estimate on other pictures, recorded data tests better (item 51). To send
+  its author the feedback he asks for on PX4's forum, or to offer the
+  school an interview, is the owner's.
 
 ## The Licence Rule
 

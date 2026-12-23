@@ -44,7 +44,9 @@ tests), and it is the first sign that the documents can be worked by.
   second, 10.0 a simulated one (r5731: 7521 scans over 752 s of simulation). Nothing is lost on this host and nothing
   is changed; the memory has no counter of its own, so its share is taken from the odometry's, which reads the
   same topic. A host that loses clouds would show in that counter first.
-- **Not here, and worth a measurement before anything is built.**
+- **Not here, and worth a measurement before anything is built.** The first two were taken as the design of
+  roadmap item 47's following on the owner's word of 2026-12-23, written anew there; the third is left to
+  item 63's world.
   - *A continuous objective* (their K31): `continuous_tracking` with the publisher's `target_id` in the
     navigation objective, a route that ends in continuation and not in a stop, the objective turned into a
     stop at its last sample when no sample came for 1.0 s (three times the publisher's measured interval at

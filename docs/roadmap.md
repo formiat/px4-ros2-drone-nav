@@ -3096,6 +3096,48 @@ lifetime of its samples and the target's state, and an acceptance course
 (a car that accelerates, turns, stands and starts again, then a crowd of
 its like); written anew here if taken, since it carries no licence.
 
+**The following's planner interface and its acceptance course, taken as the
+design** (the owner's word of 2026-12-23: "take them"; ideas written anew
+here, no line of theirs: their repository carries no licence, and the owner
+asked for one the same day). Nothing is built.
+
+- *The continuous objective.* The navigation objective may say that its
+  goal is a sample of a moving target's follow point, with the target's
+  identity: an objective that says so with no identity is refused. The
+  route to such a goal ends in continuation and not in a stop, and a new
+  sample that moves the goal past the replan distance asks for a route
+  planned for it, the route under execution flown until that one replaces
+  it. No sample for a time (theirs: 1.0 s on the node's clock, and three
+  times the publisher's own interval at the 99th percentile at least) turns
+  the objective into a stop at its last sample, said in the navigation
+  health. The objective may carry the target's position and velocity at its
+  stamp, for a stop at the target's speed and a standoff from its predicted
+  path. Every law of the planner holds as for any goal (the invariants, the
+  clearance laws, the stop): the target is a goal that moves, as item 50's
+  text has it. The number of the lifetime and the standoff are measured
+  here, not taken.
+- *What publishes it* is the mission's: the moving layer's track of a warm
+  body (K64 to K66, K87) for a person, with no network; a class in a
+  picture is item 50's.
+- *The acceptance course*, built here from Fuel's models under their own
+  licences ("Hatchback red", "Walking person") by a scenario at launch, as
+  the inspection's object is: a target that accelerates over some 15 m,
+  turns on an arc of 25 m, runs straight, stands 8 s, starts again, turns
+  on a tighter arc and runs a long straight at a walking to a driving pace;
+  then the same among others of its like (cars of its colour, people on
+  foot). Measured by the truth: the distance to the target against the
+  standoff asked, the time the target is in the camera's field, the
+  re-acquisitions after a loss and their time, a wrong target followed
+  (none), no contact, and a standing target not followed as a moving one
+  (their tracker gave a standing car 4 m/s at the 95th percentile: "it
+  moves" is decided with a hysteresis).
+- *What the course needs first:* a body that moves on a course in the
+  simulator (item 21's walking bodies move on a line; a car on arcs is
+  new), and for a car an open-sky speed (item 39).
+- *Left to the open sky's world* (item 63): their floor above the terrain
+  and their centering that knows the ground, each measured there before
+  anything is built.
+
 **A warehouse's stock count as a mission** (the owner's idea of
 2026-12-19): item 65, a proposal with its stages; how the products do it is
 in [related_work.md](related_work.md), "How Products Count A Warehouse's
@@ -3220,6 +3262,14 @@ crash; the camera that looks down built for the dock on both sets, with its
 light; that K29 stays as it is, the pilot arming on the station's command;
 PX4's precision landing as the baseline, if stage 0 finds it can run
 without a satellite.
+
+**The patrol is not flown any more** (the owner's decision of 2026-12-23):
+"it is an ordinary flight to a point". Its laps are goals given one after
+another over one memory, which the acceptance's flights and the
+inspection's passes fly already; on the stereo set one patrol is 23 to 34
+minutes of simulation and 33 to 47 by the wall. The mode, its unit tests,
+R10 and the flights recorded above stand; no series, fix or release flies
+a patrol.
 
 **No demonstration video of the patrol or the inspection** (the owner's
 decision of 2026-12-18). A vehicle flying through points given beforehand
@@ -4148,6 +4198,15 @@ GPU's memory; the generated picture against an aerial photograph. **Stage
 environment pipeline with its truth grid and a scenario drawn by
 `tools/open_sky_scenario.py`. **Stage 2:** the probe flown again on it; then
 item 39's stage 3 is decided on a world that can answer.
+
+**Two measurements for this world when it stands** (the owner's word of
+2026-12-23, from the reading of a project outside, [forks.md](forks.md)):
+whether the memory holds open ground under a low flight, and whether the
+route's clearance centering lifts a route's inner vertices over flat ground
+(a goal 3 m up reached by a hump). If either shows: a floor above the
+terrain that a mission may set, and a centering that keeps a vertex's
+height where its clearance is set by what lies below it. Measured first;
+nothing is built on their word.
 
 ## 64. Planes As A Second Layer, From What Was Measured
 

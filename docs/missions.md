@@ -107,6 +107,10 @@ and `./scripts/sim_cave_survey_*`; the terminal shows `SURVEY   GOAL N`, then
 
 ## The Patrol
 
+Not flown since 2026-12-23 (the owner's decision: a patrol is an ordinary
+flight to a point, repeated). The mode, its unit tests and the record below
+stand; no series, fix or release flies one.
+
 **The order.** A route: points in the map frame, a number of laps (nought:
 until told otherwise) and a period between the starts of laps on the
 vehicle's clock (nought: one lap after another). The operator gives it in

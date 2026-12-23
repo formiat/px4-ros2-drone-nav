@@ -193,7 +193,17 @@ a `.keep` file; the weekly pruning deletes the rest.
 - Flights are flown one at a time through `tools/fly_until_valid.sh` (and
   `tools/series2.sh` under it): the flight's core set (A4), the real-time
   factor 1.0, the imperfections profile on (F21), the quiet-host gate and the
-  watchdog (`tools/rtf_watchdog.py`) around the counted flight. A flight the
+  watchdog (`tools/rtf_watchdog.py`) around the counted flight.
+- A flight is flown at real time (the owner, 2026-12-23; specification A17).
+  A factor under 1.0 is asked only where the host is measured not to hold
+  1.0 for that sensor set in that world, and then the highest it holds:
+  the lidar 1.0, a camera set 0.8, the finals world's cameras 0.5, the lidar
+  set with the camera block 0.35 (`tools/world_series.sh`). No goal, ladder
+  or record lowers a factor to be safe; a new group's factor is measured
+  first and written with its measurement.
+- The patrol is not flown (the owner, 2026-12-23): it is a flight to a
+  point repeated, and no series, fix or release holds one. Its mode, its
+  unit tests and R10 stand. A flight the
   host's load slowed under the verdict's floor (A7) is void and flown again
   under the next run number; a counted flight that fails a check is a finding
   and is never flown again to make it pass.
