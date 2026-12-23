@@ -2282,7 +2282,9 @@ it slides 0.51 m along the axis (the source's residue, under the stretch's own m
 it, and stands 1.33 m off after it; over the draws the stretch slides 0.16 to 0.51 m along and 0.34 to 0.62 m
 across, with 0.42 to 0.90 m carried to it. A filter on a walk of half a degree in 250 s and a reading 0.3 degree off over 40 s holds 0.29 degree
 at the best: no share of the field brings that record under a metre, and the step's measure of 1.0 m at the 95th
-percentile on every record stands not met on it (the register's options; the measure is the owner's). Urban five and five on `301713a3` is item 47's
+percentile is not met on it. The owner's decision of 2026-12-23: the measure is read on the records that carry
+the field, where it is met (0.57 to 0.71 m), and r5625 stands as it reads here (the register's options for what
+is left of it). Urban five and five on `301713a3` is item 47's
 (r5742 to r5751: no check failed, the stereo set 1.444 m/s, the lidar 2.334).
 
 This item is complete when, on routes that return over seen ground, the
