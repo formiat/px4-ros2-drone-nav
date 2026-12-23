@@ -122,6 +122,17 @@ the one profile, the guide and CI, a stable point before the supervisor's
 rework);
 whether the external PX4 mode becomes the default.
 
+**The order of work agreed on 2026-12-23** (the owner's word, on the
+agent's proposal; each a goal of its own): (A) the repairs the goal of
+2026-12-18 left and the whole set, then the release v0.11.0, a stable point
+before the node is cut; (B) items 46 and 52 (the replay and a flight in CI,
+the node's cut, the rules' order); (C) item 59's stage 1, the station, in
+Rust, with item 56's first echelon (the mission monitor, the survey's node,
+the replay tools); (D) item 44's safety filter, after the cut, inside which
+it stands; (E) item 47's following of a target, after the station; (F)
+items 57 and 58 with item 41's references for the lidar, on a release's
+records. Version 1.0 needs B, C, D and F.
+
 **The partly done items, read for what would finish each** (the owner's
 discussion of 2026-12-08, read again on 2026-12-18). The rewordings of items
 44, 46 and 52 below were approved by the owner on 2026-12-18 and stand in
@@ -3296,7 +3307,7 @@ these exist:
 
 What detects the target is open: the thermal core finds a warm body today
 (item 21); a class in a picture is item 50's network, which is proposed to
-the owner and never added by an agent.
+the owner and added only on the owner's word.
 
 ## 48. The Fleet Layer
 
@@ -3339,7 +3350,33 @@ Urban, Cave and Finals with an ideal lidar (hundreds).
 **Type:** perception; a proposal for the owner's decision only (the rule of
 2026-11-17: a network may be proposed where it is radically better than a
 program, an open one that is not trained here; the agent never adds one
-itself).
+itself). **Amended by the owner on 2026-12-23:** the agent adds a network
+where the owner has allowed it or asked for it, and only there; without
+that word it proposes, as before.
+
+**The agent's recommendation, recorded at the owner's word (2026-12-23).**
+Not now: no mission that is built needs a network, and a person is found
+without one, by the thermal core (item 21). The first need is item 47's
+following of a car or of a body that is not warm. Then: the detector D-FINE
+in its small variant (Apache-2.0) with the tracker ByteTrack (MIT), run
+through ONNX Runtime; RF-DETR (its Nano to Large models, Apache-2.0) as the
+second choice. Not Ultralytics' YOLO models (AGPL-3.0). A target named in
+words ("the red car") would take an open-vocabulary model (Grounding DINO,
+OWLv2): heavy, and not proposed for the onboard computer.
+
+**Before a network is integrated** (the owner's word of 2026-12-23; neither
+is done for any candidate):
+
+1. Its cost is measured on the computer it would run on: the share of the
+   cores and of the GPU, the memory, the rate it holds beside the stack, and
+   what it takes from the real-time factor of a flight (R6; the CPU rule).
+2. The licences are read in their files, not named from memory: the code's,
+   the weights' and the data's the weights were trained on, each fit for a
+   product under MIT.
+
+Then the proposal goes to the owner with those figures, and the model is
+kept by the rule below (fetched by a script with its sha256, never under
+git).
 
 Where a program is nearly impossible: the class of an object (a person, a
 car, a door) in a picture. Uses: item 21's bodies that are not warm and its
@@ -3516,6 +3553,53 @@ clearance alone, are to be decided with the owner.
 of 2026-11-09 and 2026-11-17). Not started, and not to be started before a
 release or before the first hardware: it is months without a new capability
 and every acceptance flown again.
+
+**The owner's direction of 2026-12-23: Rust first.** It takes the place of
+"a proposal" and of the wait above. The owner's first condition stands (the
+new code no less performant than the old, by the order of every rewrite
+below).
+
+- Rust has priority over C++. What is new is written in Rust wherever Rust
+  serves it better than C++.
+- C++ keeps only what has to stay in C++, such as what is bound tightly to
+  the official PX4 and ROS libraries. Known today: the offboard node's
+  registration as a mode of PX4's through px4-ros2-interface-lib (K91) and
+  the CUDA kernels, called through a C interface as this item has it; what
+  else, each rewrite's first step says by reading and measurement.
+- The strategic aim: the whole stack in Rust, but what is better in C++.
+  The volume is no concern and there is no hurry. The aim is kept in view
+  at all times and not dropped: a module is rewritten along with the work
+  on it, or as a part of a goal of its own.
+- By stages, the smaller and the simpler first.
+- "The rest gradually or at once" was left to the agent: **gradually
+  between processes, at once inside one.** A process is the unit of a
+  rewrite. It has messages at its border and replays the kept bags alone
+  (K62), and it is switched whole, its libraries with it: a node half in
+  each language is what the audit of 2026-11-29 warned of. The order is by
+  process and by size: the echelons below as they stand (the replay tools,
+  the mission monitor and the survey's node; the cooperative coordination
+  with item 15's rework; the orchestration by need alone); then the nodes
+  that are processes of their own, the smaller first (the thermal core's,
+  the obstacle memory's, the two estimators'; the stereo depth's node is a
+  wrapper of OpenCV and is weighed in its turn); last the planner's and
+  the MPPI's processes, each whole, the kernels as they are. The decision
+  of 2026-12-06 that the numerical core stands in no echelon "for now" is
+  thereby answered as to whether (it is rewritten) and stands as to when:
+  after the echelons, a process a goal, that process's acceptance flown
+  again.
+- The mission monitor is the first of the working nodes (the agent's
+  proposal, agreed by the owner on 2026-12-23): its window is now, K132
+  and K134 settled and the dock and the following not yet written, so that
+  the new modes are written once and not in C++ and then again. The survey's
+  node follows it; the replay tools go along.
+- The analysis tools under `tools/` stay in Python (the agent's reading of
+  "what is better in C++ or elsewhere stays": they do not fly, and they
+  stand on NumPy).
+- No guide to Rust in this repository exists yet (`docs/cpp_best_practices.md`
+  has no counterpart): it is written with the first node rewritten, from
+  what the two Rust packages already hold to (the gate's format, clippy
+  with every warning an error, the lock files under git, permissive
+  crates alone).
 
 What was measured on 2026-11-17 (b0c47576): 137 thousand lines of sources and
 58 thousand of tests in `drone_city_nav`; of its 615 source files 75 use
@@ -4117,7 +4201,10 @@ Google, LinkedIn, Reddit and the ROS Discourse post).
    (`ROS-Aerial/aerial_robotic_landscape`, `docs/aerial_autonomy_stacks.md`;
    the row's facts are in [related_work.md](related_work.md)) and one in a
    curated list or two that fit. A pull request to another project is the
-   owner's to send.
+   owner's to send. **Sent on 2026-12-23** at the owner's word: one row in
+   the list's table of indoor navigation packages,
+   [pull request 189](https://github.com/ROS-Aerial/aerial_robotic_landscape/pull/189);
+   whether it is taken is its maintainers'.
 2. ~~Zenodo linked to the repository: a DOI a release, picked up by the
    academic indexes.~~ **Done on 2026-12-19** (the owner's account): every
    release from v0.10.0 on is archived there as a version under one DOI,
@@ -4135,7 +4222,7 @@ Google, LinkedIn, Reddit and the ROS Discourse post).
    preview shows it), and a short clip at the head of the README (the clip
    done on 2026-12-18: `docs/media/flight_hall.gif`, twelve seconds of
    r4287 in real time; the preview picture is the owner's, in the
-   repository's settings).
+   repository's settings: set on 2026-12-23, 1280 by 640).
 5. What other items bring: the technical report (item 58), recordings or
    truth grids on Hugging Face (item 51), a page on ROS Index (rosdistro's
    rule for an entry without a binary release is to be read first).

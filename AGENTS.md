@@ -3,6 +3,14 @@
 All development work in this repository must follow the code requirements and
 guidelines described in [docs/cpp_best_practices.md](docs/cpp_best_practices.md).
 
+Rust has priority over C++ (the owner's direction of 2026-12-23,
+[docs/roadmap.md](docs/roadmap.md), item 56): what is new is written in Rust
+wherever Rust serves it better; C++ keeps what has to stay in it (what is
+bound to the official PX4 and ROS libraries, the CUDA kernels); what exists
+is rewritten along with the work on it or as a part of a goal, a process at
+a time. A neural network is added only where the owner has allowed or asked
+for it (roadmap item 50).
+
 Use the repository-approved workflow documented in [README.md](README.md),
 [docs/commands.md](docs/commands.md) and [CONTRIBUTING.md](CONTRIBUTING.md). This is a ROS 2 workspace; prefer `colcon`
 through the provided `Makefile` and scripts, not ad-hoc top-level CMake

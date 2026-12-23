@@ -263,6 +263,14 @@ a `.keep` file; the weekly pruning deletes the rest.
 - The container workflow only (`scripts/container_run.sh`,
   `scripts/dev_shell.sh` without `-c`); environment variables reach the
   container through its whitelist and the run's manifest, both with a test.
+- Rust has priority over C++ (the owner, 2026-12-23; roadmap item 56). What
+  is new is written in Rust wherever Rust serves it better; C++ keeps what
+  has to stay in it (what is bound to the official PX4 and ROS libraries,
+  the CUDA kernels). What exists is rewritten along with the work on it or
+  as a part of a goal, a process at a time, proven by the replay of the
+  kept bags and no less performant than what it replaces (A16's measure);
+  the aim, the whole stack in Rust but what is better in C++, is kept in
+  view and not dropped. The analysis tools under `tools/` stay in Python.
 - C++20 everywhere; a production source stays under 1000 non-empty lines, a
   test under 1500, and from 90 percent of the limit a file only shrinks or is
   split: a file at its limit is refactored by theme at once, in its own
@@ -335,6 +343,11 @@ its closure is written with numbers and options.
   entry and the work continues around it.
 - Skills and procedures run only when invoked by name; a request that sounds
   like one is not an invocation.
+- A neural network is proposed by the agent and added by it only where the
+  owner has allowed or asked for it (the owner, 2026-12-23; until then,
+  never): an open one that is not trained here, its cost measured and the
+  licences of its code, its weights and their data read first (roadmap
+  item 50).
 - After a compaction: the goal file whole, the current part whole, the
   journals, the specification, then the work; never the memory alone.
 - A stop hook or a reviewer that reads a criterion literally is right to:

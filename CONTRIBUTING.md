@@ -2,6 +2,13 @@
 
 All C++ development must follow `docs/cpp_best_practices.md`.
 
+Rust has priority over C++ (the owner's direction of 2026-12-23,
+`docs/roadmap.md`, item 56): new code is written in Rust wherever Rust
+serves it better, and C++ keeps what has to stay in it (what is bound to the
+official PX4 and ROS libraries, the CUDA kernels). The Rust packages are
+held by the gate: `cargo fmt`, clippy with every warning an error, their
+tests, the lock files under git.
+
 ## C++ Workflow Decision Tree
 
 1. Prefer repository-approved commands from `docs/commands.md`, this file, `Makefile`,

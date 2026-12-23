@@ -569,7 +569,7 @@ K110).
 9. **A network is nobody's interface for the object.** It appears for the
    parts of one class of asset flown in numbers and for readings, and loses
    most of its precision from simulation to a real flight; here it stays a
-   hint (item 50), proposed and never added by an agent.
+   hint (item 50), proposed, and added only on the owner's word.
 
 ## How Products Follow A Moving Object
 
@@ -790,7 +790,7 @@ all assume the detector.
    warm body and the moving layer's track of it (items 21 and 32; K64 to
    K66, K87), the lidar's clusters of moving points, a beacon. A class in a
    picture, "the red car", is item 50's network, proposed to the owner and
-   never added by an agent.
+   added only on the owner's word.
 6. **The stack's parts fall on the mission.** The MPPI takes a cost of
    keeping the target in view at a distance; the persistent planner flies to
    the last place the target was seen; the survey's frontiers are the search
