@@ -275,7 +275,11 @@ for the estimate, the autopilot's attitude no better, so 0.3 to 0.5 degree
 of heading at the 95th percentile over 50 s where the true level gives 0.06
 to 0.08 (`tools/lio/field_level.py`); a flight of a kilometre through the
 tunnels is still within a metre of the truth or not by the draw (the
-register). In a real tunnel steel turns the field, and
+register). The record the prior was built for, r5625, carries no field;
+with one emulated from the truth (`tools/lio/emulate_field.py`) it reads
+1.07 to 1.98 m against 1.61 and comes under a metre at no share: 0.47 m of
+its error is the bare tunnel's slide along its axis, which no heading
+removes. In a real tunnel steel turns the field, and
 the prior follows what it reads under twenty degrees: the register's row
 of the stereo set's prior is this one's too.
 

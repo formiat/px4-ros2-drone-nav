@@ -2268,7 +2268,20 @@ the same ramp and came back in time). What stands (the register): a flight throu
 metre of the truth or not by the draw (r5731 1.33 m over 1070 m; the three record flights at a fiftieth read
 0.45, 0.81 and 1.29 m, the three before the prior 0.42, 1.40 and 0.62): the field's heading is as good as the
 level it is turned by, and no level on board is better than 0.15 degree. The prior takes the tail off; it does
-not hold every flight within a metre. Urban five and five on `301713a3` is item 47's
+not hold every flight within a metre.
+
+Not met on the record the step was written for. r5623 to r5625 carry no field; with one emulated from the truth as
+the simulator makes it (`tools/lio/emulate_field.py`: the world's field through the true attitude with the sensor's
+noise; r5727 emulated replays 0.60 m against 0.67 with its own field) r5623 reads 0.80 to 0.93 m over five draws
+of the noise (0.99 without a field), r5624 0.52 (0.74), and r5625 1.07 to 1.98 m (1.61): 1.31 to 1.46 at a
+two-hundredth, 1.51 to 1.70 at a fiftieth, 1.27 to 1.52 with the level's prior at a tenth beside a hundredth (which
+reads the other five records 0.39 to 0.73 m and is not built: it is K45's share, every lidar flight's). In r5625
+the heading stays within 0.45 degree at a fiftieth and the place stands 0.58 m off, 70 m from the start, where the
+vehicle enters the bare tunnel at y 297; over its 63 m, 69 degenerate scans at 4 to 6 m/s, the error grows 0.47 m
+along the axis (the source's residue, under the stretch's own measure of 1.0 m) and 0.37 m across it (0.35 degree
+over 63 m). A filter on a walk of half a degree in 250 s and a reading 0.3 degree off over 40 s holds 0.29 degree
+at the best: no share of the field brings that record under a metre, and the step's measure of 1.0 m at the 95th
+percentile on every record stands not met on it (the register's options; the measure is the owner's). Urban five and five on `301713a3` is item 47's
 (r5742 to r5751: no check failed, the stereo set 1.444 m/s, the lidar 2.334).
 
 This item is complete when, on routes that return over seen ground, the
