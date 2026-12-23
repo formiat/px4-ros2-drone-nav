@@ -1163,6 +1163,147 @@ Roadmap item 65 is this mission as a proposal, with its stages.
     Its worth to the project is that and two hard problems worked on:
     narrow aisles and corridors that look alike.
 
+## Open Problems Read On 2026-12-20
+
+The owner's discussion of 2026-12-20: five problems of drones that are open
+or solved badly in the open, asked for, and near what this stack has.
+Entered on 2026-12-23 with each source opened that day, but where a line
+says it was not. What "here" names is built; every "take" is a proposal.
+
+1. **PX4 has no supported obstacle avoidance for ROS 2.**
+   - PX4's guide, "Path Planning Interface": the interface, the obstacle
+     avoidance in missions and the safe landing "are no longer supported or
+     maintained, and should not be used in any PX4 version"; "PX4 is now
+     adopting more generic and scalable approaches", and the PX4 ROS 2
+     Interface Library "allows complete replacement of PX4 flight modes
+     with enhanced versions written using ROS 2".
+   - The maintainers' call of 2025-01-15 (pull request 24172): "We have
+     archived the ROS side of the avoidance some time ago", "the interface
+     on the PX4 side is not actively maintained", "I propose to remove the
+     interface on the PX4 side completely", since "with the introduction of
+     external flight modes we have arguably a better way of implementing
+     it".
+   - PX4's forum, "Obstacle Avoidance on ROS2" (22 replies and 5670 views
+     by 2026-12-23): "to this time there's no open source project by the
+     PX4 team that supports ROS 2 and is maintained" (2024-08-01); OctoMap's
+     occupancy is "very slow and should be replaced with the faster Bonxai
+     implementation" (2024-05-30). "Is PX4 Avoidance Dead?" (2023-01) was
+     answered that it "doesn't look properly maintained".
+   - **Here:** the stack is such a mode already. It registers with PX4 as
+     an external mode (K91, roadmap item 44), plans on a persistent D\*
+     Lite and an MPPI that has an engine for a CPU (roadmap item 28), and
+     builds without the simulator for an onboard image
+     ([build_and_run.md](build_and_run.md)). **Take:** what stands
+     between it and somebody else's vehicle is a package and a guide ("a
+     PX4 vehicle with a depth camera or a lidar: install, set the mounts,
+     fly to a point"), with the measures a reader asks for: the time to
+     install, the flights, no contact, the speed and the clearance, on a
+     CPU and on a GPU. It falls on roadmap items 27 and 61. It is the
+     largest demand of the five and the nearest to what exists.
+2. **"A Nav2 for drones."** On the ROS Discourse in 2023 the aerial group
+   asked for "something like what Nav2 provides to the Ground Robots
+   community" and summed its need as "an Aerial robotics navigation stack,
+   aka the 'NAV2' for UAVs"; Nav2's maintainer had thought of "add-on
+   repositories `nav2_aerial` & `nav2_height` (or similar)", a concept and
+   no package. What exists are frameworks (Aerostack2,
+   aerial-autonomy-stack, named above). **Take:** no work of its own.
+   If the planner is exported (item 61), servers and actions in Nav2's
+   manner are the form its interface would take, and the way to that
+   project's maintainers.
+3. **A satellite signal jammed or spoofed: noticed, and the flight passed
+   to the visual or the lidar estimate.** TII (2026-08-21) names the
+   requirement as a chain, "full visual navigation, then visual tracking,
+   then inertial dead reckoning", with "automatic re-lock the moment visual
+   reference returns", and says of the interference that it does "not stay
+   confined to a battlefield or a single military asset". A paper of 2025
+   (Akkala and Allaka, IEEE; its abstract alone was read, the page refused
+   the reading on 2026-12-23) detects the anomalies and hands the
+   navigation to a localisation by a map and the visual-inertial estimate.
+   Named by the discussion and not opened: a survey in IEEE Communications
+   Surveys and Tutorials (2026), a Finnish report of 2025 on aviation under
+   interference, the year's review of Aerospace America. **Here:** built,
+   and the discussion did not know it. Roadmap item 39, stage 2: every fix
+   is read against the estimator's prediction for one measurement of trust
+   (`gnss_trust.hpp`), and lost, flapping, jammed, degraded, walking,
+   jumping, replayed and mistimed fixes were each read on the next fix or
+   within half a second and the trust returned 5.2 to 5.4 s after the fault
+   ended, the estimate 0.3 to 1.5 m from the truth inside the windows.
+   **Take:** nothing to build; a page of that record for a reader who asks
+   exactly this, in the civil frame TII gives it (aviation, infrastructure,
+   a city inside somebody else's interference).
+4. **A precise landing and a dock.** PX4's precision landing "is only
+   possible with a valid global position", and the simulation its guide
+   describes is Gazebo Classic with the IR-LOCK beacon. A landing on a
+   marker with a satellite signal is shown in the open (FOSDEM 2026,
+   "Precision Landing with PX4 and ROS 2 using Aruco Markers", by PX4's
+   maintainers, with a container and a repository promised). The open
+   edges are a landing without the signal and one on a moving platform; of
+   the second PX4's forum says (2025-10) that the experimental mode's
+   setpoints become "extremely noisy" and that "the loose consensus is that
+   this feature should exist outside of the flight controller firmware",
+   and a thread of 2024 on feeding a landing target from ROS 2 ends with no
+   working answer. **Take:** the dock, a stage of roadmap item 47 written
+   that day, with its statistics: a rate of success is claimed by its
+   interval, and a hundred attempts do not tell 0.92 from 0.98.
+5. **FUEL and EGO-Planner beside this stack on ROS 2.** The known aerial
+   planners stayed on ROS 1, whose last distribution ended in 2025 (by the
+   discussion); they are carried over by those who need them: FUEL
+   reproduced on ROS 2 with PX4's offboard (PX4's forum, 2026-07-02; no
+   repository and no licence in the post), ETH's terrain navigation
+   brought to Humble by the aerial group (its status report of 2023-11).
+   **Take:** to carry another's code over is worth little; to fly a known
+   planner through the same worlds by the same measures is worth much, and
+   is roadmap item 57's first foreign stack (its table of candidates holds
+   two EGO-Planner ports on ROS 2). Both are GPL: flown beside, never
+   taken (the licence rule below).
+
+In the discussion's order: the first is the main one; the third is second,
+and is a matter of showing what is built; the fourth is the shortest to
+measure; the fifth waits for item 57's harness; the second is the form of
+the first.
+
+## Read On 2026-12-23: A Standard For Agents And Devices, A Photogrammetry Tool
+
+Two things the owner sent, each read on its own pages and weighed against
+this project; nothing of them is built.
+
+- **The Model Hardware Standard** (Anthropic with HHMI Janelia, a research
+  preview since 2026-08-27; extended on 2026-12-16 with Arm, which
+  contributed its Device Connect, from laboratory instruments to robots,
+  sensors and factory equipment). By the announcements' coverage: one way,
+  whatever the model, for an agent to find devices on a network, read what
+  each can do from a description of the device, and ask it to act; built
+  on the Model Context Protocol; the device's owner decides which agents
+  connect and what they may ask, and "individual devices enforce their own
+  safety limits", the ability to ask parted from the authority to execute;
+  AWS, Infineon, NXP, Oracle and Universal Robots are named as joining or
+  exploring; to be opened as source at a date not given, more of it
+  promised for the first half of 2027. No specification and no repository
+  is public, and no coverage names a drone or ROS. What bears on this
+  project: (1) `PKU-YuanGroup/OpenMHS`, the registry whose card of this
+  repository [forks.md](forks.md) records, is a third party's catalogue
+  under the standard's name and not the standard; (2) the surface an agent
+  would be given here exists and is narrow: the flight supervisor's
+  commands over MAVLink (a goal, a stop, a landing, a return home, the
+  survey's volume, a patrol, an inspection:
+  [supervisor_interface.md](supervisor_interface.md), roadmap item 59), the
+  arming and the mode never (K29), and the limits kept on the vehicle by
+  the supervisor and the invariants whatever is asked, which is the
+  standard's own division. **Take:** nothing until a specification is
+  public; then a device description of the supervisor's interface is a
+  small thing to write and the station's stage 1 the place to try it.
+- **Parallax3D** (`droneparallax3d/Parallax3D`, AGPL-3.0; IIT Roorkee; a
+  desktop program for Windows on OpenDroneMap): drone photographs into a
+  point cloud, a textured mesh, a surface model and an orthomosaic, offline,
+  with satellite logs and ground control points if there are any. It asks
+  of its input about 75 percent of overlap forward and 60 to the side. It
+  is a consumer of an inspection's frames and nothing of a navigation
+  stack. **Take:** no code (AGPL, and nothing to take it for); the overlap
+  it asks is the figure an inspection would be planned by if its frames
+  were meant for a model and not for a reader (R11 counts a surface as
+  covered once one frame sees it; an overlap between frames is not a
+  measure today).
+
 ## The Licence Rule
 
 This project is MIT. Code may be taken, with its copyright notice kept, from

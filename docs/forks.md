@@ -9,6 +9,79 @@ named (`git cherry-pick -x` for a commit taken as it is; `Based-on:` and
 only after it has been read, gated and flown as any change is. A report of the
 code flown on a real vehicle is recorded here and may be cited.
 
+## 2026-12-23 (vla_d read through; a licence asked for)
+
+Not a review of the forks: `cyan-ide7/vla_d` at `5689e3b` read file by file at the owner's word (its README and
+`RUN.md`, the four patches under `drone_nav/`, the specification rows `vertical_safety.patch` adds, its audit
+`documents/reference/DEPLOYMENT_AND_OPEN_SOURCE_AUDIT.md`), against this repository's `main` and their base
+`00e837d7` (2026-10-05). The work is careful, done by this repository's own conventions (rows of the
+specification with their change log, numbered runs, tests: of the patch's 9850 added lines about 4800 are
+tests), and it is the first sign that the documents can be worked by.
+
+- **The licence asked for.** The repository has no licence file, and its own audit says "ask the maintainers to
+  choose a license before adding one". The owner asked on 2026-12-23, their
+  [issue 1](https://github.com/cyan-ide7/vla_d/issues/1): a licence on the repository (MIT would match this
+  one), or the parts they would share sent here as a pull request. Until an answer nothing of it is taken; an
+  idea of theirs is written here anew and measured here.
+- **Answered here since their base, by other means.** The overrun of a descending route's end (their K26; here
+  K68, K69 and K78). A hold sent at speed (their K34: 25 of 27 holds at speed asked the autopilot for more than
+  5 m/s^2, because the hold sent the position where the lease lapsed with a zero velocity): on their base
+  `buildBrakingHoldTrajectorySetpoint` sent that position; today it sends no horizontal position, the measured
+  velocity brought to zero and the braking's acceleration, the same cure. Their start gate
+  (`mission_start_gate.patch`: the offboard node disarms until a start signal) has no place here: the stack
+  never arms and never disarms (K29). The thrust shared by both axes (their K30) is counted here in the open
+  sky's planning (V3: the vehicle hovers on 0.79 of its thrust), not as a bound in the offboard while a descent
+  is arrested.
+- **The lidar's clouds lost on the way, measured here: none.** Their K32: a best-effort reader received 57.5
+  percent of the scans at keep-last 1 and 57.3 at keep-last 3 (77.1 over UDP alone), a reliable one all of them
+  at 24 ms at the 95th percentile, so their memory and odometry had worked on 5.7 scans a second of 10. Their
+  host is Docker Desktop on WSL2 on a laptop. Here the memory and the odometry read the clouds best effort too
+  (`SensorDataQoS`, keep-last 1 and 3). By the odometry's own counter (`scans=` in its
+  `LIDAR_INERTIAL_ODOMETRY` line, the last line's less the first's, over the time between them) it received
+  9.96 to 10.03 scans a second of the 10 published in the five lidar flights of Urban on `301713a3` (r5747 to
+  r5751: 1740 to 2132 scans, 0 to 13 let go by the odometry's own rule) and 9.98 in an inspection of 1703 s
+  (r5735: 16995 scans); at a real-time factor of 0.35 the finals world's flights read 3.46 to 3.47 a wall
+  second, 10.0 a simulated one (r5731: 7521 scans over 752 s of simulation). Nothing is lost on this host and nothing
+  is changed; the memory has no counter of its own, so its share is taken from the odometry's, which reads the
+  same topic. A host that loses clouds would show in that counter first.
+- **Not here, and worth a measurement before anything is built.**
+  - *A continuous objective* (their K31): `continuous_tracking` with the publisher's `target_id` in the
+    navigation objective, a route that ends in continuation and not in a stop, the objective turned into a
+    stop at its last sample when no sample came for 1.0 s (three times the publisher's measured interval at
+    the 99th percentile at least, `objective_expired` in the health), and the target's position and velocity
+    carried along, for a stop at the target's speed and a standoff from its predicted path. It is the
+    interface roadmap item 47's following needs of the planner
+    ([related_work.md](related_work.md), "How Products Follow A Moving Object", proposal 7).
+  - *The following's acceptance course* (`make_e7_world.py`, `make_crowd_world.py`): a car that accelerates
+    over 15 m, turns on a 25 m arc, runs 25 m, stands 8 s, starts again, turns on a 15 m arc and runs 95 m at
+    2.5 m/s; the crowd variant adds cars of the same colour and people on foot. Their relay's rules over it: 5
+    m behind and 3 m up, a step aside when the car drives at the vehicle, a re-acquisition by prediction, and
+    "the car moves" decided with a hysteresis, since the tracker gave a standing car up to 4 m/s at the 95th
+    percentile. Fuel's "Hatchback red" and "Walking person" (Open Robotics) are free to take from Fuel
+    itself; their repainted copies and world generators are not.
+  - *A floor above the terrain and a centering that knows the ground* (their K27 and K28), for low flight over
+    open ground: 2.25 m kept above the 25th percentile of the last scan's returns within 2.5 m; a vertex whose
+    clearance is set by evidence below it keeps its height and slides horizontally only. Before it their
+    routes to goals 3 m up humped in 18 percent of cases and descended at the end in 31; after it none of 321.
+    The centering here slides a vertex toward the clearance's maximum as it did on their base
+    ([replanning.md](replanning.md)), so over open ground the same lift is likely; their words that the memory
+    "rejects the returns on its ground plane and holds no open ground" were not found as a filter in today's
+    memory node and are not measured. Both are for the open sky's world of roadmap item 63, where a low
+    mission over flat ground would first be flown.
+  - *A route that runs back behind the vehicle* (their K33): the departure's preferred anchor gives way when
+    it lies behind the start, and a path that runs back past a bound is replaced by the straight connector
+    where that validates. No such rule stands here; whether the routes here run back is not measured.
+  - *The setpoint's source in the log* (their K35): one line at every change of what the outgoing setpoint
+    comes from (the horizon, a hold, a braking, the takeoff). Nothing here says it in one place.
+- **Windows.** On Docker Desktop with the host's network the XRCE agent's answer over the loopback goes to the
+  container's gateway and not to the PX4 client's socket; their `xrce_container_ip.patch` points the client
+  at the container's `eth0` address (`PX4_PARAM_UXRCE_DDS_AG_IP`). Nothing here names Windows, WSL or Docker
+  Desktop; it is the first known trap for a user who comes from there.
+- **Their own trouble is the host.** A vision-language model beside Gazebo and the stack takes the simulation
+  under their watchdog's 0.30 of real time ("reached takeoff but stopped when RTF dropped to 0.29"). A world
+  slowed on purpose (`REAL_TIME_FACTOR`; K24, K25) flies every period of the stack on the simulation's clock
+  and needs no watchdog's stop.
+
 ## 2026-12-19 (the third review; 35 forks, 188 stars)
 
 The window 2026-11-22 to 2026-12-19, read through GitHub's API (the forks' list and each fork's commits over

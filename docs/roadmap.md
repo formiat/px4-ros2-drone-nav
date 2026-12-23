@@ -3061,7 +3061,7 @@ commit green in both jobs. Nothing of the stereo estimate changed between the
 two series: the register's row on its goal stands as it was.
 
 The item stays open: the search by heat, the following of a target, the
-relay and the dock are not begun.
+relay and the dock are not begun (the dock is a proposed stage below).
 
 The following of a target is flown on this stack by a project outside it
 (read on 2026-12-19, [forks.md](forks.md)): `cyan-ide7/vla_d` follows a car
@@ -3089,12 +3089,137 @@ target in the picture through the camera protocol's track commands; a
 target that reports itself first, the use nobody disputes; the thermal core
 and the moving layer as what sees a person without a network; where each
 part of the stack falls on the mission; a continuous objective, visibility
-as a cost, a law for the lost target and a standoff from a body.
+as a cost, a law for the lost target and a standoff from a body. What the
+project outside built for its following on this planner, read through on
+2026-12-23 ([forks.md](forks.md)): the continuous objective with a
+lifetime of its samples and the target's state, and an acceptance course
+(a car that accelerates, turns, stands and starts again, then a crowd of
+its like); written anew here if taken, since it carries no licence.
 
 **A warehouse's stock count as a mission** (the owner's idea of
 2026-12-19): item 65, a proposal with its stages; how the products do it is
 in [related_work.md](related_work.md), "How Products Count A Warehouse's
 Stock".
+
+**The dock: a landing on a marker, a charge, a takeoff on command** (a stage
+of this item; the owner's discussion and draft of 2026-12-20, entered on
+2026-12-23 with its sources opened). A proposal: nothing here is built or
+measured, and the thresholds are the owner's to set.
+
+*Why.* The dock is the third of the parts this item names as shared by
+every mission, beside the station (item 59) and the fleet (item 48): a
+vehicle that flies unattended comes back to one to charge. PX4's own
+precision landing does not serve this stack. Its guide (read on 2026-12-23)
+says "Precision landing is only possible with a valid global position", and
+the simulation it describes is Gazebo Classic with the IR-LOCK beacon; this
+stack flies with no satellite signal on Gazebo Harmonic. On PX4's forum the
+feeding of a landing target from ROS 2 ends without a working answer (thread
+39687, 2024), and a landing on a moving target has no maintainer's fix: "the
+loose consensus is that this feature should exist outside of the flight
+controller firmware" (thread 47613, 2025-10). A landing on a marker with a
+satellite signal is shown in the open already (FOSDEM 2026, "Precision
+Landing with PX4 and ROS 2 using Aruco Markers", by PX4's maintainers), so a
+marker alone is nothing new; without the signal, and measured, it is. Here it
+is a mode of the mission monitor, as the patrol is, ordered through item
+59's interface ([related_work.md](related_work.md), "Open Problems Read On
+2026-12-20").
+
+*The mission.* The order names a dock (its place in the map frame, laid
+with the world or from its tag seen once). Three phases:
+
+1. **The leg** to a point over the dock at a height h_a, by the planner, as
+   "fly to a point" does.
+2. **The acquisition.** The dock's tag in a camera that looks down; the
+   dock's pose in the map frame filtered over frames. If the tag is not
+   seen within T s, a square spiral at h_a, at most N turns; else a landing
+   where the vehicle stands (K30), reported as a dock not found.
+3. **The final descent.** The horizontal error to the pad held under e_h by
+   the tag at every frame, the descent by K30's law. The vehicle climbs
+   back to h_a and tries again when the error passes e_abort or the tag is
+   lost for t_lost below h_lost; after M tries, a landing beside the dock
+   (K30), reported.
+
+*The charge.* The dock confirms a charge only when the vehicle stands on its
+pad with the contacts within their tolerance (by the truth: the pose within
+c of the pad's centre, the yaw within ψ), at rest and disarmed. In the
+simulation the confirmation restores the battery whose time left turns a
+mission home (K32). A charge confirmed with the vehicle off its contacts is
+the failure this stage counts first.
+
+*The takeoff on command.* K29 holds: the stack never arms. The pilot (the
+evaluation pilot in the simulation) arms on the station's command, and the
+mission goes on from the pad.
+
+*Every attempt is classed by its dominant failure* (by the truth): (a) the
+dock's pose estimate, off the truth by more than x; (b) the final approach,
+the estimate right and the touchdown off; (c) the charge's confirmation, on
+the pad with the wrong state.
+
+*What does not exist yet:*
+
+- **A camera that looks down, and light for it.** The camera block carries
+  one with a rangefinder; item 41 recorded it on 2026-12-20 as a source for
+  the axis the lidar's scans do not observe and found it unfit there (K129):
+  under the vehicle's light, which looks forward, its frame reads a mean of 4
+  to 6 of 255. A pad in the dark is therefore lit by the dock itself, or its
+  tag is one a dark frame reads (a lit or a retroreflective tag under a lamp
+  beside the camera): which, is this stage's first measurement. Its cost in
+  the renderer's real-time factor is measured with it.
+- **A pad in the worlds.** A dock model with an AprilTag 36h11 (the bundles'
+  Fiducial model is CC0-1.0, [environment_candidates.md](environment_candidates.md))
+  and its contacts drawn, its pose in the truth; placed by the scenario at
+  launch, as the inspection's object is.
+- **A landing on a pad under A9.** A9 excepts a landing on the ground or a
+  floor; a dock's pad is neither.
+- **The harness for attempts.** An attempt is short: a start drawn with a
+  seed 3 to 10 m from the dock and 2 to 6 m up, at any bearing and yaw. A
+  series of 300 is a night on the development host (an estimate, to be
+  measured in stage 0).
+
+*Stage 0* (measurement, no mission): the tag's detection range and pose
+error in the camera from 1 to 8 m up on both sets, in the dark with each
+candidate light; whether PX4's precision landing accepts a global position
+whose origin is set over MAVLink with no satellite (read in PX4's code: if
+it does, it is the baseline this stage's mode is measured against); the
+harness and the time an attempt takes. *Stage 1:* the pad's model, the
+camera on both sets, the charge's model. *Stage 2:* the three phases, the
+charge and the takeoff, ordered through item 59.
+
+*Measurement and completion, proposed for the owner to set* (a requirement
+of the specification, as R10 and R11 are for the patrol and the
+inspection):
+
+- **Success.** An attempt succeeds when the vehicle is disarmed on the pad
+  with its contacts within tolerance and the charge confirmed, by the truth.
+- **The success rate.** "At least 0.98" is claimed only where the lower
+  bound of the rate's 95 percent Clopper-Pearson interval reaches it: 300
+  attempts with at most one failed (0.982), or 183 with none (0.980). The
+  draft's 150 with none reach it by the one-sided bound alone (0.980; the
+  interval's lower bound is 0.976). A hundred attempts do not tell 0.92
+  from 0.98 (92 of 100 spans 0.85 to 0.96, 98 of 100 spans 0.93 to 1.00;
+  Fisher's exact test on 8 failures against 2 gives p 0.10).
+- **No false confirmation:** no charge confirmed with the vehicle off its
+  contacts, in any attempt.
+- **Recorded, not required:** the touchdown's error by the truth (median
+  and 95th percentile), the time to dock, the missed approaches recovered
+  and their time.
+- **No contact** other than the landing's (A9 as the owner amends it), on
+  both sensor sets, the failures classed (a), (b) or (c) in the series'
+  table.
+- **One page of record** when the series is flown: the problem, the set-up,
+  the table before and after with its intervals, the failures by class, what
+  was changed one thing at a time, the limits, and the one command that
+  reproduces it.
+
+*Not in this stage:* a dock on a moving platform; several vehicles sharing
+docks (item 48); a dock's own hardware (its contacts, its weather cover).
+
+*To be decided by the owner:* whether the stage is opened; **A9**, whether a
+landing on a dock's pad under A9's same measures is a landing and not a
+crash; the camera that looks down built for the dock on both sets, with its
+light; that K29 stays as it is, the pilot arming on the station's command;
+PX4's precision landing as the baseline, if stage 0 finds it can run
+without a satellite.
 
 **No demonstration video of the patrol or the inspection** (the owner's
 decision of 2026-12-18). A vehicle flying through points given beforehand
@@ -3884,6 +4009,19 @@ reuse: the stack depends on what is exported and never carries a copy.
 - **What it costs:** interfaces the agents may no longer change freely
   (semantic versions, a changelog of their own), the unit tests moved with
   each library, neutral names, users' questions.
+
+**The demand, read on 2026-12-20** ([related_work.md](related_work.md),
+"Open Problems Read On 2026-12-20", the first of five). PX4's own obstacle
+avoidance is withdrawn ("no longer supported or maintained, and should not
+be used in any PX4 version"), its forum knows "no open source project by
+the PX4 team that supports ROS 2 and is maintained", and its guide points
+at external modes written on ROS 2, which this stack already is (K91). What
+a vehicle's owner would take is therefore not a library but the mode: a
+package, and a guide from a PX4 vehicle with a depth camera or a lidar to a
+flight to a point, measured (the time to install, the flights, no contact,
+the speed and the clearance, on a CPU and on a GPU). Proposed as a face of
+this item beside the libraries, with item 27's blocks for what a real
+vehicle asks; not begun.
 
 **Stage 0:** the cut measured: which headers leave with the planner, and
 what of the stack has to be untied from them.
