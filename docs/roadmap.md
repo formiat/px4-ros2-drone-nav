@@ -2923,6 +2923,7 @@ interface by its scripted station. Shipped in [v0.10.0](https://github.com/formi
   themselves still read the body within 0.05 m it is K27's heights half a
   metre under and over the body that meet a throat's edge (27 of 37 seconds
   of the three patrols), with the true body 0.40 to 0.61 m clear.
+  Read as the law reads a body (the owner's measure of 2026-12-22: the hold by the laws' own reading, the true clearance the least of K27's three heights; `tools/slow_clearance.py`): in the 14, 7 and 16 seconds of the three patrols and the 9 and 4 of the group's two lidar flights in which the laws held the body within 0.05 m the truth stands 0.07, 0.05, 0.13, 0.06 and 0.00 m off at the median, two seconds of the fifty over 0.25 m: where the laws hold the body a surface is there, at a height the estimate's error may put the body at.
 
 **The part's acceptance** (2026-12-09, `6201a87a`: the flight code of
 `145ec791`; Urban five and five, r5041 to r5051): ten counted of ten, no

@@ -12,7 +12,10 @@ The contact distance is the chosen rollout's: its envelope (0.82 m) in the dista
 contact anywhere within a voxel of an occupied voxel. Since specification K130 the clearance laws read the
 occupied voxels themselves there, and a track that carries the body's clearance at the motion's first constrained
 sample (constrained_body_clearance_m with distance_to_constraint_m at nought) is read for it too: the seconds the
-laws read the body within 0.05 m of evidence, and the true clearance in them.
+laws read the body within 0.05 m of evidence, and the true clearance in them. A second line reads those seconds
+as the law itself reads a body (specification K27; the owner's measure of 2026-12-22): the true clearance the
+least of the three heights the law measures the body at, where the truth has it and half a metre lower and
+higher, so that a hold by the height's allowance is read against what stands at that height.
 Evaluation only: nothing of the truth reaches the vehicle."""
 import bisect
 import csv
@@ -30,6 +33,7 @@ for run in RUNS:
             for r in csv.reader(open(f"log/runs/{run}/gz_pose.csv"))]
     stamps = [r[0] for r in rows]
     read = []
+    k27 = []
     last = -9.0
     for line in open(f"log/runs/{run}/mppi/mppi_track.jsonl"):
         d = json.loads(line)
@@ -40,6 +44,8 @@ for run in RUNS:
         r = rows[min(bisect.bisect_left(stamps, t), len(rows) - 1)]
         contact = d["contact_distance_m"]
         laws = d.get("constrained_body_clearance_m")
+        k27.append(min(body.clearance(r[1], r[2], r[3] + body.CENTRE + shift, reach=1.5)
+                       for shift in (-0.5, 0.0, 0.5)))
         read.append((body.clearance(r[1], r[2], r[3] + body.CENTRE, reach=1.5),
                      contact if contact is not None and contact >= 0.0 else np.nan,
                      d["p"][2] - r[3] - body.CENTRE,
@@ -60,3 +66,10 @@ for run in RUNS:
              f"; the laws read the body within 0.05 m for {int((a[:, 3] < 0.05).sum())} s"
              + (f", the true clearance in them {np.median(a[a[:, 3] < 0.05, 0]):.2f} m at the median and "
                 f"{a[a[:, 3] < 0.05, 0].min():.2f} at the least" if (a[:, 3] < 0.05).any() else "")))
+    lawful = (a[:, 3] >= 0.0) & (a[:, 3] < 0.05)
+    k = np.array(k27)
+    if lawful.any():
+        print(f"{run}: by the law's own measure, the least true clearance of K27's three heights, in the "
+              f"{int(lawful.sum())} s the laws held the body within 0.05 m: {np.median(k[lawful]):.2f} m at the median, "
+              f"{k[lawful].min():.2f} at the least, {k[lawful].max():.2f} at the most; {int((k[lawful] > 0.25).sum())} of "
+              f"them over 0.25 m; at the body's own height {np.median(a[lawful, 0]):.2f} m at the median")
