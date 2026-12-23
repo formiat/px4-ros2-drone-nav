@@ -245,8 +245,8 @@ horizontal direction through the pose's attitude, against the mean
 direction while the pose rests where the first reading found it after a
 registered scan; what the direction stands turned by is what the pose's
 heading is off by, and the heading less that turn is priced in every
-point-to-plane solve at a fiftieth of the points' own information about
-the turn (`heading_prior_share`). A field older than 50 ms at the scan, or
+point-to-plane solve at a five-hundredth of the points' own information
+about the turn (`heading_prior_share`). A field older than 50 ms at the scan, or
 turned over 20 degrees from its rest's (a disturbed field), is left out
 reading by reading. A lidar set without the block hears no field and its
 heading is the registration's as before. The replay takes the record's
@@ -255,7 +255,18 @@ rule (r5626 to r5630, the field as the stereo node logged it twice a
 second) the field's direction by the true attitude stays within 0.08
 degree over a flight, and the place with each step of the estimate turned
 back by the reading stands within 0.84 m at the 95th percentile in all
-five, where r5627 flew 1.39 m. In a real tunnel steel turns the field, and
+five, where r5627 flew 1.39 m. The share is measured on three records of
+that route that carry the field (r5727 to r5729, replayed with the source
+and the closure): the estimator turns the field through its own attitude,
+and with the field dipping 63 degrees an error of the level of 0.1 degree
+reads as 0.2 of heading, so a fiftieth, the height's share, copied the
+level into the heading (0.89, 1.03 and 1.25 m of place at the 95th
+percentile; 0.31, 1.15 and 0.62 with no field), and a five-hundredth
+averages it over the flight's turns: 0.67, 0.71 and 0.57 m, and 0.27 to
+0.94 m over the same replays with the scan's points or the keyframes' step
+changed a little (fifteen in all, none over a metre; with no field six of
+the fifteen are, 0.31 to 1.57 m; a thousandth leaves two over, a
+two-hundredth one). In a real tunnel steel turns the field, and
 the prior follows what it reads under twenty degrees: the register's row
 of the stereo set's prior is this one's too.
 

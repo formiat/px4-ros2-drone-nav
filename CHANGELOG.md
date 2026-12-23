@@ -16,7 +16,7 @@ release names the asset tags it was validated with.
   specification K133; [docs/localization.md](docs/localization.md)). Nothing but the scans' registration held the
   lidar-inertial estimate's heading, and it walked half a degree to a degree in ten to fifteen minutes of the
   finals world's tunnels: a metre and more of place a hundred metres on. The registration now takes the field's
-  horizontal direction, against its direction at rest, as an outside heading at a fiftieth of the points' own
+  horizontal direction, against its direction at rest, as an outside heading at a five-hundredth of the points' own
   information, as it takes the autopilot's level and the barometer's height; a field turned over 20 degrees is
   left out. The field comes from the camera block's node (`CAMERA_PROFILE=stereo_tof
   NAVIGATION_SENSOR_PROFILE=lidar`); a lidar set without the block flies as before.

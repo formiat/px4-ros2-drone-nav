@@ -184,13 +184,18 @@ struct LidarInertialOdometryConfig {
   // the pose's attitude against its direction at rest) weighs in every
   // registration (PointPlaneRegistrationConfig3D::heading_prior_share;
   // specification K133); zero leaves the map's heading to the map. A
-  // fiftieth, as the height's: the map's heading relaxes to the field over
-  // some fifty scans and takes a fiftieth of a reading's noise a keyframe
-  // (0.8 degree a reading under the imperfections' profile, r5627). Nothing
-  // holds the heading otherwise: it walked 0.5 to 0.9 degree in ten to
-  // fifteen minutes of the finals world's tunnels (r5623 to r5625), 1.0 to
-  // 1.6 m of place at the 95th percentile.
-  double heading_prior_share{0.02};
+  // five-hundredth: the map's heading relaxes to the field over some five
+  // hundred scans. The field is turned through the estimate's own attitude,
+  // and where it dips steeply an error of the level reads as a larger one
+  // of the heading (twice at a dip of 63 degrees): a fiftieth, the height's
+  // share, copied the level's error into the heading (three records of the
+  // finals world's tunnels 0.89 to 1.25 m of place at the 95th percentile),
+  // a five-hundredth averages it over a flight's turns (0.27 to 0.94 m over
+  // fifteen replays of them, 0.31 to 1.57 m with no field; a thousandth and
+  // a two-hundredth each leave a replay over a metre). Nothing holds the
+  // heading otherwise: it walked 0.5 to 0.9 degree in ten to fifteen
+  // minutes of those tunnels (r5623 to r5625).
+  double heading_prior_share{0.002};
   // A field older than this at the scan's stamp is not used, and one whose
   // direction stands farther than this from the rest's is a disturbed field,
   // left out reading by reading (K60's twenty degrees; never latched).

@@ -56,12 +56,13 @@ def handle(op, body):
             baro.write("%d,%.4f\n" % (m.header.stamp.sec * 1_000_000_000 + m.header.stamp.nanosec, m.fluid_pressure)); counts["baro"] += 1
         elif topic == "/magnetometer/magnetic_field":
             m = deserialize_message(data, MagneticField)
-            f = extra.setdefault("mag", open(os.path.join(out, "mag.csv"), "w")); b = m.magnetic_field
+            f = extra["mag"] = extra.get("mag") or open(os.path.join(out, "mag.csv"), "w"); b = m.magnetic_field
             f.write("%d,%.9g,%.9g,%.9g\n" % (m.header.stamp.sec * 1_000_000_000 + m.header.stamp.nanosec, b.x, -b.y, -b.z))
             counts["mag"] += 1
         elif topic == "/drone_city_nav/visual_inertial_odometry/body_velocity":
             m = deserialize_message(data, TwistStamped)
-            f = extra.setdefault("axis_velocity", open(os.path.join(out, "axis_velocity.csv"), "w")); v = m.twist.linear
+            f = extra["axis_velocity"] = extra.get("axis_velocity") or open(os.path.join(out, "axis_velocity.csv"), "w")
+            v = m.twist.linear
             f.write("%d,%.6f,%.6f,%.6f\n" % (m.header.stamp.sec * 1_000_000_000 + m.header.stamp.nanosec, v.x, v.y, v.z))
             counts["axis_velocity"] += 1
         elif topic == "/fmu/out/vehicle_attitude":

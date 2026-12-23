@@ -1084,8 +1084,11 @@ lidar_inertial_odometry_node:
     # points' own information about it, as the level's and the height's
     # are; a field over 20 degrees off its rest's is left out. Without the
     # topic no field is heard and the heading is the registration's alone.
+    # The share is a tenth of the height's: the field is turned through the
+    # estimate's own attitude, and a stronger one copies the level's error
+    # into the heading (specification K133).
     magnetic_field_topic: ""
-    heading_prior_share: 0.02
+    heading_prior_share: 0.002
     # An observed axis whose registered position lies farther from the prior
     # than this many standard deviations of the prior and the measurement
     # together is no measurement for that scan either. On r399, at the
