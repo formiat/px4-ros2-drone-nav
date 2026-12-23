@@ -449,6 +449,17 @@ PointPlaneRegistration3D registerPointsToPlanes(
       hessian(5, 5) += weight;
       gradient(5) -= weight * (config.height_prior_z_m - result.position.z());
     }
+    if (config.heading_prior && config.heading_prior_share > 0.0 && matched > 0U) {
+      // The outside heading as a prior on the turn about the vertical, at its
+      // share of the points' own information about that turn.
+      const Eigen::Matrix3d turned = result.rotation.toRotationMatrix();
+      const double turn = std::remainder(config.heading_prior_yaw_rad -
+                                             std::atan2(turned(1, 0), turned(0, 0)),
+                                         2.0 * std::numbers::pi);
+      const double weight = config.heading_prior_share * hessian(2, 2);
+      hessian(2, 2) += weight;
+      gradient(2) -= weight * turn;
+    }
     result.iterations = iteration + 1U;
     result.matched_fraction =
         static_cast<double>(matched) / static_cast<double>(points_body.size());

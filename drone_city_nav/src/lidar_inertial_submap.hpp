@@ -187,7 +187,8 @@ registerScan(Submap& submap, const std::vector<Eigen::Vector3d>& points_body,
              const Eigen::Quaterniond& prior_rotation,
              const LidarInertialOdometryConfig& config, const double correspondence_m,
              const std::int32_t search_ring_cells, const Eigen::Quaterniond* tilt_prior,
-             const Eigen::Vector3d& tilt_about, const double* height_prior_z) {
+             const Eigen::Vector3d& tilt_about, const double* height_prior_z,
+             const double* heading_prior_yaw) {
   return registerPointsToPlanes(
       submap.map(), points_body, prior_position, prior_rotation,
       PointPlaneRegistrationConfig3D{
@@ -206,6 +207,10 @@ registerScan(Submap& submap, const std::vector<Eigen::Vector3d>& points_body,
           .height_prior = height_prior_z != nullptr,
           .height_prior_z_m = height_prior_z != nullptr ? *height_prior_z : 0.0,
           .height_prior_share = config.height_prior_share,
+          .heading_prior = heading_prior_yaw != nullptr,
+          .heading_prior_yaw_rad =
+              heading_prior_yaw != nullptr ? *heading_prior_yaw : 0.0,
+          .heading_prior_share = config.heading_prior_share,
       });
 }
 

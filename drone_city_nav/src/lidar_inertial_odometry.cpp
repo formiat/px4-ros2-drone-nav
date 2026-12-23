@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <deque>
 #include <limits>
+#include <numbers>
 #include <vector>
 
 #include "lidar_inertial_submap.hpp"
@@ -44,6 +45,14 @@ constexpr double kHeightDeviationM{0.5};
 // sample falls to 5 cm), and the motion of the pose that closes the datum.
 constexpr std::size_t kHeightDatumSamples{25U};
 constexpr double kHeightDatumMotionM{0.05};
+
+// The horizontal direction of a field of the body in the frame of the
+// attitude (NED): the turn from the frame's x toward its y.
+[[nodiscard]] double fieldDirection(const Eigen::Quaterniond& body_to_ned,
+                                    const Eigen::Vector3d& field_frd) {
+  const Eigen::Vector3d field = body_to_ned * field_frd;
+  return std::atan2(field.y(), field.x());
+}
 
 } // namespace
 
@@ -114,6 +123,15 @@ struct LidarInertialOdometry::Impl {
   double height_datum_sum_m{0.0};
   std::size_t height_datum_samples{0U};
   Eigen::Vector3d height_datum_position{Eigen::Vector3d::Zero()};
+  // The outside heading (observeMagneticField): the newest field, and the
+  // datum of its horizontal direction in the frame, summed as a unit vector
+  // while the pose stays where the first reading found it.
+  std::int64_t field_stamp_ns{0};
+  Eigen::Vector3d field{Eigen::Vector3d::Zero()};
+  Eigen::Vector2d field_datum_sum{Eigen::Vector2d::Zero()};
+  std::size_t field_datum_samples{0U};
+  Eigen::Vector3d field_datum_position{Eigen::Vector3d::Zero()};
+  bool field_datum_open{true};
   std::deque<LidarInertialImuSample> imu;
   std::int64_t last_imu_stamp_ns{0};
   Eigen::Vector3d last_keyframe_position{Eigen::Vector3d::Zero()};
@@ -338,6 +356,30 @@ void LidarInertialOdometry::observeBodyVelocity(
   impl.body_velocity = velocity_frd_mps;
 }
 
+void LidarInertialOdometry::observeMagneticField(const std::int64_t stamp_ns,
+                                                 const Eigen::Vector3d& field_frd) {
+  Impl& impl = *impl_;
+  if (!field_frd.allFinite() || !(field_frd.norm() > 0.0)) {
+    return;
+  }
+  impl.field = field_frd;
+  impl.field_stamp_ns = stamp_ns;
+  // The datum is read through the pose's attitude, which a registered scan
+  // has given: the rest after the first scan, until the pose leaves it.
+  if (!impl.field_datum_open || !impl.has_registered) {
+    return;
+  }
+  if (impl.field_datum_samples == 0U) {
+    impl.field_datum_position = impl.position;
+  } else if ((impl.position - impl.field_datum_position).norm() > kHeightDatumMotionM) {
+    impl.field_datum_open = false;
+    return;
+  }
+  const double direction = fieldDirection(impl.rotation, field_frd);
+  impl.field_datum_sum += Eigen::Vector2d{std::cos(direction), std::sin(direction)};
+  ++impl.field_datum_samples;
+}
+
 void LidarInertialOdometry::observeHeight(const std::int64_t stamp_ns,
                                           const double height_up_m) {
   Impl& impl = *impl_;
@@ -465,9 +507,32 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
         height_read && std::abs(height_prior_z - prior_position.z()) <=
                            impl.config.maximum_height_innovation_m;
     const double* height_prior = height_fresh ? &height_prior_z : nullptr;
-    PointPlaneRegistration3D registration = registerScan(
-        impl.submap, thinned, prior_position, prior_rotation, impl.config,
-        impl.config.maximum_correspondence_m, 1, tilt_prior, tilt_about, height_prior);
+    // The magnetometer's heading (specification K133): the field's direction
+    // through the prior attitude stands off its direction at rest by what the
+    // pose's heading is off; the heading less that is the outside heading. A
+    // field turned farther than a disturbed one's bound is left out.
+    double heading_prior_yaw{0.0};
+    bool heading_read{false};
+    if (impl.field_datum_samples >= kHeightDatumSamples &&
+        impl.config.heading_prior_share > 0.0 &&
+        std::llabs(stamp_ns - impl.field_stamp_ns) <=
+            static_cast<std::int64_t>(impl.config.maximum_field_age_s * 1.0e9)) {
+      const double turn = std::remainder(
+          fieldDirection(prior_rotation, impl.field) -
+              std::atan2(impl.field_datum_sum.y(), impl.field_datum_sum.x()),
+          2.0 * std::numbers::pi);
+      if (std::abs(turn) <= impl.config.maximum_field_turn_rad) {
+        const Eigen::Matrix3d turned = prior_rotation.toRotationMatrix();
+        heading_prior_yaw = std::atan2(turned(1, 0), turned(0, 0)) - turn;
+        heading_read = true;
+      }
+    }
+    const double* heading_prior = heading_read ? &heading_prior_yaw : nullptr;
+    estimate.heading_held = heading_read;
+    PointPlaneRegistration3D registration =
+        registerScan(impl.submap, thinned, prior_position, prior_rotation, impl.config,
+                     impl.config.maximum_correspondence_m, 1, tilt_prior, tilt_about,
+                     height_prior, heading_prior);
     healthy = assess(registration);
     if (!healthy && impl.has_registered) {
       // The recovery searches one ring of cells further than the update and
@@ -481,7 +546,8 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
                        prior_rotation, impl.config,
                        impl.config.maximum_correspondence_m *
                            impl.config.recovery_correspondence_factor,
-                       kRecoverySearchRingCells, tilt_prior, tilt_about, height_prior);
+                       kRecoverySearchRingCells, tilt_prior, tilt_about, height_prior,
+                       heading_prior);
       if (assess(recovered)) {
         registration = recovered;
         healthy = true;

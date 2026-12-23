@@ -42,7 +42,9 @@ On the lidar set with the camera block mounted
 `lidar_inertial` profile: the set `axis` of `tools/world_series.sh`, for the
 worlds with tunnels) the visual-inertial estimator runs beside the
 lidar-inertial one without feeding the autopilot: the source of an axis the
-scans do not observe (specification K129).
+scans do not observe (specification K129). The block's node also relays the
+vehicle's magnetometer, and the lidar-inertial estimator takes its field as
+the outside heading of its registration (specification K133).
 
 The autopilot fuses no magnetometer in any profile (`EKF2_MAG_TYPE 5`): its
 own fusion of the simulated one sat five to six degrees off. The stereo
@@ -224,6 +226,38 @@ its smoothed noise a keyframe. The two priors go together: without the level
 the solve meets a height by tilting the body (3 to 9 degrees in the unit
 test). The replay takes the record's `baro=` and `heightshare=`. within -0.21 to +0.22 m over the ten lidar flights of the acceptance (r2156 to r2160 and r2168 to r2172: a standard deviation of 0.046 m, the 99th percentile +0.13 m, no sample beyond 0.25 m); r2145, the first flight with the height prior, ran -0.09 to +0.15 m, and its record replayed at shares 0, 0.02 and 0.05 of the height prior gives -0.18 to +0.12, -0.12 to +0.13 and -0.08 to +0.15 m
 The cost is three diagonal and three gradient entries an iteration.
+
+**The outside heading** (specification K133; the owner's permission of
+2026-12-22). Nothing but the registration held the heading: it walked half a
+degree to a degree in ten to fifteen minutes of the finals world's tunnels
+(a quarter of a degree in six seconds on a climb of 8 m to another level
+taken while turning, every scan informative), and the place followed it by
+the way flown after, 1.0 to 1.6 m at the 95th percentile on three records
+(r5623 to r5625). No parameter of the map or of the registration holds it
+(93 replays of one-key variants read 0.27 to 2.09 m, a keyframe a metre
+apart shifts the walk and a fifth of the draws still stand over a metre),
+the walls' own direction differs from place to place by a degree, and the
+stereo estimator's heading stands 1 to 12 degrees off on the same records.
+Where the launch names the magnetometer's topic (`magnetic_field_topic`:
+the lidar set with the camera block mounted, whose node relays the field)
+the estimator reads the field as the stereo estimator does (K60): its
+horizontal direction through the pose's attitude, against the mean
+direction while the pose rests where the first reading found it after a
+registered scan; what the direction stands turned by is what the pose's
+heading is off by, and the heading less that turn is priced in every
+point-to-plane solve at a fiftieth of the points' own information about
+the turn (`heading_prior_share`). A field older than 50 ms at the scan, or
+turned over 20 degrees from its rest's (a disturbed field), is left out
+reading by reading. A lidar set without the block hears no field and its
+heading is the registration's as before. The replay takes the record's
+`mag=` and `headingshare=`. On the five tunnel flights flown before the
+rule (r5626 to r5630, the field as the stereo node logged it twice a
+second) the field's direction by the true attitude stays within 0.08
+degree over a flight, and the place with each step of the estimate turned
+back by the reading stands within 0.84 m at the 95th percentile in all
+five, where r5627 flew 1.39 m. In a real tunnel steel turns the field, and
+the prior follows what it reads under twenty degrees: the register's row
+of the stereo set's prior is this one's too.
 
 ## Health
 

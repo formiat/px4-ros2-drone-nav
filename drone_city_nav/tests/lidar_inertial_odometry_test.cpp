@@ -123,6 +123,77 @@ TEST(LidarInertialOdometryTest, TheHeightDatumIsTheRests) {
   EXPECT_GT(second.position_ned_m.z(), first.position_ned_m.z() - 0.3);
 }
 
+// Specification K133: the magnetometer's field is the outside heading of the
+// registration. Its direction at rest, read once a scan has registered, is
+// the datum; a field that then stands turned says the pose's heading is off
+// by that turn, and the pose turns back by the prior's share of it; a field
+// turned farther than a disturbed one's bound is left out; without a field
+// nothing is taken.
+TEST(LidarInertialOdometryTest,
+     TheFieldHoldsTheHeadingAtItsShareAndADisturbedFieldIsLeftOut) {
+  const std::vector<Eigen::Vector3d> room = roomPoints();
+  LidarInertialOdometryConfig config = testConfig();
+  config.heading_prior_share = 1.0;
+  LidarInertialOdometry odometry{config};
+  const Eigen::Vector3d start{-3.0, 1.0, -2.0};
+  const Eigen::Quaterniond level = Eigen::Quaterniond::Identity();
+  const auto heading = [](const LidarInertialEstimate& estimate) {
+    const Eigen::Matrix3d turned = estimate.body_to_ned.toRotationMatrix();
+    return std::atan2(turned(1, 0), turned(0, 0));
+  };
+  odometry.initialize(0, start, 0.0);
+  for (int i = 1; i <= 50; ++i) {
+    odometry.addImu(restSample(i * kSecond / 100, level));
+  }
+  const LidarInertialEstimate first =
+      odometry.addScan(kSecond / 2, scanFrom(room, start, level));
+  ASSERT_TRUE(first.healthy);
+  EXPECT_FALSE(first.heading_held);
+  // The rest after the first scan: the field's direction there is the datum.
+  const Eigen::Vector3d field{0.4, 0.1, 0.9};
+  for (int i = 51; i <= 90; ++i) {
+    odometry.addImu(restSample(i * kSecond / 100, level));
+    odometry.observeMagneticField(i * kSecond / 100, field);
+  }
+  const LidarInertialEstimate held =
+      odometry.addScan(9 * kSecond / 10, scanFrom(room, start, level));
+  ASSERT_TRUE(held.healthy);
+  EXPECT_TRUE(held.heading_held);
+  EXPECT_LT(std::abs(heading(held)), 1.0e-3);
+  // The field turned five degrees from the frame's x toward its y, as it
+  // reads through an attitude whose heading is five degrees too far: the
+  // pose turns back, by less than the whole (the points hold it to the map,
+  // and the datum, still open at rest, has taken the turned readings too).
+  const double five_degrees = 5.0 * std::numbers::pi / 180.0;
+  const Eigen::Vector3d turned =
+      Eigen::AngleAxisd{five_degrees, Eigen::Vector3d::UnitZ()} * field;
+  for (int i = 91; i <= 100; ++i) {
+    odometry.addImu(restSample(i * kSecond / 100, level));
+    odometry.observeMagneticField(i * kSecond / 100, turned);
+  }
+  const LidarInertialEstimate back =
+      odometry.addScan(kSecond, scanFrom(room, start, level));
+  ASSERT_TRUE(back.healthy);
+  EXPECT_TRUE(back.heading_held);
+  EXPECT_LT(heading(back), -0.2 * five_degrees);
+  EXPECT_GT(heading(back), -five_degrees);
+  // A field forty degrees off its rest's is a disturbed one: not taken.
+  for (int i = 101; i <= 110; ++i) {
+    odometry.addImu(restSample(i * kSecond / 100, level));
+    odometry.observeMagneticField(
+        i * kSecond / 100,
+        Eigen::AngleAxisd{8.0 * five_degrees, Eigen::Vector3d::UnitZ()} * field);
+  }
+  EXPECT_FALSE(
+      odometry.addScan(11 * kSecond / 10, scanFrom(room, start, level)).heading_held);
+  // And one older than its age at the scan is none.
+  for (int i = 111; i <= 130; ++i) {
+    odometry.addImu(restSample(i * kSecond / 100, level));
+  }
+  EXPECT_FALSE(
+      odometry.addScan(13 * kSecond / 10, scanFrom(room, start, level)).heading_held);
+}
+
 // A barometer that begins after the first scan (a record begun with the bag)
 // takes its datum from its own heights and the pose then, from half a second
 // of them on, and anchors from there.

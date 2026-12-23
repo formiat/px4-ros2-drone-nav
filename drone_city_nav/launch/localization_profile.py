@@ -20,6 +20,9 @@ LOCALIZATION_PROFILES = (
 # lidar-inertial estimator takes along an axis its scans do not observe
 # (specification K129).
 BODY_VELOCITY_TOPIC = "/drone_city_nav/visual_inertial_odometry/body_velocity"
+# The vehicle's magnetometer as the camera block's node relays it: the outside
+# heading of the lidar-inertial estimator's registration (specification K133).
+MAGNETIC_FIELD_TOPIC = "/magnetometer/magnetic_field"
 
 
 def axis_source_overrides(navigation_sensors: str, cameras: str,
@@ -28,13 +31,15 @@ def axis_source_overrides(navigation_sensors: str, cameras: str,
     observe (specification K129): on the lidar set with the camera block
     mounted and the lidar-inertial estimate, the visual-inertial estimator
     runs beside it, giving the autopilot nothing, and the lidar-inertial
-    estimator reads its body velocity. The two estimators' parameters, or
-    None on every other set."""
+    estimator reads its body velocity, and with it the magnetometer's field
+    the block's node relays, its outside heading (specification K133). The
+    two estimators' parameters, or None on every other set."""
     if (navigation_sensors, cameras, localization) != ("lidar", "stereo_tof",
                                                        "lidar_inertial"):
         return None
     return ({"publish_to_autopilot": False, "body_velocity_topic": BODY_VELOCITY_TOPIC},
-            {"outside_velocity_topic": BODY_VELOCITY_TOPIC})
+            {"outside_velocity_topic": BODY_VELOCITY_TOPIC,
+             "magnetic_field_topic": MAGNETIC_FIELD_TOPIC})
 
 
 def validate_localization_profile(localization: str) -> str:

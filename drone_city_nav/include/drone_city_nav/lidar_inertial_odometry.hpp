@@ -179,6 +179,23 @@ struct LidarInertialOdometryConfig {
   // that is off, and the height is taken at any distance).
   double maximum_height_age_s{0.5};
   double maximum_height_innovation_m{2.0};
+  // The share of the points' own information about the heading an outside
+  // heading (observeMagneticField: the field's horizontal direction through
+  // the pose's attitude against its direction at rest) weighs in every
+  // registration (PointPlaneRegistrationConfig3D::heading_prior_share;
+  // specification K133); zero leaves the map's heading to the map. A
+  // fiftieth, as the height's: the map's heading relaxes to the field over
+  // some fifty scans and takes a fiftieth of a reading's noise a keyframe
+  // (0.8 degree a reading under the imperfections' profile, r5627). Nothing
+  // holds the heading otherwise: it walked 0.5 to 0.9 degree in ten to
+  // fifteen minutes of the finals world's tunnels (r5623 to r5625), 1.0 to
+  // 1.6 m of place at the 95th percentile.
+  double heading_prior_share{0.02};
+  // A field older than this at the scan's stamp is not used, and one whose
+  // direction stands farther than this from the rest's is a disturbed field,
+  // left out reading by reading (K60's twenty degrees; never latched).
+  double maximum_field_age_s{0.05};
+  double maximum_field_turn_rad{0.35};
   // The IMU samples the level and the gyroscope bias at rest are taken from
   // before the first scan is registered: scans that come sooner are let go.
   // In flight the first scan found 2 to 9 samples (0.02 to 0.09 s) where the
@@ -195,6 +212,8 @@ struct LidarInertialEstimate {
   Eigen::Vector3d position_ned_m{Eigen::Vector3d::Zero()};
   // Hamilton quaternion rotating the body FRD frame into NED.
   Eigen::Quaterniond body_to_ned{Eigen::Quaterniond::Identity()};
+  // The scan's registration took the outside heading (specification K133).
+  bool heading_held{false};
   Eigen::Vector3d velocity_ned_mps{Eigen::Vector3d::Zero()};
   Eigen::Vector3d position_variance_m2{Eigen::Vector3d::Zero()};
   Eigen::Vector3d orientation_variance_rad2{Eigen::Vector3d::Zero()};
@@ -249,6 +268,11 @@ public:
   // its roll and pitch hold the submap level in the registrations that
   // follow (tilt_prior_share); its heading is not read.
   void observeAttitude(std::int64_t stamp_ns, const Eigen::Quaterniond& body_to_ned);
+  // The magnetometer's field in the body (forward, right, down; any unit):
+  // its horizontal direction through the pose's attitude, against the mean
+  // direction while the pose rests where the first reading found it, is the
+  // outside heading of the registrations that follow (heading_prior_share).
+  void observeMagneticField(std::int64_t stamp_ns, const Eigen::Vector3d& field_frd);
   // An outside height of the body, up from any origin (the barometer's, as
   // pressure over 12.013 Pa a metre): its change since the rest, the mean of
   // the heights for as long as the pose stayed where the first found it,

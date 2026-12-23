@@ -93,6 +93,18 @@ struct PointPlaneRegistrationConfig3D {
   bool height_prior{false};
   double height_prior_z_m{0.0};
   double height_prior_share{0.0};
+  // A prior on the pose's heading: the heading an outside source says (the
+  // magnetometer's field against its direction at rest), the turn of the
+  // pose's x about the vertical from the frame's x toward its y, and the
+  // share of the points' own information about that turn it weighs; zero is
+  // no prior. The points hold the heading against the map, and the map
+  // itself turns by the odometry's walk (half a degree to a degree in ten
+  // minutes through level changes, a metre and more of place a hundred
+  // metres on): a small share anchors it slowly, without the sensor's noise
+  // in every keyframe.
+  bool heading_prior{false};
+  double heading_prior_yaw_rad{0.0};
+  double heading_prior_share{0.0};
 };
 
 struct PointPlaneRegistration3D {

@@ -19,6 +19,7 @@
 #include <geometry_msgs/msg/twist_stamped.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/fluid_pressure.hpp>
+#include <sensor_msgs/msg/magnetic_field.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 
 #include <Eigen/Geometry>
@@ -103,6 +104,8 @@ public:
         "minimum_rest_samples", static_cast<int>(config.minimum_rest_samples)));
     config.height_prior_share =
         declare_parameter<double>("height_prior_share", config.height_prior_share);
+    config.heading_prior_share =
+        declare_parameter<double>("heading_prior_share", config.heading_prior_share);
     config.maximum_gyro_bias_radps = declare_parameter<double>(
         "maximum_gyro_bias_radps", config.maximum_gyro_bias_radps);
     config.acceleration_noise_mps2 = declare_parameter<double>(
@@ -223,6 +226,23 @@ public:
                                 twist->twist.linear.z});
           });
     }
+    // The magnetometer's field as the outside heading of the registration
+    // (specification K133), where the launch names its topic (the lidar set
+    // with the camera block mounted, whose node relays the field).
+    const std::string magnetic_field_topic =
+        declare_parameter<std::string>("magnetic_field_topic", "");
+    if (!magnetic_field_topic.empty()) {
+      magnetic_field_sub_ = create_subscription<sensor_msgs::msg::MagneticField>(
+          magnetic_field_topic, rclcpp::SensorDataQoS{}.keep_last(256),
+          [this](const sensor_msgs::msg::MagneticField::ConstSharedPtr field) {
+            // The sensor's axes are the body's forward, left, up (Gazebo's);
+            // the estimator's are forward, right, down.
+            pending_fields_.emplace_back(
+                rclcpp::Time{field->header.stamp}.nanoseconds(),
+                Eigen::Vector3d{field->magnetic_field.x, -field->magnetic_field.y,
+                                -field->magnetic_field.z});
+          });
+    }
     cloud_sub_ = create_subscription<sensor_msgs::msg::PointCloud2>(
         declare_parameter<std::string>("lidar_3d_topic", "/lidar_3d/points"),
         rclcpp::SensorDataQoS{}.keep_last(3),
@@ -267,6 +287,11 @@ private:
       odometry_->observeBodyVelocity(pending_velocities_.front().first,
                                      pending_velocities_.front().second);
       pending_velocities_.pop_front();
+    }
+    while (!pending_fields_.empty() && pending_fields_.front().first <= stamp_ns) {
+      odometry_->observeMagneticField(pending_fields_.front().first,
+                                      pending_fields_.front().second);
+      pending_fields_.pop_front();
     }
     while (true) {
       const bool attitude =
@@ -582,8 +607,10 @@ private:
   std::deque<std::pair<std::int64_t, Eigen::Quaterniond>> pending_attitudes_;
   std::deque<std::pair<std::int64_t, double>> pending_heights_;
   std::deque<std::pair<std::int64_t, Eigen::Vector3d>> pending_velocities_;
+  std::deque<std::pair<std::int64_t, Eigen::Vector3d>> pending_fields_;
   rclcpp::Subscription<geometry_msgs::msg::TwistStamped>::SharedPtr
       outside_velocity_sub_;
+  rclcpp::Subscription<sensor_msgs::msg::MagneticField>::SharedPtr magnetic_field_sub_;
   // The scans whose degenerate axis took the outside source's velocity.
   std::uint64_t outside_velocity_scans_{0U};
   std::int64_t last_attitude_stamp_ns_{0};

@@ -29,6 +29,8 @@ class AxisSourceTest(unittest.TestCase):
         visual, lidar = overrides
         self.assertIs(visual["publish_to_autopilot"], False)
         self.assertEqual(visual["body_velocity_topic"], lidar["outside_velocity_topic"])
+        # And the magnetometer the block's node relays, the lidar estimator's outside heading (specification K133).
+        self.assertEqual("/magnetometer/magnetic_field", lidar["magnetic_field_topic"])
         for sensors, cameras, localization in (
                 ("lidar", "none", "lidar_inertial"),  # the lidar set as it flies everywhere else
                 ("stereo_tof", "stereo_tof", "visual_inertial"),  # the camera set

@@ -1076,6 +1076,16 @@ lidar_inertial_odometry_node:
     outside_velocity_topic: ""
     axis_velocity_deviation_mps: 0.2
     maximum_axis_velocity_age_s: 0.3
+    # The magnetometer's heading (specification K133): where the launch
+    # names the field's topic (the lidar set with the camera block mounted,
+    # whose node relays the vehicle's magnetometer), the field's horizontal
+    # direction through the pose's attitude, against its direction at rest,
+    # is a prior on the heading of every registration at this share of the
+    # points' own information about it, as the level's and the height's
+    # are; a field over 20 degrees off its rest's is left out. Without the
+    # topic no field is heard and the heading is the registration's alone.
+    magnetic_field_topic: ""
+    heading_prior_share: 0.02
     # An observed axis whose registered position lies farther from the prior
     # than this many standard deviations of the prior and the measurement
     # together is no measurement for that scan either. On r399, at the

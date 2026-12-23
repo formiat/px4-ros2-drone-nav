@@ -6,6 +6,14 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The lidar set's heading is held by the magnetometer where the camera block is mounted** (roadmap item 41;
+  specification K133; [docs/localization.md](docs/localization.md)). Nothing but the scans' registration held the
+  lidar-inertial estimate's heading, and it walked half a degree to a degree in ten to fifteen minutes of the
+  finals world's tunnels: a metre and more of place a hundred metres on. The registration now takes the field's
+  horizontal direction, against its direction at rest, as an outside heading at a fiftieth of the points' own
+  information, as it takes the autopilot's level and the barometer's height; a field turned over 20 degrees is
+  left out. The field comes from the camera block's node (`CAMERA_PROFILE=stereo_tof
+  NAVIGATION_SENSOR_PROFILE=lidar`); a lidar set without the block flies as before.
 - **An inspection holds its frames' distance by the scan itself** (roadmap item 47; specification K132;
   [docs/missions.md](docs/missions.md)). A frame was taken where the planner had rested the vehicle, a quarter
   metre off its viewpoint, and at the ordered distance from the surface as the memory held it, up to half a

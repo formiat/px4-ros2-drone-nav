@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <vector>
 
 namespace drone_city_nav {
@@ -178,6 +179,49 @@ TEST(PointPlaneMap3D, TheHeightPriorPricesZByItsShareAndLeavesTheRest) {
   EXPECT_GT(rises[1], 0.1);
   EXPECT_LT(rises[1], 0.48);
   EXPECT_GT(rises[2], 0.4);
+}
+
+// The heading prior (specification K133): the room's corner registered from
+// the true pose with an outside heading two degrees off it, the level held
+// by the tilt prior as in flight; at a share of nought the pose keeps the
+// heading the points give it, at one it turns part of the way (over half:
+// the share is of the points' information about the turn with the place
+// held, and the place gives a little), at ten nearly the whole way, and the
+// place stays within a decimetre of where the points put it.
+TEST(PointPlaneMap3D, TheHeadingPriorPricesTheTurnByItsShareAndLeavesTheRest) {
+  const std::vector<Eigen::Vector3d> world = roomCorner();
+  PointPlaneMap3D map{
+      PointPlaneMapConfig3D{.cell_m = 0.4, .maximum_points_per_cell = 6U}};
+  map.insert(world, 1U, 0);
+  const Eigen::Vector3d body_position{1.0, 1.0, 1.0};
+  std::vector<Eigen::Vector3d> body;
+  for (std::size_t index = 0U; index < world.size(); index += 7U) {
+    body.emplace_back(world[index] - body_position);
+  }
+  const double two_degrees = 2.0 * std::numbers::pi / 180.0;
+  std::array<double, 3> turns{};
+  const std::array<double, 3> shares{0.0, 1.0, 10.0};
+  for (std::size_t index = 0U; index < shares.size(); ++index) {
+    PointPlaneRegistrationConfig3D config =
+        registrationConfig(std::numeric_limits<std::int64_t>::max());
+    config.heading_prior = true;
+    config.heading_prior_yaw_rad = two_degrees;
+    config.heading_prior_share = shares.at(index);
+    config.tilt_prior = true;
+    config.tilt_prior_rotation = Eigen::Quaterniond::Identity();
+    config.tilt_prior_share = 10.0;
+    const PointPlaneRegistration3D registration = registerPointsToPlanes(
+        map, body, body_position, Eigen::Quaterniond::Identity(), config);
+    EXPECT_TRUE(registration.converged) << shares.at(index);
+    const Eigen::Matrix3d turned = registration.rotation.toRotationMatrix();
+    turns.at(index) = std::atan2(turned(1, 0), turned(0, 0));
+    EXPECT_LT((registration.position - body_position).norm(), 0.1) << shares.at(index);
+  }
+  EXPECT_LT(std::abs(turns[0]), 0.05 * two_degrees);
+  EXPECT_GT(turns[1], 0.35 * two_degrees);
+  EXPECT_LT(turns[1], 0.9 * two_degrees);
+  EXPECT_GT(turns[2], 0.8 * two_degrees);
+  EXPECT_LT(turns[2], two_degrees);
 }
 
 // One wall at x = 0, seen from a prior 0.8 m (two cells) off along x: the
