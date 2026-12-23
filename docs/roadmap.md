@@ -2276,10 +2276,11 @@ noise; r5727 emulated replays 0.60 m against 0.67 with its own field) r5623 read
 of the noise (0.99 without a field), r5624 0.52 (0.74), and r5625 1.07 to 1.98 m (1.61): 1.31 to 1.46 at a
 two-hundredth, 1.51 to 1.70 at a fiftieth, 1.27 to 1.52 with the level's prior at a tenth beside a hundredth (which
 reads the other five records 0.39 to 0.73 m and is not built: it is K45's share, every lidar flight's). In r5625
-the heading stays within 0.45 degree at a fiftieth and the place stands 0.58 m off, 70 m from the start, where the
-vehicle enters the bare tunnel at y 297; over its 63 m, 69 degenerate scans at 4 to 6 m/s, the error grows 0.47 m
-along the axis (the source's residue, under the stretch's own measure of 1.0 m) and 0.37 m across it (0.35 degree
-over 63 m). A filter on a walk of half a degree in 250 s and a reading 0.3 degree off over 40 s holds 0.29 degree
+the heading stays within 0.45 degree at a fiftieth and the place stands 0.66 m off where the vehicle enters the
+bare tunnel at y 297; over that stretch (`tools/lio/replay_axis_stretches.py`: 6.9 s, 69 degenerate scans, 39 m)
+it slides 0.51 m along the axis (the source's residue, under the stretch's own measure of 1.0 m) and 0.44 m across
+it, and stands 1.33 m off after it; over the draws the stretch slides 0.16 to 0.51 m along and 0.34 to 0.62 m
+across, with 0.42 to 0.90 m carried to it. A filter on a walk of half a degree in 250 s and a reading 0.3 degree off over 40 s holds 0.29 degree
 at the best: no share of the field brings that record under a metre, and the step's measure of 1.0 m at the 95th
 percentile on every record stands not met on it (the register's options; the measure is the owner's). Urban five and five on `301713a3` is item 47's
 (r5742 to r5751: no check failed, the stereo set 1.444 m/s, the lidar 2.334).

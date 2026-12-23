@@ -277,9 +277,9 @@ to 0.08 (`tools/lio/field_level.py`); a flight of a kilometre through the
 tunnels is still within a metre of the truth or not by the draw (the
 register). The record the prior was built for, r5625, carries no field;
 with one emulated from the truth (`tools/lio/emulate_field.py`) it reads
-1.07 to 1.98 m against 1.61 and comes under a metre at no share: 0.47 m of
-its error is the bare tunnel's slide along its axis, which no heading
-removes. In a real tunnel steel turns the field, and
+1.07 to 1.98 m against 1.61 and comes under a metre at no share: over the
+bare tunnel's stretch it slides up to half a metre along the axis, which no
+heading removes, and as much across. In a real tunnel steel turns the field, and
 the prior follows what it reads under twenty degrees: the register's row
 of the stereo set's prior is this one's too.
 
