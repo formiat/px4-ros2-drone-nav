@@ -3131,9 +3131,19 @@ asked for one the same day). Nothing is built.
   (none), no contact, and a standing target not followed as a moving one
   (their tracker gave a standing car 4 m/s at the 95th percentile: "it
   moves" is decided with a hysteresis).
-- *What the course needs first:* a body that moves on a course in the
-  simulator (item 21's walking bodies move on a line; a car on arcs is
-  new), and for a car an open-sky speed (item 39).
+- *The target moves as a target does* (the owner's word of 2026-12-23).
+  It goes through the location on a natural, smooth path: along its
+  passages from one place to another, round its corners on arcs, at a pace
+  that changes, with a stop here and there. It does not walk to and fro on
+  one line and does not zigzag on the spot: a following proven on such a
+  target is proven on nothing a vehicle would meet. The path is laid by a
+  seed through the world's free space, its curvature and its acceleration
+  bounded to a person's or a car's, and its length is the location's and
+  not a room's.
+- *What the course needs first:* a body that moves on such a path in the
+  simulator (item 21's walking bodies go to and fro on a line; a path with
+  arcs through the location is new), and for a car an open-sky speed (item
+  39).
 - *Left to the open sky's world* (item 63): their floor above the terrain
   and their centering that knows the ground, each measured there before
   anything is built.
