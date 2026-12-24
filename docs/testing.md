@@ -255,7 +255,9 @@ scenarios say in the manifest what else may end them:
 
 The crash judge (`collision_crash_node`) knows one contact that is not a
 crash: a landing, the body on a surface whose normals are within 25 degrees
-of the vertical, level, under 1 m/s and under 0.5 m/s across it, while the
+of the vertical (a normal off it is taken for the seam of the floor's own
+mesh only at the height of the points the floor holds the body by, within
+7.5 mm: r5792), level, under 1 m/s and under 0.5 m/s across it, while the
 offboard is landing the vehicle (the blind descent of K19, which the
 vehicle's state carries), and the contact kept without a half-second gap
 afterwards (specification A9). A floor touched in flight is a crash (r1184). Every

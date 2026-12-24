@@ -6,6 +6,15 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **The simulator's judge takes a landing on the seam of a floor's mesh for a landing** (specification A9;
+  `landing_contact.hpp`). A landing was a contact whose every normal stood within 25 degrees of the vertical.
+  A floor is a mesh, and where a skid's corner crosses the seam of two of its triangles by under a millimetre
+  the physics adds a contact on the seam with the seam's own level normal: the mission's landing of r5792 at
+  the finals world's goal, level at 0.52 m/s, read as a crash, one landing of thirteen on that floor. Measured
+  by dropping the vehicle's model there in the simulator alone. A normal off the vertical is now a seam where
+  its point stands at the height of the points the floor holds the body by (within 7.5 mm, half a skid's
+  height); a wall beside a skid is met over the skid's height, and a contact with no vertical normal is no
+  floor.
 - **The whole set flown once on this section's flight code** (specification A14; `feab4b63`, 2026-12-24, the
   flight code of `a52218bb`): forty-three counted flights, r5761 to r5803, none annulled, no contact in flight. The
   eighteen meetings with a walking body each with a positive stopping margin (+0.70 to +3.59 m on the stereo set,

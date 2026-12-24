@@ -627,6 +627,7 @@ set(DRONE_CITY_NAV_COLLISION_HEADERS
     include/drone_city_nav/derived_clearance_3d.hpp
     include/drone_city_nav/flight_envelope.hpp
     include/drone_city_nav/launch_support_contact_3d.hpp
+    include/drone_city_nav/landing_contact.hpp
     include/drone_city_nav/observed_esdf_footprint_3d.hpp
     include/drone_city_nav/observed_world_content_hash_3d.hpp
     include/drone_city_nav/occupied_collision_oracle_3d.hpp
@@ -1820,6 +1821,8 @@ if(BUILD_TESTING)
   target_include_directories(survey_mission_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
   target_link_libraries(survey_mission_test drone_city_nav_core)
   enable_project_warnings(survey_mission_test)
+
+  add_drone_city_nav_core_gtest(landing_contact_test tests/landing_contact_test.cpp)
 
   ament_add_gtest(inspection_passes_test tests/inspection_passes_test.cpp)
   target_compile_features(inspection_passes_test PRIVATE cxx_std_20)

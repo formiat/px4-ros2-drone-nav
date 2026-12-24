@@ -1,5 +1,6 @@
 #include "drone_city_nav/autopilot_state.hpp"
 #include "drone_city_nav/autopilot_state_source.hpp"
+#include "drone_city_nav/landing_contact.hpp"
 #include "drone_city_nav/lidar_projection.hpp"
 #include "drone_city_nav/msg/vehicle_destroyed.hpp"
 #include "drone_city_nav/msg/vehicle_navigation_state.hpp"
@@ -7,14 +8,15 @@
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/string.hpp>
 
-#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
 #include <ros_gz_interfaces/msg/contacts.hpp>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace drone_city_nav {
 
@@ -174,16 +176,24 @@ private:
       // the floor at 0.73 m/s (r790), and a contact at speed, tilted or by a
       // rotor (r792, a rotor on a wall at 0.23 m/s) is a collision.
       // Only the ground or a floor carries a landing (the owner's rule of
-      // 2026-09-29: every other contact with a surface is a crash): every
-      // normal of the contact within 25 degrees of the vertical.
-      const bool on_floor =
-          !contact.normals.empty() &&
-          std::ranges::all_of(contact.normals, [](const auto& normal) {
-            return std::abs(normal.z) >=
-                   kFloorNormalVerticalShare *
-                       std::sqrt(normal.x * normal.x + normal.y * normal.y +
-                                 normal.z * normal.z);
-          });
+      // 2026-09-29: every other contact with a surface is a crash): the
+      // contact's normals within 25 degrees of the vertical, but for the
+      // seam of the floor's own mesh (contactOnFloor).
+      std::vector<ContactPoint> points;
+      points.reserve(contact.normals.size());
+      const bool placed = contact.positions.size() == contact.normals.size();
+      for (std::size_t index = 0; index < contact.normals.size(); ++index) {
+        constexpr double kNowhere{std::numeric_limits<double>::quiet_NaN()};
+        const auto& normal = contact.normals[index];
+        points.push_back(ContactPoint{
+            .position =
+                placed ? Vec3{contact.positions[index].x, contact.positions[index].y,
+                              contact.positions[index].z}
+                       : Vec3{kNowhere, kNowhere, kNowhere},
+            .normal = Vec3{normal.x, normal.y, normal.z},
+        });
+      }
+      const bool on_floor = contactOnFloor(points);
       if (body && on_floor && descending_ && attitude_valid_ &&
           std::abs(attitude_.roll_rad) < kLandingTiltRad &&
           std::abs(attitude_.pitch_rad) < kLandingTiltRad &&
@@ -260,7 +270,6 @@ private:
   bool landed_{false};
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr mission_event_pub_;
   static constexpr double kLandingContactGapS{0.5};
-  static constexpr double kFloorNormalVerticalShare{0.9};
   double landed_contact_s_{-1.0};
   AttitudeEuler attitude_{};
   bool altitude_valid_{false};
