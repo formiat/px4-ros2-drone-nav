@@ -610,13 +610,13 @@ private:
     if (stage_ == PassStage::kSettle && settled_s >= kSettleMinimumS &&
         (settled || settled_s >= kSettleMaximumS)) {
       // The distance by the scan itself (specification K132): a vehicle that
-      // rested with the object's range off the ordered distance by more than
-      // half the frame's tolerance flies the viewpoint again, set where the
-      // range says the distance is, from its approach; twice at the most.
+      // rested with the object's range off the ordered distance (too near by
+      // half the frame's tolerance, too far by the tolerance less an arrival's
+      // scatter: inspection_passes.hpp) flies the viewpoint again, set where
+      // the range says the distance is, from its approach; twice at the most.
       if (again_ < kAgainMost && range_m_.has_value() &&
           range_stamp_ns_ >= settle_since_ns_ &&
-          std::abs(*range_m_ - passes_.distance_m) > 0.5 * passes_.range_tolerance_m &&
-          memory_ != nullptr) {
+          inspectionRangeOffDistance(*range_m_, passes_) && memory_ != nullptr) {
         if (const std::optional<InspectionViewpoint> again = inspectionViewpointByRange(
                 *memory_, plan_.viewpoints.front(), position_, *range_m_, passes_);
             again.has_value()) {

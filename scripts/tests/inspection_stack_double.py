@@ -8,7 +8,7 @@ vehicle's place on the hall's side, the operator's `inspect` of a box that holds
 normal when one is given), and then, for every goal the node sends, the monitor's echo, the planner's route
 length and the vehicle's arrival. A goal on the hall's side is reached at once; the way to one on the far side is
 40 m by the route, and the vehicle does not move. With `short` the sensor is played too: scans whose returns
-lie on the hall's face, and a vehicle that rests 0.4 m short of every goal near the wall the first time it is
+lie on the hall's face, and a vehicle that rests 0.6 m short of every goal near the wall the first time it is
 sent there, as a planner rests a vehicle near a goal (specification K132). Printed: every command the node
 sent, as `COMMAND text`; ends after the node's `home` or a minute.
 """
@@ -28,7 +28,7 @@ RESOLUTION_M = 0.25
 SHAPE = (64, 48, 32)
 WALL_X_M = (10.0, 10.5)
 FAR_ROUTE_M = 40.0
-SHORT_M = 0.4
+SHORT_M = 0.6
 
 
 def snapshot() -> RawObstacleSnapshot3D:

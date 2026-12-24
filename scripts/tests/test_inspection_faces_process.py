@@ -4,7 +4,7 @@ scripts/tests/inspection_stack_double.py. The object is a wall whose two faces t
 face named the hall's side is framed and the far side, whose way is 40 m by the planner's route against the
 object's bound of 31 m, is closed at its first viewpoint; with the hall's face named no goal is sent to the far
 side at all. No flight of the acceptance executes the first: a wall is flown with its face named. And the
-frame's distance by the scan itself (specification K132): a vehicle that rests 0.4 m short of its viewpoints is
+frame's distance by the scan itself (specification K132): a vehicle that rests 0.6 m short of its viewpoints is
 sent to each again and frames it at the distance."""
 import os
 import re
@@ -94,13 +94,14 @@ class InspectionFacesProcessTest(unittest.TestCase):
         frames = [float(value) for value in re.findall(r"INSPECTION_FRAME index=\d+ .* range_m=([\d.]+)", log)]
         self.assertGreaterEqual(len(frames), 2, log[-3000:])
         # Every viewpoint was flown again once, and framed at the distance. Where the scans have laid a plane on
-        # the wall the viewpoint stands the distance from the face they return from, and the vehicle 0.4 m short
-        # of it reads 1.9 m; a cell no plane reaches is held at its centre, an eighth of a metre behind that face
-        # (K110), its viewpoint stands 1.375 m from the face and the vehicle short of it reads 1.775 m.
+        # the wall the viewpoint stands the distance from the face they return from, and the vehicle 0.6 m short
+        # of it reads 2.1 m; a cell no plane reaches is held at its centre, an eighth of a metre behind that face
+        # (K110), its viewpoint stands 1.375 m from the face and the vehicle short of it reads 1.975 m. Both are
+        # past the 0.35 m at which a range too far asks for the viewpoint again (K132).
         self.assertEqual(len(frames), len(again), log[-3000:])
         for index, time, range_m in again:
             self.assertEqual("1", time)
-            self.assertLessEqual(min(abs(float(range_m) - 1.9), abs(float(range_m) - 1.775)), 0.05, range_m)
+            self.assertLessEqual(min(abs(float(range_m) - 2.1), abs(float(range_m) - 1.975)), 0.05, range_m)
         for range_m in frames:
             self.assertAlmostEqual(1.5, range_m, delta=0.05)
         # Without a scan nothing is flown again.

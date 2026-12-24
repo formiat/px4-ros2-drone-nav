@@ -10,7 +10,9 @@ release names the asset tags it was validated with.
   A surface cell that no plane of the mission reaches yet was held at its face on the open side, up to a voxel in
   front of the surface that fills it; the viewpoint then stood that much too far, the scan's range said so at the
   rest (K132), and the viewpoint was flown again, 12 s each time: 20 and 31 repeats in 81 and 93 frames. Such a
-  cell is now held at its centre.
+  cell is now held at its centre. And the range asks for the viewpoint again by the side (specification K132): a
+  quarter metre too near, as before, and 0.35 m too far, since the range reads the surface as far as it is or
+  farther and the vehicle rests as far short of a viewpoint the second time as the first.
 - **The mission check judges an inspection as an inspection**: its mean speed is a figure and the mission's own
   `home` at its end no goal given up, so the two failing lines every inspection carried are gone; its passes and
   its return are required. `tools/recheck_flight.sh` runs the check again on kept flights.

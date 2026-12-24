@@ -325,6 +325,16 @@ inspectionViewpointByRange(const ObservedOccupancyGrid3D& grid,
   return again;
 }
 
+bool inspectionRangeOffDistance(const double range_m,
+                                const InspectionPassConfig& config) noexcept {
+  // The second rest at a viewpoint stands off the first by this much at the
+  // 5th percentile (r5752, r5735, r5737, r5726: -0.13 to -0.16 m).
+  constexpr double kArrivalScatterM{0.15};
+  const double excess = range_m - config.distance_m;
+  return excess > config.range_tolerance_m - kArrivalScatterM ||
+         excess < -0.5 * config.range_tolerance_m;
+}
+
 std::optional<double> inspectionRange(const std::span<const Point3> returns,
                                       const Point3& origin, const Point3& box_minimum,
                                       const Point3& box_maximum,

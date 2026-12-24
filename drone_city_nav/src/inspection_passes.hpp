@@ -217,6 +217,18 @@ inspectionViewpointByRange(const ObservedOccupancyGrid3D& grid,
                            const InspectionViewpoint& viewpoint, const Point3& vehicle,
                            double range_m, const InspectionPassConfig& config);
 
+// Whether a range read at rest asks for the viewpoint again (specification
+// K132), by the side. The scan's range reads the surface as far as it is or
+// farther (the range less the true distance -0.04 to +0.24 m at the 5th and
+// 95th percentile over 807 rests of eight flights). Too near, the vehicle may
+// stand a quarter metre nearer than the range says: half the frame's tolerance.
+// Too far, it stands no farther than the range says, so the tolerance is met
+// up to it, less what one arrival scatters from the next (r5752: of 21
+// viewpoints flown again at a quarter metre, 7 stood that far off by the
+// truth, and the vehicle rested as far short the second time as the first).
+[[nodiscard]] bool
+inspectionRangeOffDistance(double range_m, const InspectionPassConfig& config) noexcept;
+
 // The distance from a point to the nearest occupied cell's centre within
 // `reach_m` of it, or `reach_m` when there is none.
 [[nodiscard]] double occupiedDistance(const ObservedOccupancyGrid3D& grid,

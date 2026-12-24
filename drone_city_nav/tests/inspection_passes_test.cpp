@@ -523,6 +523,28 @@ TEST(InspectionPassesTest, AViewpointIsSetAgainWhereTheScansRangeSaysTheDistance
   EXPECT_FALSE(inspectionViewpointByRange(grid, up, vehicle, 2.2, config).has_value());
 }
 
+// Specification K132: the range asks for the viewpoint again a quarter metre
+// too near, where the vehicle may stand nearer than the range says, and 0.35 m
+// too far, where it stands no farther than the range says.
+TEST(InspectionPassesTest, TheRangeAsksForTheViewpointAgainSoonerTooNearThanTooFar) {
+  const InspectionPassConfig config;
+  EXPECT_FALSE(inspectionRangeOffDistance(kDistance, config));
+  EXPECT_FALSE(inspectionRangeOffDistance(kDistance - 0.24, config));
+  EXPECT_TRUE(inspectionRangeOffDistance(kDistance - 0.26, config));
+  // 0.30 m too far was flown again at half the tolerance (r5752: 21 viewpoints
+  // of 88, a frame 18.1 s); it is within the frame's tolerance by the truth.
+  EXPECT_FALSE(inspectionRangeOffDistance(kDistance + 0.30, config));
+  EXPECT_FALSE(inspectionRangeOffDistance(kDistance + 0.34, config));
+  EXPECT_TRUE(inspectionRangeOffDistance(kDistance + 0.36, config));
+  // The trigger follows the command's distance and the frame's tolerance.
+  InspectionPassConfig wide = config;
+  wide.distance_m = 2.0;
+  wide.range_tolerance_m = 0.8;
+  EXPECT_FALSE(inspectionRangeOffDistance(2.0 + 0.64, wide));
+  EXPECT_TRUE(inspectionRangeOffDistance(2.0 + 0.66, wide));
+  EXPECT_TRUE(inspectionRangeOffDistance(2.0 - 0.41, wide));
+}
+
 // A surface cell the mission's planes do not reach yet is held at its centre,
 // not at its face on the open side: the surface runs somewhere through an
 // occupied cell, and a viewpoint the distance out from the face stood up to a

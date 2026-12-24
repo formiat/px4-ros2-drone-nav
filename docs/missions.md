@@ -362,7 +362,7 @@ half a metre off where it stands, so the range from the vehicle to the
 object is read on the last scan's own returns (those inside the ordered box
 and a voxel round it, the nearest twentieth of them at its farthest:
 `range_m` of the frame's line), and a vehicle that rested with that range
-more than 0.25 m off d flies the viewpoint again, set where the range says
+more than 0.25 m under d or 0.35 m over it flies the viewpoint again, set where the range says
 the distance is, from its approach (`INSPECTION_VIEWPOINT_AGAIN`), twice at
 the most. After every viewpoint the passes are planned again
 on the memory as it then is, leaving out what the frames taken saw from
