@@ -6,6 +6,17 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **An inspection's viewpoint stands where the surface is more likely to be** (roadmap item 47; specification K110).
+  A surface cell that no plane of the mission reaches yet was held at its face on the open side, up to a voxel in
+  front of the surface that fills it; the viewpoint then stood that much too far, the scan's range said so at the
+  rest (K132), and the viewpoint was flown again, 12 s each time: 20 and 31 repeats in 81 and 93 frames. Such a
+  cell is now held at its centre.
+- **The mission check judges an inspection as an inspection**: its mean speed is a figure and the mission's own
+  `home` at its end no goal given up, so the two failing lines every inspection carried are gone; its passes and
+  its return are required. `tools/recheck_flight.sh` runs the check again on kept flights.
+- **The arrival law has no part in the finals world's descents** (the register's row of the two-level maze;
+  `tools/branch_choice.py`): the route down the ramp is made executable in motion under the clearance laws on the
+  code before K134 and after it alike.
 - **The vehicle comes to a stop it is sent to without passing it** (specification K134; roadmap item 47's
   inspection). A goal and a route's end were approached by the stopping law alone, which near its end asks the
   speed to fall faster than the loop follows: the vehicle passed its goals at 0.6 to 1.1 m/s and rested 0.15 to

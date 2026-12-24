@@ -62,6 +62,15 @@ struct InspectionSurfacePoint {
   Vec3 normal{};
 };
 
+// The surface point of a cell no plane of the mission reaches yet: the cell's
+// centre, its normal the open side. An occupied cell says a return fell in it;
+// the surface runs somewhere through it, and its face on the open side stands
+// up to a voxel in front of the surface (a quarter metre in 55 of 63 viewpoints
+// flown again for their distance: r5708, r5735, r5737), which sets a viewpoint
+// that much too far. No open side: no point.
+[[nodiscard]] std::optional<InspectionSurfacePoint>
+inspectionSurfacePointWithoutPlane(const InspectionSurfaceCell& cell);
+
 struct InspectionPassConfig {
   double distance_m{1.5};
   // Beyond the planner's capture radius (2.0 m), or the planner, resting

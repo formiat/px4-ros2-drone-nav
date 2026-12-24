@@ -93,11 +93,14 @@ class InspectionFacesProcessTest(unittest.TestCase):
         again = re.findall(r"INSPECTION_VIEWPOINT_AGAIN index=(\d+) again=(\d+) range_m=([\d.]+)", log)
         frames = [float(value) for value in re.findall(r"INSPECTION_FRAME index=\d+ .* range_m=([\d.]+)", log)]
         self.assertGreaterEqual(len(frames), 2, log[-3000:])
-        # Every viewpoint was flown again once, from a range 0.4 m over the distance, and framed at the distance.
+        # Every viewpoint was flown again once, and framed at the distance. Where the scans have laid a plane on
+        # the wall the viewpoint stands the distance from the face they return from, and the vehicle 0.4 m short
+        # of it reads 1.9 m; a cell no plane reaches is held at its centre, an eighth of a metre behind that face
+        # (K110), its viewpoint stands 1.375 m from the face and the vehicle short of it reads 1.775 m.
         self.assertEqual(len(frames), len(again), log[-3000:])
         for index, time, range_m in again:
             self.assertEqual("1", time)
-            self.assertAlmostEqual(1.9, float(range_m), delta=0.05)
+            self.assertLessEqual(min(abs(float(range_m) - 1.9), abs(float(range_m) - 1.775)), 0.05, range_m)
         for range_m in frames:
             self.assertAlmostEqual(1.5, range_m, delta=0.05)
         # Without a scan nothing is flown again.

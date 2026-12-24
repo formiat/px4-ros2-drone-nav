@@ -523,6 +523,59 @@ TEST(InspectionPassesTest, AViewpointIsSetAgainWhereTheScansRangeSaysTheDistance
   EXPECT_FALSE(inspectionViewpointByRange(grid, up, vehicle, 2.2, config).has_value());
 }
 
+// A surface cell the mission's planes do not reach yet is held at its centre,
+// not at its face on the open side: the surface runs somewhere through an
+// occupied cell, and a viewpoint the distance out from the face stood up to a
+// voxel too far (r5735, r5737: the scan's range then asked for the viewpoint
+// again). The viewpoint set from it stands the distance from the centre and
+// outside the clearance law.
+TEST(InspectionPassesTest, ASurfaceCellWithNoPlaneIsHeldAtItsCentre) {
+  const ObservedOccupancyGrid3D grid =
+      field([](const Point3& point) { return point.x > 10.0 && point.x < 10.5; });
+  const std::vector<InspectionSurfaceCell> cells =
+      inspectionSurfaceCells(grid, Point3{9.5, 3.0, 2.0}, Point3{10.2, 9.0, 6.0});
+  std::vector<InspectionSurfacePoint> surface;
+  for (const InspectionSurfaceCell& cell : cells) {
+    const std::optional<InspectionSurfacePoint> held =
+        inspectionSurfacePointWithoutPlane(cell);
+    ASSERT_TRUE(held.has_value());
+    const InspectionSurfacePoint point = held.value_or(InspectionSurfacePoint{});
+    EXPECT_DOUBLE_EQ(point.point.x, cell.center.x);
+    EXPECT_DOUBLE_EQ(point.point.y, cell.center.y);
+    EXPECT_DOUBLE_EQ(point.point.z, cell.center.z);
+    EXPECT_DOUBLE_EQ(point.normal.x, -1.0);
+    EXPECT_DOUBLE_EQ(point.normal.y, 0.0);
+    EXPECT_DOUBLE_EQ(point.normal.z, 0.0);
+    surface.push_back(point);
+  }
+  ASSERT_FALSE(surface.empty());
+  // The wall's first layer of cells: its face at x 10.0, its centres at 10.125.
+  EXPECT_DOUBLE_EQ(surface.front().point.x, 10.125);
+  const InspectionPassConfig config;
+  const InspectionPlan plan =
+      planInspection(grid, surface, {}, {}, {}, kVehicle, config);
+  EXPECT_EQ(plan.uncovered_points, 0U);
+  ASSERT_FALSE(plan.viewpoints.empty());
+  expectClear(grid, plan, config);
+  for (const InspectionViewpoint& viewpoint : plan.viewpoints) {
+    EXPECT_NEAR(viewpoint.position.x, 10.125 - kDistance, 1.0e-9);
+  }
+  // A cell with no side it is seen from (free on two opposite sides) has no
+  // point.
+  EXPECT_FALSE(inspectionSurfacePointWithoutPlane(
+                   InspectionSurfaceCell{Point3{1.0, 1.0, 1.0}, Vec3{0.0, 0.0, 0.0}})
+                   .has_value());
+  // A corner's cell, open on two sides: the normal between them.
+  const std::optional<InspectionSurfacePoint> corner =
+      inspectionSurfacePointWithoutPlane(
+          InspectionSurfaceCell{Point3{1.0, 1.0, 1.0}, Vec3{-1.0, -1.0, 0.0}});
+  ASSERT_TRUE(corner.has_value());
+  EXPECT_NEAR(corner.value_or(InspectionSurfacePoint{}).normal.x, -std::sqrt(0.5),
+              1.0e-12);
+  EXPECT_NEAR(corner.value_or(InspectionSurfacePoint{}).normal.y, -std::sqrt(0.5),
+              1.0e-12);
+}
+
 TEST(InspectionPassesTest, AWayLongerThanTheObjectsSizeIsReadOnceAFrameIsTaken) {
   // The wall of r5439 and of the accepted flights, at 1.5 m: 27 m round the
   // box grown by the distance and 4 m of height.

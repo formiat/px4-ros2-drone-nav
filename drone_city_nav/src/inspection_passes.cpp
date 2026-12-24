@@ -221,6 +221,18 @@ struct Footprint {
 
 } // namespace
 
+std::optional<InspectionSurfacePoint>
+inspectionSurfacePointWithoutPlane(const InspectionSurfaceCell& cell) {
+  const Vec3& side = cell.open_side;
+  const double length = std::hypot(side.x, side.y, side.z);
+  if (!(length > 0.0)) {
+    return std::nullopt;
+  }
+  return InspectionSurfacePoint{
+      .point = cell.center,
+      .normal = Vec3{side.x / length, side.y / length, side.z / length}};
+}
+
 std::vector<InspectionSurfaceCell>
 inspectionSurfaceCells(const ObservedOccupancyGrid3D& grid, const Point3& box_minimum,
                        const Point3& box_maximum) {

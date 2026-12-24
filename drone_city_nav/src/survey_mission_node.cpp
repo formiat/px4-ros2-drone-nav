@@ -497,13 +497,14 @@ private:
         } else {
           // No plane near the cell yet (r5030: the lower half of a wall the
           // memory held from before the command, its planes only from the
-          // passes): its open side, its face toward that side.
+          // passes): its open side, its centre (inspection_passes.hpp).
           ++without_plane;
-          if (!(open_side.norm() > 0.0)) {
-            continue;
+          if (const std::optional<InspectionSurfacePoint> held =
+                  inspectionSurfacePointWithoutPlane(cell);
+              held.has_value()) {
+            surface.push_back(*held);
           }
-          normal = open_side.normalized();
-          on_plane = center + 0.5 * memory_->bounds().resolution_m * normal;
+          continue;
         }
         surface.push_back(InspectionSurfacePoint{
             .point = Point3{on_plane.x(), on_plane.y(), on_plane.z()},
