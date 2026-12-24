@@ -87,9 +87,12 @@ reached when all of the following hold on one commit:
    world's maze. Flown once again on 2026-12-24 on the code after v0.10.0,
    r5761 to r5803 on `feab4b63`, none annulled: no contact in flight, both
    Urban means over R3's figures (1.402 and 2.454 m/s), the finals world
-   three goals of three; the gaps named in the register: the open sky's
-   mean 9.841 m/s under its 10.0 by the arrival's law at three stops, and a
-   landing on the finals world's floor read as a crash by the judge.)
+   three goals of three; one landing on the finals world's floor was read
+   as a crash by the simulator's judge (the seam of the floor's mesh), the
+   judge repaired and the finals world's three and Urban five and five flown
+   after it (r5804 to r5816 on `dff3e041`: no check failed, 1.414 and 2.465
+   m/s); the gap named in the register: the open sky's mean 9.841 m/s under
+   its 10.0 by the arrival's law at three stops.)
 
 **Not in 1.0.** These stay items and may land in a 1.x release or later:
 items 15 and 48 (the fleet, a project of its own), 22, 26, 27's later
