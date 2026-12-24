@@ -458,6 +458,51 @@ a viewpoint is brought in by the scan's rule (20 to 31 repeats a flight
 round the object), and the lidar's passes take 1329 and 1622 s against 1185
 and 1192.
 
+**With a cell that has no plane held at its centre and the range's trigger
+by the side** (2026-12-24; specification K110 and K132; the same object,
+wall and orders; each flight at its first attempt):
+
+| Sensors | Commit | Flight | Order | Frames | Coverage | Least side face | Top | Distance's error from d, p50 / p95, m | Least distance over the passes, m | Passes, s | A frame, s | Viewpoints flown again | Home and landed | Contact |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3D lidar | e5bb74f9 | r5753 | the object | 78 | 0.971 | 0.937 | 0.012 | 0.09 / 0.25 | 0.94 | 1080 | 14.0 | 3 | yes | none |
+| 3D lidar | e5bb74f9 | r5754 | the object | 78 | 0.967 | 0.910 | 0.047 | 0.10 / 0.26 | 0.94 | 1121 | 14.6 | 5 | yes | none |
+| 3D lidar | e5bb74f9 | r5755 | the object | 87 | 0.967 | 0.928 | 0.076 | 0.07 / 0.22 | 1.01 | 1220 | 14.2 | 2 | yes | none |
+| 3D lidar | e5bb74f9 | r5756 | the object | 90 | 0.961 | 0.910 | 0.041 | 0.09 / 0.25 | 1.02 | 1222 | 13.7 | 2 | yes | none |
+| cameras | e5bb74f9 | r5757 | the object | 47 | 0.984 | 0.964 | 0.099 | 0.17 / 0.31 | 1.04 | 668 | 14.5 | 6 | yes | none |
+| cameras | e5bb74f9 | r5758 | the object | 49 | 0.975 | 0.910 | 0.081 | 0.09 / 0.25 | 0.88 | 678 | 14.1 | 4 | yes | none |
+| 3D lidar | e5bb74f9 | r5759 | the wall, its hall side named | 48 | 1.000 | - | - | 0.09 / 0.30 | over 1.0 | 571 | 12.1 | 0 | yes | none |
+| cameras | e5bb74f9 | r5760 | the wall, its hall side named | 15 | 0.987 | - | - | 0.12 / 0.18 | over 1.0 | 208 | 14.9 | 0 | yes | none |
+
+Every measure is met in the eight, and a frame round the object takes 13.7
+to 14.6 s on the lidar and 14.1 and 14.5 s on the cameras, where it took
+16.6 and 17.6, 18.0 and 19.9 s on `301713a3` and 15.7 s before the
+arrival's law (`tools/inspection_repeats.py`). What stood behind the time:
+a viewpoint flown again costs 12 s and a frame without one 13.0 to 13.8 s,
+so the whole of it is the count of repeats, 20 to 31 a flight. Two causes,
+each measured against the truth:
+
+- **A surface cell that no plane of the mission reached** (half of a plan's
+  cells) was held at its face on the open side, a voxel in front of the
+  object's true face in 28 of 31 viewpoints flown again; its viewpoint
+  stood that much too far. It is held at its centre now (K110), and no
+  viewpoint's surface point on the lidar stands over 0.20 m outside the true
+  face. That alone changed nothing (r5752 on `b4c722d4`: 26 repeats in 88
+  frames, 18.1 s a frame).
+- **A quarter metre "too far" by the range was mostly within the frame's
+  tolerance by the truth** (14 of r5752's 21 viewpoints flown again). The
+  scan's range reads the surface as far as it is or farther (the range less
+  the true distance -0.04 to +0.19 m on the lidar and 0.00 to +0.24 m on the
+  cameras, 5th to 95th percentile), and the vehicle rests short of a
+  viewpoint as far the second time as the first (the second less the first
+  -0.16 to +0.12 m, correlation 0.74), so a repeat mends where the surface
+  was assumed and nothing else. The range asks for the viewpoint again a
+  quarter metre too near, as before, and 0.35 m too far (K132).
+
+The price: with its viewpoints an eighth of a metre nearer the vehicle
+comes nearer the object, 0.94 to 1.02 m at the least over the lidar's passes
+and 0.88 and 1.04 m over the cameras' (1.12 and 1.18, 0.97 and 1.02 m
+before), the clearance law's 0.82 m kept in every flight.
+
 **To fly it in the simulator** (the station's steps: the box's centre north,
 east and down of the autopilot's origin, which is the start, its
 half-extents, the distance):

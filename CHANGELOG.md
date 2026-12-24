@@ -12,7 +12,11 @@ release names the asset tags it was validated with.
   rest (K132), and the viewpoint was flown again, 12 s each time: 20 and 31 repeats in 81 and 93 frames. Such a
   cell is now held at its centre. And the range asks for the viewpoint again by the side (specification K132): a
   quarter metre too near, as before, and 0.35 m too far, since the range reads the surface as far as it is or
-  farther and the vehicle rests as far short of a viewpoint the second time as the first.
+  farther and the vehicle rests as far short of a viewpoint the second time as the first. Flown on `e5bb74f9`
+  (r5753 to r5760, [docs/missions.md](docs/missions.md)): a frame round the object 13.7 to 14.6 s on the lidar and
+  14.1 and 14.5 s on the cameras (16.6 and 17.6, 18.0 and 19.9 before), 2 to 6 viewpoints flown again a flight,
+  R11 met in all eight; the vehicle comes nearer the object, 0.88 m at the least, the law's 0.82 m kept
+  (`tools/inspection_repeats.py`).
 - **The mission check judges an inspection as an inspection**: its mean speed is a figure and the mission's own
   `home` at its end no goal given up, so the two failing lines every inspection carried are gone; its passes and
   its return are required. `tools/recheck_flight.sh` runs the check again on kept flights.

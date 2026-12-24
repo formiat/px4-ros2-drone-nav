@@ -2993,6 +2993,31 @@ interface by its scripted station. Shipped in [v0.10.0](https://github.com/formi
   1.495), the lidar 2.334 (2.265 to 2.428), `tools/flight_sweep.py` 0 of 10
   with a problem; GitHub's run of the commit green in both jobs.
 
+- **The time an inspection's frame takes** (2026-12-24; the goal of
+  2026-12-23, stage 3; specification K110 and K132; [missions.md](missions.md)).
+  Not yet in a release (after v0.10.0). Since the arrival's law a frame round
+  the object took 16.6 and 17.6 s on the lidar against 15.7 before it, and
+  the whole of the gain was viewpoints flown again for their distance, 12 s
+  each, 20 to 31 a flight (`tools/inspection_repeats.py`). The law's own
+  share was the smaller, 8 and 11 of them. Two repairs, both in the mission:
+  a surface cell no plane reaches is held at its centre and not at its face
+  on the open side, which stood a voxel in front of the true face in 28 of
+  31 viewpoints flown again; and the range asks for the viewpoint again a
+  quarter metre too near and 0.35 m too far, since it reads the surface as
+  far as it is or farther and the vehicle rests as far short the second
+  time as the first. The first alone changed nothing (r5752: 26 repeats,
+  18.1 s a frame). Flown on `e5bb74f9`, each flight at its first attempt
+  (r5753 to r5760): round the object 13.7 to 14.6 s a frame on the lidar in
+  four flights (2 to 5 viewpoints flown again in 78 to 90 frames) and 14.1
+  and 14.5 s on the cameras in two (4 and 6 in 49 and 47; 18.0 and 19.9 s
+  before); the sides covered 0.961 to 0.984, the frames within 0.22 to 0.31
+  m of d at the 95th percentile, the wall on each set as before, R11 met in
+  all eight, no contact, the sweep without a finding. The vehicle comes
+  nearer the object: 0.94 to 1.02 m at the least over the lidar's passes and
+  0.88 m on the cameras once, the law's 0.82 m kept (the register's row of
+  the arrival near a wall). A top-up from where the vehicle rests, the
+  goal's first candidate, cannot be flown by the one planner: a goal within
+  the capture radius is taken as reached.
 - **The stands in a shaft's throat: what stands between the memory and the
   truth, and the clearance laws' reading** (2026-12-22; part 3 of the goal of
   2026-12-18; specification K130; [obstacle_mapping.md](obstacle_mapping.md)).
