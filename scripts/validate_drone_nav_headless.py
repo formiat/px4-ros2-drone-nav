@@ -341,6 +341,22 @@ def validate_mission_landing(ros_log: str, errors: list[str]) -> None:
         print("OK: the vehicle landed and disarmed at the mission's end")
 
 
+def validate_inspection(ros_log: str, errors: list[str], notes: list[str]) -> None:
+    """Roadmap item 47 (specification F25): an inspection ends with its passes flown (INSPECTION_DONE)
+    and the vehicle home by the mission's own `home`, which the monitor reports as the survey's. It is
+    no flight to a goal: the operator's `home` at its end is no goal given up, and its mean speed is a
+    figure. Its result is R11's, measured against the truth by `tools/inspection_coverage.py`."""
+    done = re.search(r"INSPECTION_DONE [^\n]*", ros_log)
+    if done is not None:
+        print(f"OK: the inspection's passes were flown: {done.group(0)}")
+    else:
+        errors.append("FAIL: the inspection's passes were flown (INSPECTION_DONE)")
+    require("the inspection came home and the monitor reported it", ros_log,
+            r"MISSION_RESULT success=true reason='survey_home'", errors)
+    notes.append("NOTE: the inspection's result is R11's, measured against the truth "
+                 "(tools/inspection_coverage.py)")
+
+
 def validate_survey(ros_log: str, errors: list[str], notes: list[str], run_directory: Path | None,
                     truth_occupancy_3d: str, overrides: dict, lidar_navigation: bool) -> None:
     """Roadmap item 34 (specification F20): the survey ends with no frontier left in the volume's
@@ -567,6 +583,7 @@ def main() -> int:
     return_home_expected = False
     vehicle_intact_expected = False
     lidar_navigation = False
+    inspection = False
     truth_occupancy_3d = ""
     overrides: dict = {}
     if args.runtime_manifest is not None:
@@ -596,14 +613,18 @@ def main() -> int:
             overrides.get("RETURN_HOME_EXPECTED", "false").lower() == "true") or (
             return_home_allowed and GOAL_GIVEN_UP_PATTERN.search(ros_log) is not None)
         lidar_navigation = overrides.get("NAVIGATION_SENSOR_PROFILE", "") == "lidar"
+        # An inspection (roadmap item 47) is flown as the flight to a point's launch with the
+        # mission's node in its inspection mode: the order comes in flight, from the station.
+        inspection = overrides.get("INSPECTION_MISSION", "false").lower() == "true"
     if args.require_persistent_3d_acceptance:
         validate_persistent_3d_acceptance_metrics(ros_log, notes)
         # An injected flight flies out and back to a proof, not to a speed:
         # the mean speed is no requirement of it.
-        # The survey's speed is a figure, not a gate (roadmap item 34: R3 is the flight to a goal's).
+        # The survey's speed is a figure, not a gate (roadmap item 34: R3 is the flight to a goal's),
+        # and so is an inspection's, which rests at every viewpoint.
         validate_mean_flight_speed(
             ros_log, notes if return_home_expected or vehicle_intact_expected
-            or args.mission_type == "survey" else errors,
+            or args.mission_type == "survey" or inspection else errors,
             overrides.get("NAVIGATION_SENSOR_PROFILE", "lidar"),
             args.runtime_manifest.parent / "gz_pose.csv",
             scenario_world_name(overrides.get("POINT_TO_POINT_SCENARIO_PATH", ""), errors),
@@ -728,6 +749,8 @@ def main() -> int:
             validate_survey(ros_log, errors, notes,
                             args.runtime_manifest.parent if args.runtime_manifest is not None else None,
                             truth_occupancy_3d, overrides, lidar_navigation)
+        elif inspection:
+            validate_inspection(ros_log, errors, notes)
         elif not return_home_expected:
             validate_return_home(ros_log, False, errors)
             require(
@@ -736,7 +759,7 @@ def main() -> int:
                 r"MISSION_RESULT success=true",
                 errors,
             )
-        if return_home_expected or args.mission_type == "survey":
+        if return_home_expected or args.mission_type == "survey" or inspection:
             pass
         elif args.mission_type == "cooperative_traffic":
             validate_cooperative_traffic(

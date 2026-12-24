@@ -641,5 +641,47 @@ class ReturnHomeValidationTest(unittest.TestCase):
         self.assertEqual(errors, [])
 
 
+class InspectionValidationTest(unittest.TestCase):
+    # The end of an inspection's flight as its log reads (r5735): the passes done, the mission's
+    # own `home`, which the monitor records as a goal given up by the operator, and the result.
+    INSPECTED = (
+        "INSPECTION_DONE viewpoints=93 frames=93 skipped=0\n"
+        "OPERATOR_COMMAND accepted=true command='home'\n"
+        "GOAL_UNREACHABLE trigger=operator goal=(7.328,27.078,8.515) "
+        "substituted_goal=(0.749,21.247,9.369) mission_epoch=254 elapsed_s=1667.8\n"
+        "MISSION_RESULT success=true reason='survey_home' spawn_distance=0.00\n"
+    )
+
+    def test_an_inspection_that_flew_its_passes_and_came_home_passes(self) -> None:
+        errors: list[str] = []
+        notes: list[str] = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            VALIDATOR.validate_inspection(self.INSPECTED, errors, notes)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(notes), 1)
+        self.assertIn("R11", notes[0])
+
+    def test_the_operators_home_at_its_end_is_a_point_to_point_flights_failure_alone(self) -> None:
+        # What the check said of every inspection before it knew one: the flight to a goal's guard.
+        errors: list[str] = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            VALIDATOR.validate_return_home(self.INSPECTED, False, errors)
+        self.assertEqual(
+            errors,
+            ["FAIL: the vehicle reached its goal rather than returned home (trigger=operator)"],
+        )
+
+    def test_an_inspection_without_its_passes_or_its_return_fails(self) -> None:
+        errors: list[str] = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            VALIDATOR.validate_inspection(
+                "MISSION_RESULT success=false reason='operator_landed'\n", errors, [])
+        self.assertEqual(
+            errors,
+            ["FAIL: the inspection's passes were flown (INSPECTION_DONE)",
+             "FAIL: the inspection came home and the monitor reported it"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
