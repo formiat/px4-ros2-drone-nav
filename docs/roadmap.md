@@ -26,9 +26,9 @@ renumbered or reused; a new item takes the next free number.
 (named in the commit); the composition stays the owner's to change. A MAJOR
 version is the owner's word ([release_process.md](release_process.md), step
 1); this section says what that word would stand on, so that the roadmap has
-an end and "done" is a moment. Twenty-seven items are open with those
+an end and "done" is a moment. Twenty-seven items were open with those
 proposed the same day, and the open ones grow (items 21 and 43 did; item 43
-was closed on 2026-12-02).
+was closed on 2026-12-02); thirty stand above "Completed" on 2026-12-24.
 
 Version 1.0 is the stack that a team with a vehicle could take, fly in the
 simulator on its own host in an afternoon, trust, and build on. It is
@@ -55,7 +55,9 @@ reached when all of the following hold on one commit:
    stage 0 said the item goes on. For the lidar set the need is measured in
    the held-out worlds, and the closure is built only if that measurement
    says a mission needs it. (It did, K93; the lidar set's closure was built
-   and flown on 2026-12-08, K107, item 41's record.)
+   and flown on 2026-12-08, K107, item 41's record; where the camera block
+   is mounted beside the lidar an unobserved axis and the heading are held
+   since 2026-12-20 and 23, K129 and K133.)
 4. **Missions.** Beyond "fly to a point" and the survey, two of item 47's
    modules exist. The patrol and the inspection of an object are proposed,
    being the nearest to the core as it is. They are commanded through item
@@ -82,7 +84,12 @@ reached when all of the following hold on one commit:
    world on the stereo set in none; flown once on 2026-12-19 on the code
    after v0.9.0, r5550 to r5592 on `559a4333`: no contact, the gaps named in
    the register: the lidar's Urban mean under R3's figure, the finals
-   world's maze.)
+   world's maze. Flown once again on 2026-12-24 on the code after v0.10.0,
+   r5761 to r5803 on `feab4b63`, none annulled: no contact in flight, both
+   Urban means over R3's figures (1.402 and 2.454 m/s), the finals world
+   three goals of three; the gaps named in the register: the open sky's
+   mean 9.841 m/s under its 10.0 by the arrival's law at three stops, and a
+   landing on the finals world's floor read as a crash by the judge.)
 
 **Not in 1.0.** These stay items and may land in a 1.x release or later:
 items 15 and 48 (the fleet, a project of its own), 22, 26, 27's later
@@ -2236,8 +2243,8 @@ vehicle's light on the lidar set; a real-time factor of 0.35 in the finals world
 vehicle that carries the lidar set alone rides the drag as before.
 
 **The lidar set's heading, 2026-12-23** (step ж of part 2 of the goal of 2026-12-18; the owner's permission of
-2026-12-22 for a mechanism that holds the heading; specification K133; [localization.md](localization.md)). Not
-yet in a release (after v0.10.0). The figure not met above is the heading's walk, not the axis: 0.5 to 0.9 degree
+2026-12-22 for a mechanism that holds the heading; specification K133; [localization.md](localization.md)).
+Not yet in a release (after v0.10.0). The figure not met above is the heading's walk, not the axis: 0.5 to 0.9 degree
 in ten to fifteen minutes, a metre and more of place a hundred metres on. Measured before a build: the keyframes'
 step and the map's reach shift the walk and do not hold it (93 replays of the three records: 0.27 to 2.09 m, a
 fifth of the draws over a metre at the best setting); the walls' own direction differs a degree from place to
@@ -2883,8 +2890,8 @@ interface by its scripted station. Shipped in [v0.10.0](https://github.com/formi
 
 - **The inspection round a free-standing object, and the face in the command**
   (2026-12-20; part 1 of the goal of 2026-12-18; specification F26, F27,
-  K128 and the changes of F25 and K110; [missions.md](missions.md)). Not yet
-  in a release (after v0.10.0). The object is a box 3 x 4 x 3 m that a
+  K128 and the changes of F25 and K110; [missions.md](missions.md)).
+  Not yet in a release (after v0.10.0). The object is a box 3 x 4 x 3 m that a
   scenario sets down in the start hall at the launch (`SCENARIO_OBJECTS`,
   `scripts/scenario_objects.py`): Urban's file and its truth are not
   changed, the object's truth is a copy of the grid with the box in it, and
@@ -2949,8 +2956,8 @@ interface by its scripted station. Shipped in [v0.10.0](https://github.com/formi
 
 - **The frame's distance by the scan, and the arrival at a stop** (2026-12-22
   and 23; part 1 of the goal of 2026-12-18 and the owner's choice of
-  2026-12-22; specification K132 and K134; [missions.md](missions.md)). Not
-  yet in a release (after v0.10.0). The one measure left open above, the
+  2026-12-22; specification K132 and K134; [missions.md](missions.md)).
+  Not yet in a release (after v0.10.0). The one measure left open above, the
   frame's distance in r5610, was the vehicle at rest a quarter metre off
   its viewpoint and the memory's surface up to half a metre off the
   truth's together: the range to the object is now read on the last scan's

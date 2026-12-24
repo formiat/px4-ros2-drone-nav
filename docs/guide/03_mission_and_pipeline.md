@@ -18,7 +18,9 @@ looks at a volume frontier by frontier until nothing unseen is left, and
 its memory can be saved as a map (K67). Two more are ordered by an operator
 in flight: the patrol, the monitor's own mode, flies a route lap after lap
 (F24), and the inspection, the survey node's mode, looks at an object's
-measured surface from viewpoints at a set distance (F25).
+measured surface from viewpoints at a set distance (F25): every face of it
+or the one the command names (F27), each frame's distance held by the scan's
+own range (K132).
 
 An operator can redirect the vehicle on one channel (K31): a new goal, home,
 land. A ground station's commands reach that channel through the flight
@@ -37,7 +39,9 @@ The estimators turn the sensors into a pose
 - on the lidar set, each scan is registered against a submap of the last
   scans, with the IMU between (K51); where a tunnel gives the scans nothing
   to hold on to along its axis, the estimator says so (K70); a place flown
-  again closes a loop here too (K107).
+  again closes a loop here too (K107). With the camera block mounted beside
+  the lidar, the forward pair's velocity holds that axis (K129) and the
+  magnetometer the heading (K133).
 
 The pose goes to the autopilot as external odometry, and the stack flies by
 the autopilot's fused pose.
@@ -64,8 +68,10 @@ The planner (`production_mppi_node`) runs one tick at a time
    keeps the best one (MPPI); the same rollout model runs on a CPU, on CUDA
    and on Vulkan (K54).
 3. **A speed** the laws allow: no faster than the vehicle can stop inside
-   what the forward sensor has seen (K9), slower near a surface, slower by a
-   warm body.
+   what the forward sensor has seen (K9), slower near a surface (the
+   clearance read from the memory's occupied voxels, K130), slower by a
+   warm body, and toward a stop no faster than the distance left to it
+   allows (K134).
 
 ## 4. A Piece Of Trajectory At A Time
 

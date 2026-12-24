@@ -616,6 +616,21 @@ metres flown and the frontier cells and clusters left. Every goal
 acknowledged along the way is held to the truth as any goal is. The mean
 flight speed is printed as a NOTE: R3 is the flight to a goal's.
 
+### The inspection
+
+A flight ordered as an inspection (`INSPECTION_MISSION=true` among the
+manifest's effective overrides; roadmap item 47) is judged as one
+(`validate_inspection`): its passes were flown (`INSPECTION_DONE`), the
+vehicle came home and the monitor reported it (`MISSION_RESULT success=true
+reason='survey_home'`), the landing and the disarm, and the contact, the
+tree and the manifest as in every flight. It is no flight to a goal: the
+check that the vehicle reached its goal rather than returned home is not
+made, and the mean flight speed is a NOTE, since the vehicle rests at every
+frame. What the inspection achieved is R11's, read against the truth by
+`tools/inspection_coverage.py` ([missions.md](missions.md)).
+`tools/recheck_flight.sh RUN...` runs the check again on a kept run, as the
+check stands now.
+
 The survey's map (roadmap item 11) has its own tests, `scripts/tests/test_survey_map.py`: the artifact holds
 the snapshot's occupied cells in the stack's static format, and the check against a truth grid passes a map
 true to its world, counts a wall laid twice as a displaced sheet and fails a map that misses a wall by the

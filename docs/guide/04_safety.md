@@ -54,6 +54,12 @@ through the autopilot, [supervisor_interface.md](../supervisor_interface.md)).
 A station heard once and then silent turns the mission home, and so does a
 main battery that no longer covers the way back (K32).
 
+Where a scenario gives a safety area, a box in the map's frame, the
+supervisor checks the autopilot's own position against it whatever the
+planner believes (K131): a vehicle outside it hovers at once and, still
+outside after five seconds, lands where it stands. PX4's own geofence needs
+a global position, which a flight without GNSS does not have.
+
 A reset of the autopilot's position is flown on when small
 (K1) and ends the navigation when large (K77). The vehicle judges its own
 light (K12), knows darkness from unexplored space (F6), does not enter
@@ -71,8 +77,9 @@ The register of what is known to be wrong is
 honest as the tests. Among its rows today: the pose estimate drifts on a
 first pass, and a place must be seen again to pull it back (K92 on the
 stereo set, K107 on the lidar); along a tunnel's axis the lidar's scans
-observe nothing, and a slip there is carried until the vehicle comes back
-over ground it has seen; a vehicle that comes to rest within a wall's
+observe nothing, and without the camera block (K129) a slip there is
+carried until the vehicle comes back over ground it has seen; a vehicle
+that comes to rest within a wall's
 clearance is not moved out of it.
 
 ## How A Claim Of Safety Is Checked
