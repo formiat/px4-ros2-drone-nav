@@ -1,0 +1,91 @@
+{
+  "schema": "drone_city_nav_replay_bags_manifest_v1",
+  "tag": "replay-bags-v1",
+  "base_url": "https://github.com/formiat/px4-ros2-drone-nav/releases/download/replay-bags-v1",
+  "records": [
+    {
+      "run": "r2918",
+      "parts": [
+        {
+          "name": "replay-bags-v1-r2918.tar.part00",
+          "size_bytes": 1317232640,
+          "sha256": "00b297f7caa1eded467241f0434a3e02904e74ebd04bae2192a56318b96ea586"
+        }
+      ],
+      "files": [
+        {
+          "path": "manifest.json",
+          "size_bytes": 2712,
+          "sha256": "b6ea3e42bc376310cb5b0e105234183902e1a8c417fec4f9f3a175d622a76973"
+        },
+        {
+          "path": "ros_launch_args.txt",
+          "size_bytes": 975,
+          "sha256": "e38c6171539f51252fb8d2df30a71962681b72ad2ef8df5888aeef73f97780d9"
+        },
+        {
+          "path": "stack_bag/metadata.yaml",
+          "size_bytes": 23166,
+          "sha256": "b749154631371d39ed4f9e21e123941173d8fb4ab9489d998b4b6b6ca21350c6"
+        },
+        {
+          "path": "stack_bag/stack_bag_0.mcap",
+          "size_bytes": 1317192740,
+          "sha256": "869c6bee444444cba1ce08443c8bd8c6eb0e81cebaa209245a958d9c5c629e62"
+        }
+      ]
+    },
+    {
+      "run": "r4868",
+      "parts": [
+        {
+          "name": "replay-bags-v1-r4868.tar.part00",
+          "size_bytes": 1900000000,
+          "sha256": "be030470a7774051cfec73054c84406950cbc1de899a1c562b83808565f8e53c"
+        },
+        {
+          "name": "replay-bags-v1-r4868.tar.part01",
+          "size_bytes": 1900000000,
+          "sha256": "73c0024651dc1d2de903dd8db2f1188308ea552aae5c61b4d914e752edd2413d"
+        },
+        {
+          "name": "replay-bags-v1-r4868.tar.part02",
+          "size_bytes": 1900000000,
+          "sha256": "ccefa7d33f624133baa87a96a7216119737591fbfb02231adae296dedd0b17ba"
+        },
+        {
+          "name": "replay-bags-v1-r4868.tar.part03",
+          "size_bytes": 446181120,
+          "sha256": "94921dd25b9079b224be33ab1ea22d7c4d173514a292267ef4aaaf5fcb640080"
+        }
+      ],
+      "files": [
+        {
+          "path": "gz_pose.csv",
+          "size_bytes": 3683038,
+          "sha256": "10b07e6cf8ce290d32e3c896058f11d1eff54882597201e7ebf89fbab81aa015"
+        },
+        {
+          "path": "manifest.json",
+          "size_bytes": 2636,
+          "sha256": "55a2379fb2861572d5183cc38f6f690bc60c24ed62b48d2135fcaedde2e9b4ab"
+        },
+        {
+          "path": "ros_launch_args.txt",
+          "size_bytes": 907,
+          "sha256": "0ecdfeb46acaaf49fc97ab6b356a812dde952cb8ca5f7bb21e25d8b7a562b53f"
+        },
+        {
+          "path": "stack_bag/metadata.yaml",
+          "size_bytes": 28854,
+          "sha256": "e747a28cfac49b6972ddc4a541782ce6054092ff08612293fa729eb499a6c1bc"
+        },
+        {
+          "path": "stack_bag/stack_bag_0.mcap",
+          "size_bytes": 6142460092,
+          "sha256": "02ec51705d7b32ee8ab6161a5a62f48c98626556efc6ac7350d385fd30d304a5"
+        }
+      ]
+    }
+  ]
+}

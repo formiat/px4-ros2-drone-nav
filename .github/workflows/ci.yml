@@ -8,8 +8,12 @@
 # x64 and arm64.
 name: CI
 
+# A tag of a storage release (the replay gate's records, the worlds' assets) carries no code and starts no run; a
+# code release's tag does.
 on:
   push:
+    branches: ["**"]
+    tags-ignore: ["replay-bags-*", "environment-assets-*"]
   pull_request:
 
 permissions:

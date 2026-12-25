@@ -41,6 +41,9 @@ while IFS= read -r argument; do
   esac
   args+=("$argument")
 done < "$dir/ros_launch_args.txt"
+# The MPPI's engine of the replay, when the environment names one (tools/replay_without_gpu.sh: cpu on a host with
+# no GPU); a flight's arguments name none and the configuration's stands.
+[[ -n "${MPPI_ENGINE:-}" ]] && args+=("mppi_engine:=${MPPI_ENGINE}")
 if [[ -z "$rate" ]]; then if [[ "$navigation" == lidar ]]; then rate=1.0; else rate=0.8; fi; fi
 mapfile -t inputs < <(python3 /workspace/scripts/stack_bag_topics.py inputs \
   --navigation-sensor-profile "$navigation" --camera-profile "$cameras" --in-bag "$bag")
