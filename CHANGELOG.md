@@ -14,24 +14,25 @@ release names the asset tags it was validated with.
   by dropping the vehicle's model there in the simulator alone. A normal off the vertical is now a seam where
   its point stands at the height of the points the floor holds the body by (within 7.5 mm, half a skid's
   height); a wall beside a skid is met over the skid's height, and a contact with no vertical normal is no
-  floor. After it (`dff3e041`): the finals world on the lidar three goals of three, each landing read as one
-  (r5804 to r5806), and Urban five and five (r5807 to r5816), no check failed. The physics' contact at a place
-  is read without a flight by `tools/contact_drop.sh` and `tools/contact_normals.py`.
-- **The whole set flown once on this section's flight code** (specification A14; `feab4b63`, 2026-12-24, the
-  flight code of `a52218bb`): forty-three counted flights, r5761 to r5803, none annulled, no contact in flight. The
-  eighteen meetings with a walking body each with a positive stopping margin (+0.70 to +3.59 m on the stereo set,
-  +0.57 to +2.83 m on the lidar); the open sky 9.638 to 9.916 m/s (mean 9.841, fifteen goals of fifteen; under
-  its 10.0, a row of the register's attempts: the arrival's law at three stops a flight, the cruise as before),
-  with the satellite signal lost three goals of three inside their bounds (6.993 m/s), on the stereo set alone
-  1.646 m/s; the cave on the lidar three goals of three; the finals world on the lidar three goals of three, one
-  of them by the maze's lower level and back. Urban five and five, every goal within 1.59 m by the truth, the
-  stereo set 1.402 m/s (the target 1.16) and the lidar 2.454 (the target 2.28: the lidar's rows of the register's
-  attempts left). One check failed in a counted flight: r5792's landing at the finals world's goal was read as a
+  floor. After it: the finals world on the lidar three goals of three, each landing read as one (r5804 to
+  r5806), and the rest of the set of forty-three (r5807 to r5846), no check failed. The physics' contact at a
+  place is read without a flight by `tools/contact_drop.sh` and `tools/contact_normals.py`.
+- **The whole set flown on this section's flight code** (specification A14; the flight code of `6d116cb9`,
+  2026-12-24 and 25): forty-three counted flights, none annulled, no contact, no failed check. It was flown first
+  on `feab4b63` (r5761 to r5803), where one check failed: r5792's landing at the finals world's goal was read as a
   crash by the simulator's judge (the entry above; `tools/contact_surface.py` reads the mesh under a contact).
-  By A14 the judge's repair was followed by the finals world's three and Urban five and five on `dff3e041`
-  (r5804 to r5816, none annulled, no check failed: the finals world three goals of three, the stereo set 1.414
-  m/s, the lidar 2.465); the eighteen meetings, the open sky's nine and the cave's three stand on `feab4b63`.
-  The set's table is `log/tools/prerel2/set/full_set_series.md`.
+  Every flight executes the judge, so after its repair every group was flown on the repaired code: the finals
+  world on the lidar and Urban five and five (`dff3e041`, r5804 to r5816), the meetings, the open sky and the
+  cave (`30b7b4d8`, r5817 to r5846). The eighteen meetings with a walking body without a contact, the stopping
+  margin +0.47 to +3.09 m on the lidar and +0.22 to +2.21 m on the stereo set but for one meeting from the side
+  at -0.07 m (the register's row of a body met unread); the open sky 9.586 to 10.042 m/s (mean 9.847, fifteen
+  goals of fifteen; under its 10.0, a row of the register's attempts: the arrival's law at three stops a
+  flight, the cruise as before), with the satellite signal lost three goals of three inside their bounds
+  (6.808 m/s), on the stereo set alone 1.636 m/s; the cave on the lidar three goals of three; the finals world
+  on the lidar three goals of three, one of them by the maze's lower level and back. Urban five and five, every
+  goal within 1.47 m by the truth, the stereo set 1.414 m/s (the target 1.16) and the lidar 2.465 (the target
+  2.28: the lidar's rows of the register's attempts left). The set's table is
+  `log/tools/prerel2/set/full_set_series.md`.
 - **The owner's decisions of 2026-12-23, recorded in the specification and the roadmap.** A flight is flown at
   real time, and slower only where the host is measured not to hold it, then at the largest factor it holds
   (specification A17). The patrol is flown in no series, ladder or fix: it is a flight to a point many times over

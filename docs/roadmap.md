@@ -84,15 +84,19 @@ reached when all of the following hold on one commit:
    world on the stereo set in none; flown once on 2026-12-19 on the code
    after v0.9.0, r5550 to r5592 on `559a4333`: no contact, the gaps named in
    the register: the lidar's Urban mean under R3's figure, the finals
-   world's maze. Flown once again on 2026-12-24 on the code after v0.10.0,
-   r5761 to r5803 on `feab4b63`, none annulled: no contact in flight, both
-   Urban means over R3's figures (1.402 and 2.454 m/s), the finals world
-   three goals of three; one landing on the finals world's floor was read
-   as a crash by the simulator's judge (the seam of the floor's mesh), the
-   judge repaired and the finals world's three and Urban five and five flown
-   after it (r5804 to r5816 on `dff3e041`: no check failed, 1.414 and 2.465
-   m/s); the gap named in the register: the open sky's mean 9.841 m/s under
-   its 10.0 by the arrival's law at three stops.)
+   world's maze. Flown again on 2026-12-24 and 25 on the code after v0.10.0:
+   first r5761 to r5803 on `feab4b63`, none annulled, no contact in flight,
+   where one landing on the finals world's floor was read as a crash by the
+   simulator's judge (the seam of the floor's mesh); the judge repaired, and
+   every group flown on the repaired code, since each flight executes the
+   judge: the finals world and Urban r5804 to r5816 (`dff3e041`), the
+   meetings, the open sky and the cave r5817 to r5846 (`30b7b4d8`), forty-
+   three flights, none annulled, no contact, no failed check, both Urban
+   means over R3's figures (1.414 and 2.465 m/s), the finals world three
+   goals of three. The gaps named in the register: the open sky's mean
+   9.847 m/s under its 10.0 by the arrival's law at three stops, and one
+   meeting of the camera set's nine with its stopping margin under nought
+   (-0.07 m, the body from the side read for 1.5 s).)
 
 **Not in 1.0.** These stay items and may land in a 1.x release or later:
 items 15 and 48 (the fleet, a project of its own), 22, 26, 27's later
