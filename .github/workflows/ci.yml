@@ -156,10 +156,12 @@ jobs:
   # measured on four CPUs of the workstation on 2026-12-25: the lidar's scans come at their own rate and the flight
   # passes at a factor of 0.5; flown here at 0.2). It accepts nothing: the acceptance stays on the workstation. On a
   # push to main alone: the job clones and builds the autopilot.
+  # Measured on a runner on 2026-12-25 (run 51846636507): the job 44 minutes, the flight's step 221 s; each bound is
+  # twice its measure.
   flight:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Free the runner's disk
@@ -206,7 +208,7 @@ jobs:
           --runtime-map-mode no-static
           --scenario drone_city_nav/config/urban_circuit_practice_01_point_to_point_scenario.json'
       - name: The flight
-        timeout-minutes: 60
+        timeout-minutes: 8
         run: ./tools/flight_without_gpu.sh r1 0.2
       - name: The flight's records
         if: always()

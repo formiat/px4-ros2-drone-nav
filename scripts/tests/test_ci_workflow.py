@@ -130,7 +130,8 @@ class CiWorkflowTest(unittest.TestCase):
         self.assertNotIn("cache-to", image["with"])
         # The flight's step is bounded, and its records are kept whatever it ends in.
         flight = next(step for step in job["steps"] if step.get("name") == "The flight")
-        self.assertLessEqual(flight["timeout-minutes"], 60)
+        self.assertEqual(8, flight["timeout-minutes"])
+        self.assertEqual(90, job["timeout-minutes"])
         records = next(step for step in job["steps"] if step.get("name") == "The flight's records")
         self.assertEqual("always()", records["if"])
         self.assertIn("log/tools/run_r1.log", records["with"]["path"])
