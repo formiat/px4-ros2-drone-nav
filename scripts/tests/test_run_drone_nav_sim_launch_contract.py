@@ -350,6 +350,25 @@ class RunDroneNavSimLaunchContractTest(unittest.TestCase):
         invocation = self.text.index("cuda_preflight.py")
         gazebo = self.text.index("gz sim")
         self.assertLess(invocation, gazebo)
+        # The CPU engine alone flies without the preflight: no other engine, and no flight that names none.
+        self.assertIn(
+            'if [[ "${MPPI_ENGINE:-}" != "cpu" ]] && ! python3 "${repo_root}/scripts/cuda_preflight.py"; then',
+            self.text,
+        )
+
+    def test_the_launch_waits_are_simulation_seconds_in_a_slowed_flight(self) -> None:
+        # Specification K135: at a factor of 0.2 the stack met an autopilot 1.6 s of simulation old (r5858).
+        self.assertIn("awk -v s=\"$1\" -v f=\"${REAL_TIME_FACTOR:-1.0}\" 'BEGIN { printf \"%.1f\", (f < 1.0) ? s / f : s }'",
+                      self.text)
+        self.assertIn('startup_sleep_s="$(launch_wait_s "${STARTUP_SLEEP_S:-8}")"', self.text)
+        self.assertIn('px4_param_delay_s="$(launch_wait_s "${PX4_PARAM_DELAY_S:-6}")"', self.text)
+        self.assertLess(self.text.index("launch_wait_s() {"), self.text.index('px4_param_delay_s="$(launch_wait_s'))
+        for factor, expected in (("0.2", "40.0"), ("0.8", "10.0"), ("1.0", "8.0"), ("1.5", "8.0")):
+            with self.subTest(factor=factor):
+                result = subprocess.run(
+                    ["awk", "-v", "s=8", "-v", f"f={factor}", 'BEGIN { printf "%.1f", (f < 1.0) ? s / f : s }'],
+                    capture_output=True, text=True, check=True)
+                self.assertEqual(expected, result.stdout)
 
     def test_point_to_point_scenario_drives_spawn_and_navigation_contract(self) -> None:
         self.assertIn("POINT_TO_POINT_SCENARIO_PATH", self.text)

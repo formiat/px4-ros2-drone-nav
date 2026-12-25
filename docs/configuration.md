@@ -549,10 +549,15 @@ physics, the autopilot follows in lockstep, and the onboard loop keeps the
 simulation clock, so every period and freshness watchdog slows with it
 (specification K24, K25). The manifest records it, the host's verdict is
 read against it, and `SMOKE_DURATION_S` is seconds of simulation: the runner
-waits that many divided by the factor on the wall clock. The waits of the
-launch itself (`STARTUP_SLEEP_S`, `PX4_PARAM_DELAY_S`, the waits for the
-world and the GUI) stay wall-clock seconds: they wait for processes to
-start, which the factor does not slow. A slowed flight flies with a faster
+waits that many divided by the factor on the wall clock. The two waits of
+the launch that the autopilot's settling stands on (`STARTUP_SLEEP_S`, 8,
+before the stack's launch; `PX4_PARAM_DELAY_S`, 6, before the autopilot's
+parameters) are seconds of simulation too where the factor is under 1, and
+never fewer wall seconds than given (specification K135: at a factor of 0.2
+the stack met an autopilot 1.6 s of simulation old and its estimate moved
+while the vehicle stood on the pad). The waits for the world and the GUI
+stay wall-clock seconds: they wait for processes to start, which the factor
+does not slow. A slowed flight flies with a faster
 computer than the vehicle has, so a change is accepted at 1.0 only
 ([testing.md](testing.md)).
 The flights of roadmap item 17 add their own, all recorded in the manifest:

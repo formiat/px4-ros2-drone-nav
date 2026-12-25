@@ -131,7 +131,15 @@ if bool_is_true "${multi_vehicle_mission}"; then
     fi
   done
 fi
-startup_sleep_s="${STARTUP_SLEEP_S:-8}"
+# The waits before the autopilot's parameters and before the stack's launch are
+# seconds of simulation in a slowed flight, never fewer wall seconds than
+# given: they wait for processes to start, which the factor does not slow, and
+# for the autopilot to settle, which it does (specification K135: at a factor
+# of 0.2 the stack met an autopilot 1.6 s old and its estimate moved on the pad).
+launch_wait_s() {
+  awk -v s="$1" -v f="${REAL_TIME_FACTOR:-1.0}" 'BEGIN { printf "%.1f", (f < 1.0) ? s / f : s }'
+}
+startup_sleep_s="$(launch_wait_s "${STARTUP_SLEEP_S:-8}")"
 smoke_duration_s="$(awk -v s="${SMOKE_DURATION_S:-0}" -v f="${REAL_TIME_FACTOR:-1.0}" 'BEGIN { printf "%d", s / f }')" # simulation seconds
 require_observed_3d_route_volume_crossing="$(
   normalize_bool "${REQUIRE_OBSERVED_3D_ROUTE_VOLUME_CROSSING:-false}"
@@ -287,7 +295,7 @@ enable_liveness_recovery="$(
 enable_route_stall_recovery="$(
   normalize_bool "${ENABLE_ROUTE_STALL_RECOVERY:-false}"
 )"
-px4_param_delay_s="${PX4_PARAM_DELAY_S:-6}"
+px4_param_delay_s="$(launch_wait_s "${PX4_PARAM_DELAY_S:-6}")"
 mission_check="${MISSION_CHECK:-}"
 allow_mission_failure="$(normalize_bool "${ALLOW_MISSION_FAILURE:-false}")"
 headless="${HEADLESS:-}"
@@ -413,7 +421,9 @@ require_flight_prerequisites
 # This runs inside the same container and dynamic-runtime environment as the
 # planner, before any PX4 or Gazebo child can start.  A visible GPU alone is
 # insufficient: a driver/runtime mismatch fails only when CUDA is initialized.
-if ! python3 "${repo_root}/scripts/cuda_preflight.py"; then
+# The MPPI's CPU engine (MPPI_ENGINE=cpu, roadmap item 28) initializes no CUDA,
+# so a host with no GPU flies it (CI's flight, roadmap item 46).
+if [[ "${MPPI_ENGINE:-}" != "cpu" ]] && ! python3 "${repo_root}/scripts/cuda_preflight.py"; then
   echo "CUDA preflight failed; refusing to start PX4, Gazebo, or ROS launch." >&2
   exit 2
 fi
