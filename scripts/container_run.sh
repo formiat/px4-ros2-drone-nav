@@ -49,6 +49,14 @@ if [[ -n "${FLIGHT_CPUSET:-}" ]]; then
   cpuset_args=(--cpuset-cpus "${FLIGHT_CPUSET}")
 fi
 
+# An explicit build yields the CPU to the desktop: its container goes to the
+# host's background.slice (CPUWeight=30 in /etc/systemd/system; without that
+# file a slice of the usual weight). A flight keeps the usual weight.
+cgroup_args=()
+if [[ "$*" =~ (make\ build|colcon\ build|g\+\+\ ) && "$*" != *"make sim-"* ]]; then
+  cgroup_args=(--cgroup-parent background.slice)
+fi
+
 # The container's network and IPC namespaces: the host's, unless
 # FLIGHT_NAMESPACES=private gives it its own, with no network but loopback
 # and a /dev/shm of its own. A second flight on the host (another checkout:
@@ -280,6 +288,7 @@ docker run --rm "${tty_args[@]}" \
   --user "${user_uid}:${user_gid}" \
   "${gpu_args[@]}" "${env_args_vulkan[@]}" "${vulkan_icd_args[@]}" \
   "${cpuset_args[@]}" \
+  "${cgroup_args[@]}" \
   "${group_args[@]}" \
   "${env_args[@]}" \
   --volume "${repo_root}:/workspace:rw" \
