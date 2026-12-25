@@ -85,21 +85,44 @@ pinned by its commit.
 
 | Job | Runner | What it checks |
 |---|---|---|
-| `x86-64` | `ubuntu-24.04` | the dev image (`docker/Dockerfile`, stage `dev`, with the layer cache of Actions); the format of every tracked C++ file (`scripts/check_cpp_quality.sh --all --format`); `make build` with the CUDA MPPI compiled; `make test` without `mppi_control_sequence_test_current` and `mppi_engine_parity_test`, which need a CUDA device (`CTEST_EXCLUDE`); `make test-scripts`; clang-tidy and cppcheck on the C++ files the push or the pull request changes (`QUALITY_BASE`) |
+| `x86-64` | `ubuntu-24.04` | the dev image (`docker/Dockerfile`, stage `dev`, with the layer cache of Actions); the format of every tracked C++ file (`scripts/check_cpp_quality.sh --all --format`); `make build` with the CUDA MPPI compiled; `make test` without `mppi_control_sequence_test_current` and `mppi_engine_parity_test`, which need a CUDA device (`CTEST_EXCLUDE`); `make test-scripts`; clang-tidy and cppcheck on the C++ files the push or the pull request changes (`QUALITY_BASE`); the replay gate without a GPU on both kept records (`tools/replay_without_gpu.sh`) |
 | `arm64` | `ubuntu-24.04-arm` | the onboard image, the Rust layer over it, the package without the simulator and the flight supervisor built in it, their unit tests (`tools/onboard_image.sh --arm64`) |
 
 Every check runs in the image as the runner's user, with a home it may
 write, git told the checkout is safe, CUDA's compiler on the path and ROS and
 `px4_msgs` sourced, as `scripts/container_run.sh` does on the workstation but
 without the GPU no runner has. The runners (GitHub's documentation, read on
-2026-11-25): 4 CPUs, 16 GB, 14 GB of disk, six hours a job, free for a public
-repository on x64 and arm64; the dev image (9.2 GB) and the build tree
-(5.1 GB) are more than the disk, so the x86-64 job removes the runner's
-unused SDKs first.
+2026-11-25): 4 CPUs, 16 GB, six hours a job, free for a public repository on
+x64 and arm64; the x86-64 job removes the runner's unused SDKs first and
+then has 108 GB of disk free (its own `df`, read on 2026-12-25).
 
-What CI does not check: the replay of the kept bags (`./tools/gates.sh
---replay`; the bags are not under git), and every flight (no runner has a
-GPU, and the acceptance series stay on the workstation). Three script tests
+**The replay gate in CI** (roadmap item 46, since 2026-12-25). The two
+records the workstation's gate replays (`./tools/gates.sh --replay`, K62)
+are not under git: they are the files of a release of their own, the tag
+`replay-bags-v1`, a storage and no release of the code (7.46 GB in five
+parts of 1.9 GB at the most; `tools/replay_bags_manifest.json` holds each
+part's and each file's size and SHA-256, `tools/replay_bags.py` packs,
+fetches and checks them). The x86-64 job takes the records from the Actions
+cache, or from the release where the cache has none, checks every file's
+digest, and replays each with no GPU, the MPPI on its CPU engine
+(`tools/replay_without_gpu.sh`). The verdict is the workstation's: the
+estimator's poses within 0.05 m at p95 of the flight's, and no plan handed
+to the publication with an input that is not its own. Measured on four CPUs
+of the workstation with no GPU (2026-12-25): the lidar record passes at its
+own rate with the gate's own figures (0.016 m at p95); the stereo record
+diverges at 0.8, reads 0.059 m at 0.5 and the gate's own 0.023 m from 0.35
+down, so CI replays it at 0.25. A copy of the lidar record with 0.5 m/s^2
+added to its accelerometer fails the step (0.465 m at p95). A record that
+replaces one of these goes out under a new tag, and the manifest then names
+that tag.
+
+What the replay in CI does not judge is the plan: on the CPU engine a tick
+of 8192 rollouts takes 4 to 6 s and the planner makes a few hundred ticks a
+replay where the GPU's makes 5800 to 14 600, so the workstation's gate
+stays what replays the planner's path at the flight's rate.
+
+What CI does not check: every flight (no runner has a GPU, and the
+acceptance series stay on the workstation). Three script tests
 more skip than on the workstation: the world's magnetic field against the
 autopilot's model tables, which are in `external/PX4-Autopilot`, which the
 jobs do not clone, and the two that derive the flight's core masks on the

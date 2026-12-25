@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -37,6 +38,9 @@ class CiWorkflowTest(unittest.TestCase):
         # PyYAML reads the key "on" as the boolean true.
         triggers = self.workflow.get("on", self.workflow.get(True))
         self.assertEqual({"push", "pull_request"}, set(triggers))
+        # Every branch's push runs; a storage release's tag (no code) does not, a code release's does.
+        self.assertEqual(["**"], triggers["push"]["branches"])
+        self.assertEqual(["replay-bags-*", "environment-assets-*"], triggers["push"]["tags-ignore"])
         self.assertTrue(self.workflow["concurrency"]["cancel-in-progress"])
         self.assertIn("github.ref", self.workflow["concurrency"]["group"])
 
@@ -81,6 +85,33 @@ class CiWorkflowTest(unittest.TestCase):
                 runs = [step.get("run", "") for step in job["steps"]]
                 self.assertIn("./scripts/setup_px4_ros2_interface_lib.sh", runs)
                 self.assertLessEqual(job["timeout-minutes"], 360)
+
+    def test_the_x86_64_job_replays_the_kept_records_without_a_gpu(self) -> None:
+        steps = self.workflow["jobs"]["x86-64"]["steps"]
+        runs = [step.get("run", "") for step in steps]
+        # The records come from the cache or from their release, and their digests are checked either way.
+        cache = next(step for step in steps if step.get("id") == "replay-records")
+        self.assertEqual("log/tools/replay/regression", cache["with"]["path"])
+        self.assertIn("hashFiles('tools/replay_bags_manifest.json')", cache["with"]["key"])
+        fetch = next(step for step in steps if "replay_bags.py fetch" in step.get("run", ""))
+        self.assertEqual("steps.replay-records.outputs.cache-hit != 'true'", fetch["if"])
+        self.assertIn("python3 tools/replay_bags.py verify --dir log/tools/replay/regression", runs)
+        # Every record the manifest names is replayed, after the build and the checks, at its measured rate.
+        manifest = json.loads((REPOSITORY / "tools/replay_bags_manifest.json").read_text(encoding="utf-8"))
+        replays = [run for run in runs if run.startswith("./tools/replay_without_gpu.sh ")]
+        self.assertEqual(
+            ["./tools/replay_without_gpu.sh log/tools/replay/regression/r2918 1.0",
+             "./tools/replay_without_gpu.sh log/tools/replay/regression/r4868 0.25"], replays)
+        self.assertEqual({record["run"] for record in manifest["records"]},
+                         {run.split("/")[-1].split()[0] for run in replays})
+        self.assertLess(max(index for index, run in enumerate(runs) if "make " in run), runs.index(replays[0]))
+        # The replay runs with no GPU and fails on a rejected execution input as on a pose out of K62's bound.
+        script = (REPOSITORY / "tools/replay_without_gpu.sh").read_text(encoding="utf-8")
+        self.assertIn("--env MPPI_ENGINE=cpu", script)
+        self.assertNotIn("--gpus", script)
+        replay = (REPOSITORY / "tools/replay_stack.sh").read_text(encoding="utf-8")
+        self.assertIn('[[ -n "${MPPI_ENGINE:-}" ]] && args+=("mppi_engine:=${MPPI_ENGINE}")', replay)
+        self.assertIn("grep -q 'FINITE_EXECUTION_INPUT rejected=true'", replay)
 
     def test_a_release_reads_the_ci_run_of_its_commit(self) -> None:
         # Three runs stood red on GitHub from 2026-11-25 to 2026-11-28 unread: the release's check reads the run of
