@@ -148,7 +148,9 @@ items 57 and 58 with item 41's references for the lidar, on a release's
 records. Version 1.0 needs B, C, D and F. A is done, and v0.11.0 shipped on
 2026-12-25. Placed on 2026-12-25 (the owner's word): (G) item 15's rework
 with item 56's second echelon, the onboard cooperative coordination, in
-Rust, after C; not written as a goal yet.
+Rust, after C. The goal ports the agent and the referee first, proven on a
+record, then flies the shared frame, the link model, the intent and the
+separation under the channel's failures; the item's stage 5 is not in it.
 
 **The partly done items, read for what would finish each** (the owner's
 discussion of 2026-12-08, read again on 2026-12-18). The rewordings of items
@@ -3651,7 +3653,9 @@ below).
   results recorded, is that goal's own first stage; and the adapter inside
   the MPPI node moves only with that node. It follows the first echelon's
   goal, which leaves the guide to Rust and the first working nodes in it.
-  Not written as a goal yet.
+  Inside that goal the port comes first, the agent's and the referee's
+  processes with the same behaviour proven on a record of the mission as
+  it flies today, and what item 15 adds is then written in Rust once.
 - The analysis tools under `tools/` stay in Python (the agent's reading of
   "what is better in C++ or elsewhere stays": they do not fly, and they
   stand on NumPy).
