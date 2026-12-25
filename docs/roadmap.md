@@ -3113,15 +3113,6 @@ two series: the register's row on its goal stands as it was.
 The item stays open: the search by heat, the following of a target, the
 relay and the dock are not begun (the dock is a proposed stage below).
 
-The following of a target is flown on this stack by a project outside it
-(read on 2026-12-19, [forks.md](forks.md)): `cyan-ide7/vla_d` follows a car
-named in words, its detector and its vision-language model on the vehicle's
-camera and its relay sending follow goals to this planner, on the code of
-2026-10-05 under a patch of its own that adds a continuous objective (a goal
-that is a sample of a moving target's follow point, the route to it ending
-without a stop). It carries no licence and nothing of it is taken; it shows
-what this item's following needs of the planner.
-
 **Before the inspection is taken further** (the owner's word of 2026-12-19):
 [related_work.md](related_work.md), "How Products Inspect An Object", holds
 how industrial drones are given their object, what they know of the place
@@ -3139,48 +3130,39 @@ target in the picture through the camera protocol's track commands; a
 target that reports itself first, the use nobody disputes; the thermal core
 and the moving layer as what sees a person without a network; where each
 part of the stack falls on the mission; a continuous objective, visibility
-as a cost, a law for the lost target and a standoff from a body. What the
-project outside built for its following on this planner, read through on
-2026-12-23 ([forks.md](forks.md)): the continuous objective with a
-lifetime of its samples and the target's state, and an acceptance course
-(a car that accelerates, turns, stands and starts again, then a crowd of
-its like); written anew here if taken, since it carries no licence.
+as a cost, a law for the lost target and a standoff from a body.
 
 **The following's planner interface and its acceptance course, taken as the
-design** (the owner's word of 2026-12-23: "take them"; ideas written anew
-here, no line of theirs: their repository carries no licence, and the owner
-asked for one the same day). Nothing is built.
+design** (the owner's word of 2026-12-23). Two of its ideas come from the
+work of others and are credited here once that work is published; the text
+is this repository's own, and no code of theirs is taken. Nothing is built.
 
-- *The continuous objective.* The navigation objective may say that its
-  goal is a sample of a moving target's follow point, with the target's
-  identity: an objective that says so with no identity is refused. The
-  route to such a goal ends in continuation and not in a stop, and a new
-  sample that moves the goal past the replan distance asks for a route
-  planned for it, the route under execution flown until that one replaces
-  it. No sample for a time (theirs: 1.0 s on the node's clock, and three
-  times the publisher's own interval at the 99th percentile at least) turns
-  the objective into a stop at its last sample, said in the navigation
-  health. The objective may carry the target's position and velocity at its
-  stamp, for a stop at the target's speed and a standoff from its predicted
-  path. Every law of the planner holds as for any goal (the invariants, the
-  clearance laws, the stop): the target is a goal that moves, as item 50's
-  text has it. The number of the lifetime and the standoff are measured
-  here, not taken.
+- *The continuous objective.* The navigation objective may say that its goal
+  is a sample of a moving target's follow point, with the target's identity:
+  an objective that says so with no identity is refused. The route to such a
+  goal ends in continuation and not in a stop, and a new sample that moves
+  the goal past the replan distance asks for a route planned for it, the
+  route under execution flown until that one replaces it. No sample for a
+  time turns the objective into a stop at its last sample, said in the
+  navigation health. The objective may carry the target's position and
+  velocity at its stamp, for a stop at the target's speed and a standoff
+  from its predicted path. Every law of the planner holds as for any goal
+  (the invariants, the clearance laws, the stop): the target is a goal that
+  moves, as item 50's text has it. The number of the lifetime and the
+  standoff are measured here.
 - *What publishes it* is the mission's: the moving layer's track of a warm
   body (K64 to K66, K87) for a person, with no network; a class in a
   picture is item 50's.
 - *The acceptance course*, built here from Fuel's models under their own
   licences ("Hatchback red", "Walking person") by a scenario at launch, as
-  the inspection's object is: a target that accelerates over some 15 m,
-  turns on an arc of 25 m, runs straight, stands 8 s, starts again, turns
-  on a tighter arc and runs a long straight at a walking to a driving pace;
-  then the same among others of its like (cars of its colour, people on
-  foot). Measured by the truth: the distance to the target against the
-  standoff asked, the time the target is in the camera's field, the
-  re-acquisitions after a loss and their time, a wrong target followed
-  (none), no contact, and a standing target not followed as a moving one
-  (their tracker gave a standing car 4 m/s at the 95th percentile: "it
-  moves" is decided with a hysteresis).
+  the inspection's object is: a target that accelerates, turns, stands,
+  starts again and runs a long straight at a walking to a driving pace, the
+  lengths set when the course is built; then the same among others of its
+  like (cars of its colour, people on foot). Measured by the truth: the
+  distance to the target against the standoff asked, the time the target is
+  in the camera's field, the re-acquisitions after a loss and their time, a
+  wrong target followed (none), no contact, and a standing target not
+  followed as a moving one ("it moves" is decided with a hysteresis).
 - *The target moves as a target does* (the owner's word of 2026-12-23).
   It goes through the location on a natural, smooth path: along its
   passages from one place to another, round its corners on arcs, at a pace
@@ -3194,9 +3176,9 @@ asked for one the same day). Nothing is built.
   simulator (item 21's walking bodies go to and fro on a line; a path with
   arcs through the location is new), and for a car an open-sky speed (item
   39).
-- *Left to the open sky's world* (item 63): their floor above the terrain
-  and their centering that knows the ground, each measured there before
-  anything is built.
+- *Left to the open sky's world* (item 63): a floor above the terrain and a
+  centering that knows the ground, each measured there before anything is
+  built.
 
 **A warehouse's stock count as a mission** (the owner's idea of
 2026-12-19): item 65, a proposal with its stages; how the products do it is
@@ -4336,13 +4318,13 @@ environment pipeline with its truth grid and a scenario drawn by
 item 39's stage 3 is decided on a world that can answer.
 
 **Two measurements for this world when it stands** (the owner's word of
-2026-12-23, from the reading of a project outside, [forks.md](forks.md)):
+2026-12-23):
 whether the memory holds open ground under a low flight, and whether the
 route's clearance centering lifts a route's inner vertices over flat ground
 (a goal 3 m up reached by a hump). If either shows: a floor above the
 terrain that a mission may set, and a centering that keeps a vertex's
 height where its clearance is set by what lies below it. Measured first;
-nothing is built on their word.
+nothing is built before that.
 
 ## 64. Planes As A Second Layer, From What Was Measured
 

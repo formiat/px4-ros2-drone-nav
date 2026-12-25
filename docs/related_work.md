@@ -797,8 +797,7 @@ all assume the detector.
    for it; the failsafe ladder (K90) is what happens when the link is lost.
 7. **The planner needs a continuous objective**: a goal that is a sample of
    the target's follow point, a route that ends without a stop, a replan as
-   the target moves. The project outside that follows a car on this stack
-   added exactly that ([forks.md](forks.md), `cyan-ide7/vla_d`).
+   the target moves.
 8. **Visibility is a cost of its own.** A route that keeps the distance and
    loses the sight is no following; the research's occlusion cost is the
    thing to read.
