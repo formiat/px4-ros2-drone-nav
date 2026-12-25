@@ -47,7 +47,7 @@ class CiWorkflowTest(unittest.TestCase):
     def test_the_x86_64_job_runs_the_gates_targets_and_the_arm64_job_the_onboard_build(self) -> None:
         targets = set(re.findall(r"^\.PHONY:\s*(\S+)", MAKEFILE.read_text(encoding="utf-8"), re.MULTILINE))
         jobs = self.workflow["jobs"]
-        self.assertEqual({"x86-64", "arm64"}, set(jobs))
+        self.assertEqual({"x86-64", "flight", "arm64"}, set(jobs))
         self.assertEqual("ubuntu-24.04", jobs["x86-64"]["runs-on"])
         self.assertEqual("ubuntu-24.04-arm", jobs["arm64"]["runs-on"])
         called = [target for step in jobs["x86-64"]["steps"]
@@ -112,6 +112,36 @@ class CiWorkflowTest(unittest.TestCase):
         replay = (REPOSITORY / "tools/replay_stack.sh").read_text(encoding="utf-8")
         self.assertIn('[[ -n "${MPPI_ENGINE:-}" ]] && args+=("mppi_engine:=${MPPI_ENGINE}")', replay)
         self.assertIn("grep -q 'FINITE_EXECUTION_INPUT rejected=true'", replay)
+
+    def test_the_flight_job_flies_one_short_flight_without_a_gpu_on_a_push_to_main(self) -> None:
+        job = self.workflow["jobs"]["flight"]
+        self.assertEqual("github.event_name == 'push' && github.ref == 'refs/heads/main'", job["if"])
+        self.assertEqual("ubuntu-24.04", job["runs-on"])
+        runs = [step.get("run", "") for step in job["steps"]]
+        # The autopilot is cloned and built before the workspace, the location's assets fetched before the flight.
+        order = [next(index for index, run in enumerate(runs) if text in run) for text in (
+            "./scripts/setup_px4_autopilot.sh", "make -C /workspace/external/PX4-Autopilot px4_sitl", "make build",
+            "scripts/prepare_environment_simulation.py --environment urban_circuit_practice_01",
+            "./tools/flight_without_gpu.sh r1 0.2")]
+        self.assertEqual(sorted(order), order)
+        # The image comes from the x86-64 job's layer cache, which this job does not write.
+        image = next(step for step in job["steps"] if step.get("name") == "The dev image")
+        self.assertEqual("type=gha,scope=dev", image["with"]["cache-from"])
+        self.assertNotIn("cache-to", image["with"])
+        # The flight's step is bounded, and its records are kept whatever it ends in.
+        flight = next(step for step in job["steps"] if step.get("name") == "The flight")
+        self.assertLessEqual(flight["timeout-minutes"], 60)
+        records = next(step for step in job["steps"] if step.get("name") == "The flight's records")
+        self.assertEqual("always()", records["if"])
+        self.assertIn("log/tools/run_r1.log", records["with"]["path"])
+        # The flight has no GPU: the CPU engine, the lidar set, and a verdict by R1 and R2 alone.
+        tool = (REPOSITORY / "tools/flight_without_gpu.sh").read_text(encoding="utf-8")
+        self.assertIn("--env MPPI_ENGINE=cpu --env MPPI_ROLLOUTS=256", tool)
+        self.assertIn("--env CAMERA_PROFILE=none --env NAVIGATION_SENSOR_PROFILE=lidar", tool)
+        self.assertNotIn("--gpus", tool)
+        for line in ("OK: no crash was reported", "OK: mission monitor verifies complete flight",
+                     "from the goal at its acknowledgement", "OK: the vehicle landed and disarmed"):
+            self.assertIn(line, tool)
 
     def test_a_release_reads_the_ci_run_of_its_commit(self) -> None:
         # Three runs stood red on GitHub from 2026-11-25 to 2026-11-28 unread: the release's check reads the run of

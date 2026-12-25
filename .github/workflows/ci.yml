@@ -4,9 +4,11 @@
 # replay gate without a GPU: the kept records, fetched from their own release (tools/replay_bags.py), replayed with
 # the MPPI on its CPU engine (tools/replay_without_gpu.sh; specification K62). The arm64 job builds the onboard
 # image, the package in it without the simulator and the flight supervisor, with their unit tests
-# (tools/onboard_image.sh). Not here, and why (docs/testing.md, "Continuous Integration"): every flight (no GPU on
-# the runners; the acceptance stays on the workstation), and the plan's path of the replay, which the CPU engine
-# does not carry at the records' rate. The runners, read on 2026-11-25 and 2026-12-25: 4 CPUs, 16 GB, 108 GB of
+# (tools/onboard_image.sh). The flight job, on a push to main, flies one short flight of the lidar set with no GPU
+# (tools/flight_without_gpu.sh) and judges it by R1 and R2. Not here, and why (docs/testing.md, "Continuous
+# Integration"): the acceptance and every flight of the stereo set (no GPU on the runners: the pair does not render
+# at its rate in software), and the plan's path of the replay, which the CPU engine does not carry at the records'
+# rate. The runners, read on 2026-11-25 and 2026-12-25: 4 CPUs, 16 GB, 108 GB of
 # disk free after the job's cleaning, six hours a job, free for a public repository on x64 and arm64.
 name: CI
 
@@ -148,6 +150,77 @@ jobs:
       - name: The replays' verdicts
         if: always()
         run: tail -n 6 log/tools/replay/*/stack/compare.txt || true
+
+  # A short flight on a runner (roadmap item 46): the lidar set, the simulator rendering in software, the MPPI on its
+  # CPU engine at 256 rollouts, to a goal 12 m from the start, judged by R1 and R2 (tools/flight_without_gpu.sh;
+  # measured on four CPUs of the workstation on 2026-12-25: the lidar's scans come at their own rate and the flight
+  # passes at a factor of 0.5; flown here at 0.2). It accepts nothing: the acceptance stays on the workstation. On a
+  # push to main alone: the job clones and builds the autopilot.
+  flight:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Free the runner's disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/*
+          df -h /
+      - name: The external sources the build needs
+        run: ./scripts/setup_px4_ros2_interface_lib.sh
+      - name: The autopilot's sources
+        run: ./scripts/setup_px4_autopilot.sh
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # The image the x86-64 job builds, from its layer cache; this job writes none.
+      - name: The dev image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: dev
+          tags: drone-gazebo-dev:ci
+          load: true
+          cache-from: type=gha,scope=dev
+      - name: The Rust layer
+        run: BASE=drone-gazebo-dev:ci BUILDX_BUILDER=default ./scripts/build_dev_rust_image.sh
+      - name: The autopilot's software-in-the-loop binary
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "$GITHUB_WORKSPACE:/workspace"
+          --workdir /workspace drone-gazebo-dev-rust:latest bash -c
+          'git config --global --add safe.directory "*" &&
+          source /opt/ros/jazzy/setup.bash && make -C /workspace/external/PX4-Autopilot px4_sitl'
+      - name: Build
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "$GITHUB_WORKSPACE:/workspace"
+          --workdir /workspace drone-gazebo-dev-rust:latest bash -c
+          'export PATH=/usr/local/cuda/bin:$PATH LD_LIBRARY_PATH=/usr/local/cuda/lib64 &&
+          git config --global --add safe.directory /workspace &&
+          source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash &&
+          source /opt/ros_rust/local_setup.bash && make build'
+      - name: The Urban location's assets
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "$GITHUB_WORKSPACE:/workspace"
+          --workdir /workspace drone-gazebo-dev-rust:latest bash -c
+          'source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash &&
+          python3 scripts/prepare_environment_simulation.py --environment urban_circuit_practice_01
+          --runtime-map-mode no-static
+          --scenario drone_city_nav/config/urban_circuit_practice_01_point_to_point_scenario.json'
+      - name: The flight
+        timeout-minutes: 60
+        run: ./tools/flight_without_gpu.sh r1 0.2
+      - name: The flight's records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flight
+          path: |
+            log/tools/run_r1.log
+            log/runs/r1/ros_drone_nav.log
+            log/runs/r1/gz_drone_nav.log
+            log/runs/r1/px4_drone_nav.log
+            log/runs/r1/manifest.json
+            log/runs/r1/gz_pose.csv
+          if-no-files-found: warn
 
   arm64:
     runs-on: ubuntu-24.04-arm
