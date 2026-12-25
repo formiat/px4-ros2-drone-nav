@@ -145,7 +145,10 @@ Rust, with item 56's first echelon (the mission monitor, the survey's node,
 the replay tools); (D) item 44's safety filter, after the cut, inside which
 it stands; (E) item 47's following of a target, after the station; (F)
 items 57 and 58 with item 41's references for the lidar, on a release's
-records. Version 1.0 needs B, C, D and F.
+records. Version 1.0 needs B, C, D and F. A is done, and v0.11.0 shipped on
+2026-12-25. Placed on 2026-12-25 (the owner's word): (G) item 15's rework
+with item 56's second echelon, the onboard cooperative coordination, in
+Rust, after C; not written as a goal yet.
 
 **The partly done items, read for what would finish each** (the owner's
 discussion of 2026-12-08, read again on 2026-12-18). The rewordings of items
@@ -3179,6 +3182,32 @@ is this repository's own, and no code of theirs is taken. Nothing is built.
 - *Left to the open sky's world* (item 63): a floor above the terrain and a
   centering that knows the ground, each measured there before anything is
   built.
+- *The distance asked is soft, and the sight comes first* (the owner's word
+  of 2026-12-25). The command carries the distance the vehicle keeps from
+  its target (4.0 m when none is named); the vehicle does not close on the
+  target. The order is: the safety laws (the invariants, the clearances,
+  the body's law K66), then seeing the target, then the distance. A target
+  that goes round a corner is not backed away from for the distance's sake
+  and lost from sight: the vehicle comes to where it sees the target,
+  nearer than the distance and never nearer than the body's law, and takes
+  the distance again when a place at that distance sees the target.
+  "Seeing the target matters more than holding the distance at any price";
+  no latch and no rule by history.
+- *In stages* (the owner's word of 2026-12-25, on the agent's proposal).
+  First with the sensors as they stand: the thermal core looks forward
+  along the nose, 57 by 44 degrees, so the following is flown indoors,
+  about level with its target, and the nose is turned both to where the
+  vehicle flies and to what it follows. That stage measures what the
+  missing gimbal costs: the share of the time the target is out of the
+  frame with a free line of sight to it, the nose turned along the motion.
+  Then, a stage of its own: a camera on a gimbal (the model with the
+  thermal core and a camera, MAVLink's gimbal protocol, a pointing law on
+  the target's predicted place, the body's range by the ray and the floor
+  or by the lidar where the pair does not look), with which the view no
+  longer depends on the heading; after it the following from a height over
+  open ground (item 63's world), the picture a police drone gives, and the
+  top of an object in the inspection ([missions.md](missions.md), the
+  inspection's limits).
 
 **A warehouse's stock count as a mission** (the owner's idea of
 2026-12-19): item 65, a proposal with its stages; how the products do it is
@@ -3613,6 +3642,16 @@ below).
   and K134 settled and the dock and the following not yet written, so that
   the new modes are written once and not in C++ and then again. The survey's
   node follows it; the replay tools go along.
+- The second echelon, the onboard cooperative coordination, is a goal of
+  its own with item 15's rework, and not a port made before it (the owner's
+  word of 2026-12-25 to place it; the placing is the agent's): the rework
+  replaces the exchange that code is built on, so a port made first would
+  be written twice; the cooperative traffic is not flown before item 15
+  (the acceptance's rule), so the first step of a rewrite, the module's
+  results recorded, is that goal's own first stage; and the adapter inside
+  the MPPI node moves only with that node. It follows the first echelon's
+  goal, which leaves the guide to Rust and the first working nodes in it.
+  Not written as a goal yet.
 - The analysis tools under `tools/` stay in Python (the agent's reading of
   "what is better in C++ or elsewhere stays": they do not fly, and they
   stand on NumPy).
