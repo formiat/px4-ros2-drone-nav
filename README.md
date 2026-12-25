@@ -41,12 +41,12 @@ uncut in real time, as recorded for v0.5.0 (October 2026).
 ## At A Glance
 
 Measured in the simulator and judged by the simulator's truth, never by the
-vehicle's own estimate (v0.10.0, [`CHANGELOG.md`](CHANGELOG.md)):
+vehicle's own estimate (v0.11.0, [`CHANGELOG.md`](CHANGELOG.md)):
 
 - **No GNSS, no prior map, no lidar by default**: a forward stereo pair,
   time-of-flight rangefinders and an IMU; a 3D lidar set is a second profile.
 - **Mean flight speed** through the DARPA SubT Urban Circuit location: 1.4 m/s
-  on the stereo set, 2.2 m/s on the lidar; 10.1 m/s over open ground.
+  on the stereo set, 2.5 m/s on the lidar; 9.8 m/s over open ground.
 - **The release's set of forty-three flights** in a town, a cave, a tunnel
   world and over open ground without a contact; any contact with a surface
   counts as a crash.
@@ -142,13 +142,15 @@ the work relies on, each with who set it and why, are in
 
 Code releases are tagged `vMAJOR.MINOR.PATCH` on `main` and described in
 [`CHANGELOG.md`](CHANGELOG.md); environment asset bundles carry their own
-`environment-assets-*` tags. The current release is `v0.10.0`: the
-flight's safety in a process of its own, a flight supervisor in Rust that
-declares the failsafe ladder and through which a ground station commands the
-vehicle; two missions ordered in flight on that interface, a patrol and the
-inspection of an object; loop closures on the lidar set, beside those of the
-stereo set; the simulator's fault relays in Rust; the whole set of
-forty-three flights without a contact; the documentation as a site. The known limits are named in the release's
+`environment-assets-*` tags. The current release is `v0.11.0`: the
+failsafe's last layer, a safety area the flight supervisor holds the vehicle
+to on the autopilot's own position; the inspection of an object that stands
+by itself, every face of it or the one the command names, each frame's
+distance held by the scan; stops that are approached and not passed; on the
+lidar set with the camera block beside the lidar, an axis the scans do not
+observe held by the forward stereo pair and the heading by the magnetometer;
+clearance laws that read the memory's occupied voxels; the whole set of
+forty-three flights without a contact. The known limits are named in the release's
 entry. The ordinary flight is the clear location, without GNSS and
 with no static map, under the imperfections profile. Each flight's runtime manifest records the package
 version and `git describe`.

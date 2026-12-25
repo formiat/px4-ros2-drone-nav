@@ -2188,7 +2188,7 @@ The paths are the truth's track. No contact and no false closure in the ten flig
 
 **The lidar set: the axis its scans do not observe, 2026-12-20** (part 2 of the goal of 2026-12-18; the owner's
 decision of 2026-12-18: three sources of motion along such an axis measured, the best built; specification K129;
-[localization.md](localization.md)). Not yet in a release (after v0.10.0). In a level tunnel longer than the lidar's
+[localization.md](localization.md)). Shipped in [v0.11.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.11.0) on 2026-12-25. In a level tunnel longer than the lidar's
 range the scans do not say where the vehicle is along the axis, and the rotors' drag that carried it stood 0.16 to
 0.26 m/s off at the median (r4254: 4.4 m of slide in 26 s). Three records were flown for the measure on the lidar
 set with the camera block mounted, at a real-time factor of 0.35 (`tools/lio/record_axis_flight.sh`: the lidar,
@@ -2251,7 +2251,7 @@ vehicle that carries the lidar set alone rides the drag as before.
 
 **The lidar set's heading, 2026-12-23** (step ж of part 2 of the goal of 2026-12-18; the owner's permission of
 2026-12-22 for a mechanism that holds the heading; specification K133; [localization.md](localization.md)).
-Not yet in a release (after v0.10.0). The figure not met above is the heading's walk, not the axis: 0.5 to 0.9 degree
+Shipped in [v0.11.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.11.0) on 2026-12-25. The figure not met above is the heading's walk, not the axis: 0.5 to 0.9 degree
 in ten to fifteen minutes, a metre and more of place a hundred metres on. Measured before a build: the keyframes'
 step and the map's reach shift the walk and do not hold it (93 replays of the three records: 0.27 to 2.09 m, a
 fifth of the draws over a metre at the best setting); the walls' own direction differs a degree from place to
@@ -2358,7 +2358,7 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   global position has (`drone_city_nav/config/px4/real_vehicle.params`).
   **Built and flown on 2026-12-22** (`e731c6fa`; specification K131;
   [flight_supervisor.md](flight_supervisor.md), "The Safety Area"; the goal
-  of 2026-12-18, part 4). Not yet in a release (after v0.10.0). A scenario
+  of 2026-12-18, part 4). Shipped in [v0.11.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.11.0) on 2026-12-25. A scenario
   gives a box in the map's frame (`SAFETY_AREA_BOUNDS_M`); the supervisor
   reads the autopilot's local position against it, in the map's frame by the
   launch's own transform, and declares K90's rungs with K90's numbers:
@@ -2402,8 +2402,8 @@ analogs ([related_work.md](related_work.md)) and the owner's discussions of
   The design that follows from it is [flight_supervisor.md](flight_supervisor.md);
   the interface a station commands it through,
   [supervisor_interface.md](supervisor_interface.md) (item 59, stage 0).
-  **Built on 2026-12-07** (`785a926b`; specification K104, K90). Not yet in
-  a release (after v0.9.0). The process `flight_supervisor`, in Rust, hears
+  **Built on 2026-12-07** (`785a926b`; specification K104, K90). Shipped in
+  [v0.10.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.10.0) on 2026-12-19. The process `flight_supervisor`, in Rust, hears
   the planner, the offboard, the obstacle memory, the mission monitor and the
   position source, and declares the ladder's rung and its cause; the offboard
   executes the declared rung and reads the supervisor's own silence as the
@@ -2898,7 +2898,7 @@ interface by its scripted station. Shipped in [v0.10.0](https://github.com/formi
 - **The inspection round a free-standing object, and the face in the command**
   (2026-12-20; part 1 of the goal of 2026-12-18; specification F26, F27,
   K128 and the changes of F25 and K110; [missions.md](missions.md)).
-  Not yet in a release (after v0.10.0). The object is a box 3 x 4 x 3 m that a
+  Shipped in [v0.11.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.11.0) on 2026-12-25. The object is a box 3 x 4 x 3 m that a
   scenario sets down in the start hall at the launch (`SCENARIO_OBJECTS`,
   `scripts/scenario_objects.py`): Urban's file and its truth are not
   changed, the object's truth is a copy of the grid with the box in it, and
@@ -2964,7 +2964,7 @@ interface by its scripted station. Shipped in [v0.10.0](https://github.com/formi
 - **The frame's distance by the scan, and the arrival at a stop** (2026-12-22
   and 23; part 1 of the goal of 2026-12-18 and the owner's choice of
   2026-12-22; specification K132 and K134; [missions.md](missions.md)).
-  Not yet in a release (after v0.10.0). The one measure left open above, the
+  Shipped in [v0.11.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.11.0) on 2026-12-25. The one measure left open above, the
   frame's distance in r5610, was the vehicle at rest a quarter metre off
   its viewpoint and the memory's surface up to half a metre off the
   truth's together: the range to the object is now read on the last scan's
@@ -3009,7 +3009,7 @@ interface by its scripted station. Shipped in [v0.10.0](https://github.com/formi
 
 - **The time an inspection's frame takes** (2026-12-24; the goal of
   2026-12-23, stage 3; specification K110 and K132; [missions.md](missions.md)).
-  Not yet in a release (after v0.10.0). Since the arrival's law a frame round
+  Shipped in [v0.11.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.11.0) on 2026-12-25. Since the arrival's law a frame round
   the object took 16.6 and 17.6 s on the lidar against 15.7 before it, and
   the whole of the gain was viewpoints flown again for their distance, 12 s
   each, 20 to 31 a flight (`tools/inspection_repeats.py`). The law's own
@@ -3035,7 +3035,7 @@ interface by its scripted station. Shipped in [v0.10.0](https://github.com/formi
 - **The stands in a shaft's throat: what stands between the memory and the
   truth, and the clearance laws' reading** (2026-12-22; part 3 of the goal of
   2026-12-18; specification K130; [obstacle_mapping.md](obstacle_mapping.md)).
-  Not yet in a release (after v0.10.0). In a shaft's throat the vehicle
+  Shipped in [v0.11.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.11.0) on 2026-12-25. In a shaft's throat the vehicle
   crawled with the true body 0.45 m off the walls, and the register read it
   as surfaces laid "up to two voxels" from the truth. Measured on 18 flights
   and seven kept bags, each replayed as it is and with the autopilot's pose
@@ -4402,8 +4402,7 @@ from what was measured, are of use in narrow roles, by falling return:
    part 1; specification F27, K128) the measured normal also tells the face:
    a surface belongs to the face named in the operator's command when its
    normal stands within 45 degrees of the named one, and round a
-   free-standing object every face is planned. Not yet in a release (after
-   v0.10.0).
+   free-standing object every face is planned. Shipped in [v0.11.0](https://github.com/formiat/px4-ros2-drone-nav/releases/tag/v0.11.0) on 2026-12-25.
 4. **A compact map for the station and the fleet** (items 59 and 48): a wall
    is a few numbers and not thousands of voxels, on a channel that loses
    packets. A global map of planes kept up to date (merging, updating,

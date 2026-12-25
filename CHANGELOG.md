@@ -6,6 +6,73 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+## v0.11.0 (2026-12-25)
+
+The failsafe's last layer, an inspection round an object, and a lidar estimate held where its scans say nothing.
+The flight supervisor holds the vehicle to a safety area: a box the scenario gives, checked on the autopilot's own
+position whatever the planner believes, answered with the ladder's rungs (roadmap item 44; specification K131). The
+autopilot's geofence cannot be that layer, since it needs a global position and the flight has none. The
+inspection flies round an object that stands by itself, set down by the scenario, every face of it or the one the
+command names, and a wall is no longer flown to from behind round the city (item 47; F26, F27, K128); a frame's
+distance is held by the scan's own range (K132), a surface cell is held where the surface is more likely to be
+(K110), and the vehicle comes to a stop it is sent to without passing it (K134, the owner's choice of the
+planner's arrival). On the lidar set with the camera block mounted beside the lidar, an axis the scans do not
+observe is held by the forward stereo pair's velocity and the heading by the magnetometer (item 41; K129, K133):
+the slide along a level tunnel is 0.23 m at the most on the records where it was 1.44 m. The clearance laws read
+the memory's occupied voxels where the distance field's bound read a contact that was not one (K130): a vehicle in
+a shaft's throat is no longer driven at a contact's speed with its body 0.45 m off the walls. The simulator's
+judge takes a landing on the seam of a floor's mesh for a landing (A9), found by the set's one failed check.
+
+Beside it: the mission check judges an inspection as an inspection, and `tools/recheck_flight.sh` runs the check
+again on kept flights; the finals world's descents to the lower level were read tick by tick and the arrival law
+has no part in them (`tools/branch_choice.py`); a rendered recording's RViz half turns with the vehicle and is
+drawn as the vehicle's camera looks (the owner's choice of 2026-12-19, K26); the repository has a DOI
+(10.5281/zenodo.25420960), and every release from v0.10.0 on is archived under it; the onboard image's build
+prints its failure's cause. The owner's decisions of 2026-12-23 stand in the specification and the roadmap: a
+flight is flown at real time and slower only where the host is measured not to hold it (A17); the patrol is not
+flown in any series; Rust has priority over C++ for what is new (item 56); a neural network is added only where
+the owner has allowed or asked for it (item 50).
+
+Validated on Urban Circuit Practice 01 (`environment-assets-urban-v1`) on the flight code of 6d116cb9 (the records
+of dff3e041 and 30b7b4d8; only documents, tools that read flights and the version differ in the release commit),
+without GNSS, no static map, the clear location, the imperfections profile on, the repository's defaults: the
+stereo set five of five, complete and collision-free (r5807 to r5811), 1.405, 1.455, 1.441, 1.395 and 1.374 m/s
+(mean 1.414, above the target 1.16), the true position 0.50, 1.13, 1.23, 1.40 and 1.47 m from the goal; the 3D
+lidar five of five (r5812 to r5816), 2.527, 2.486, 2.519, 2.145 and 2.648 m/s (mean 2.465, above the target 2.28),
+the true position 0.87, 0.60, 0.76, 0.21 and 0.61 m from the goal. No attempt was voided and no check failed. The
+other locations, on the same flight code, the rest of the set of forty-three (r5804 to r5806 and r5817 to r5846,
+no contact, none annulled): the eighteen meetings with a walking body without a contact, the stopping margin
++0.47 to +3.09 m on the lidar and +0.22 to +2.21 m on the stereo set but for one meeting from the side at -0.07 m
+(r5833); the open sky's five 9.586 to 10.042 m/s (mean 9.847, fifteen goals of fifteen; 1.5 percent under the
+10.0 of R8's check, the arrival's law at three stops a flight); one flight with the satellite signal lost for 90
+s, three goals of three inside two sigma plus 2 m (the first 1.12 m off against 5.00), 6.808 m/s; the open sky on
+the stereo set alone 1.636 m/s, nine goals of nine; the cave world on the lidar three goals of three; the finals
+world on the lidar three goals of three, each landing read as a landing. The set was flown first on the code
+before the crash judge's repair (r5761 to r5803 on feab4b63), where its one failed check, the landing of r5792
+read as a crash, found the judge's defect; every group was then flown on the repaired code. The set's table is
+`log/tools/release_v0110/full_set_series.md`, the series' tables beside it (`world_series_dff3e041.txt`,
+`world_series_30b7b4d8.txt`). The
+compatible asset bundles are the tags `environment-assets-*` as they stand: no world's file changed since v0.10.0
+(the inspected object is set down by a scenario).
+
+The package version is 0.11.0. No recording and no post go with this release.
+
+Known limits, each a row of `docs/technical_debt.md` (the row's line on this commit in brackets):
+- the simulator's judge reads a landing on a curved floor as a crash (a tunnel's tile, r2790), and a touch by one corner on the seam of a level floor's mesh with no vertical normal beside it; the seam met by a skid at rest is repaired in this release [332];
+- the open sky's full set flies 9.847 m/s against the 10.0 of its check: a stop is approached no faster than the distance left over 1.09 s, and the flight has three [235, 352];
+- with the satellite signal lost the open sky's full set flies 2.2 to 3.5 m/s until the trust returns (6.808 m/s over the flight against 7.54) [234]; over the open sky without the signal no place is seen again [273]; the camera set alone flies the open sky at 1.636 m/s, the pair's braking contract [233, 358];
+- the finals world is a maze of two levels: one flight of the three reached its goal by the lower level, 1281 m in 838 s of the 900 [327]; the cave and the finals world on the stereo set are in no set since 2026-12-06 [326];
+- the lidar set without the camera block carries a slip along an axis its scans do not observe until it comes back over seen ground [262, 269]; with the block the heading is good to 0.3 to 0.5 degree, and a long flight through the tunnels can still stand over a metre off (1.33 m in one of three; one record of the tunnels replays 1.07 to 1.98 m) [271]; the lidar set with the block is flown at a real-time factor of 0.35 on this host, and its stereo process computes a depth nobody reads [272];
+- an inspection's frames face the surface as the last motion left the nose, and the object's top is not framed [366]; the vehicle rests short of a viewpoint as far the second time as the first, and comes to 0.88 m from the object at the least where the clearance law is 0.82 m [367];
+- a vehicle in a shaft's throat still crawls where the rollouts read the distance field's bound and the estimate's half metre of height meets the throat's edge [336];
+- the stereo set passes over a walking body blind and meets one that comes from the side unread: one meeting of its nine passed 0.61 m from the body with its stopping margin at -0.07 m, no contact [319];
+- the stack does not read the surfaces between its airframe (0.39 m) and its body's model (0.9 m) [309]; a vehicle that holds a route does not look for a shorter way through a detour [310]; a goal reached is held where the vehicle stopped, a wall's clearance included [275];
+- no scenario flies a climb into a level leg under a ceiling at K127's bound ["Not Flight-Verified", 403];
+- the stack as PX4's own mode stays a flag [313]; the vehicle is commanded by a scripted operator, a station's panel is not built [374]; nothing stands between the executed horizon and the command, and whether the safety filter is built is not decided [373];
+- CI runs neither the replay of the kept bags nor a flight [392].
+
+The goal of 2026-12-23 and the goal of 2026-12-18, on main from v0.10.0 to this tag:
+
 - **The simulator's judge takes a landing on the seam of a floor's mesh for a landing** (specification A9;
   `landing_contact.hpp`). A landing was a contact whose every normal stood within 25 degrees of the vertical.
   A floor is a mesh, and where a skid's corner crosses the seam of two of its triangles by under a millimetre
