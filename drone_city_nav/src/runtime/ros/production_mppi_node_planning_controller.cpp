@@ -7,7 +7,7 @@
 #include "production_mppi_node.hpp"
 #include "production_mppi_node_planning_tick_context.hpp"
 #include "production_mppi_route_world.hpp"
-#include "world_pipeline_3d.hpp"
+#include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
 
@@ -19,11 +19,11 @@ ProductionMppiNode::runPlanningController(ProductionMppiControllerTick tick) {
 
   MppiControllerResult3D output;
   if (tick.request.mode == MppiControllerMode3D::kPlan) {
-    WorldPipeline3D::ResidentLease resident = world_pipeline_->lockResident();
+    WorldPipeline3D::ResidentLease resident = world_inputs_->pipeline().lockResident();
     const MppiControllerWorldCurrentness3D currentness =
         assessMppiControllerWorldCurrentness3D(tick.world, resident.world());
     if (!currentness.current()) {
-      world_pipeline_->recordSupersededPlanningGeneration();
+      world_inputs_->pipeline().recordSupersededPlanningGeneration();
       const std::string_view status_name =
           productionWorldGenerationStatusName(currentness.resident_generation_status);
       RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000,

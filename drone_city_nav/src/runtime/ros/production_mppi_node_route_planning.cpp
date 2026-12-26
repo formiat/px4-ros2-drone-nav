@@ -11,7 +11,7 @@
 
 #include "production_mppi_node.hpp"
 #include "production_mppi_route_world.hpp"
-#include "world_pipeline_3d.hpp"
+#include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
 
@@ -325,7 +325,8 @@ void ProductionMppiNode::processRouteSearch3D(RouteLifecycleUpdate3D update) {
           resident_execution == nullptr ||
           resident_execution->routeGenerationHighWater() == 0U;
       if (route_still_missing) {
-        WorldPipeline3D::ResidentLease resident = world_pipeline_->lockResident();
+        WorldPipeline3D::ResidentLease resident =
+            world_inputs_->pipeline().lockResident();
         bool replaced_pending = false;
         const bool queued = requestInitialRouteSearch3D(
             resident.world(), resident.telemetry(), replaced_pending);

@@ -5,6 +5,7 @@
 #include "drone_city_nav/swept_footprint.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cinttypes>
 #include <cmath>
@@ -23,7 +24,7 @@
 
 #include "production_mppi_node_execution_internal.hpp"
 #include "production_mppi_route_world.hpp"
-#include "world_pipeline_3d.hpp"
+#include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
 
@@ -138,7 +139,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishExecutionHorizon(
   const std::int64_t lidar_validation_now_ns = get_clock()->now().nanoseconds();
   const Point3 mission_goal = objective->goal;
   const std::shared_ptr<const ProductionMppiRawWorld3D> latest_raw_world_3d =
-      world_pipeline_->latestRawWorld();
+      world_inputs_->pipeline().latestRawWorld();
   const CertifiedRouteSuffix3D* const selected_snapshot_route =
       route_execution.route.get();
   ProprioceptiveFreeSpaceSeed3D proprioceptive_free_space_seed =
@@ -370,12 +371,21 @@ void ProductionMppiNode::logPhysicalRejectionCells(
   const double resolution = occupancy->bounds().resolution_m;
   std::string cells;
   std::size_t cell_count{0U};
-  for (double z = failure.z - kVerticalHalfExtentM;
-       z <= failure.z + kVerticalHalfExtentM; z += resolution) {
-    for (double y = failure.y - kHorizontalRadiusM; y <= failure.y + kHorizontalRadiusM;
-         y += resolution) {
-      for (double x = failure.x - kHorizontalRadiusM;
-           x <= failure.x + kHorizontalRadiusM; x += resolution) {
+  // The samples of a side: one a voxel from its lower end to its upper one.
+  const auto samples = [resolution](const double half_extent_m) {
+    return static_cast<int>(std::floor(2.0 * half_extent_m / resolution)) + 1;
+  };
+  const int vertical_samples = samples(kVerticalHalfExtentM);
+  const int horizontal_samples = samples(kHorizontalRadiusM);
+  for (int k = 0; k < vertical_samples; ++k) {
+    const double z =
+        failure.z - kVerticalHalfExtentM + static_cast<double>(k) * resolution;
+    for (int j = 0; j < horizontal_samples; ++j) {
+      const double y =
+          failure.y - kHorizontalRadiusM + static_cast<double>(j) * resolution;
+      for (int i = 0; i < horizontal_samples; ++i) {
+        const double x =
+            failure.x - kHorizontalRadiusM + static_cast<double>(i) * resolution;
         const std::optional<GridIndex3D> index =
             occupancy->worldToCell(Point3{x, y, z});
         if (!index.has_value() || !occupancy->isOccupied(*index)) {
@@ -384,10 +394,10 @@ void ProductionMppiNode::logPhysicalRejectionCells(
         ++cell_count;
         if (cell_count <= kMaximumCells) {
           const Point3 center = occupancy->cellCenter(*index);
-          char buffer[64];
-          std::snprintf(buffer, sizeof(buffer), "(%.2f,%.2f,%.2f)", center.x, center.y,
-                        center.z);
-          cells += buffer;
+          std::array<char, 64> buffer{};
+          std::snprintf(buffer.data(), buffer.size(), "(%.2f,%.2f,%.2f)", center.x,
+                        center.y, center.z);
+          cells += buffer.data();
         }
       }
     }

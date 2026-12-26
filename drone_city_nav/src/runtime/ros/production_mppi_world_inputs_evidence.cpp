@@ -1,3 +1,4 @@
+#include "drone_city_nav/committed_execution_authority_3d.hpp"
 #include "drone_city_nav/launch_support_contact_3d.hpp"
 #include "drone_city_nav/occupied_collision_oracle_3d.hpp"
 #include "drone_city_nav/proprioceptive_contact_seed_3d.hpp"
@@ -9,7 +10,9 @@
 #include <optional>
 #include <ranges>
 
-#include "production_mppi_node.hpp"
+#include "production_mppi_execution_control.hpp"
+#include "production_mppi_node_types.hpp"
+#include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
 namespace {
@@ -35,7 +38,7 @@ namespace {
 } // namespace
 
 std::optional<ProprioceptiveFreeSpaceSeed3D>
-ProductionMppiNode::prepareObservedExecutionEvidence3D(
+ProductionMppiWorldInputs::prepareObservedExecutionEvidence3D(
     const ProductionMppiRawWorld3D& raw_world,
     const ProductionMppiNavigation& navigation,
     const std::shared_ptr<const CommittedExecutionAuthority3D>& execution_authority) {
@@ -54,7 +57,7 @@ ProductionMppiNode::prepareObservedExecutionEvidence3D(
   const std::optional<FootprintBodyAxis> current_body_axis =
       authoritativeBodyAxisForExecution(
           applied_control, execution_horizon_owner, navigation,
-          get_clock()->now().nanoseconds(),
+          clock_->now().nanoseconds(),
           config_.execution.maximum_control_feedback_age_ms,
           config_.execution.maximum_pose_age_ms);
   const std::optional<ProprioceptiveFreeSpaceSeed3D> free_space_seed =
@@ -79,7 +82,7 @@ ProductionMppiNode::prepareObservedExecutionEvidence3D(
       // there is no resting pose to anchor a support at, and anchoring one
       // here would exempt evidence the body never rested on.
       launch_support_evaluated_ = true;
-      RCLCPP_INFO(get_logger(),
+      RCLCPP_INFO(logger_,
                   "LAUNCH_SUPPORT_CONTACT state=not_anchored_before_departure"
                   " revision=%" PRIu64 " land_contact=%s speed_mps=%.2f"
                   " position=(%.3f,%.3f,%.3f)",
@@ -105,7 +108,7 @@ ProductionMppiNode::prepareObservedExecutionEvidence3D(
             config_.world.physical_footprint, nullptr);
         if (without_support.clear()) {
           launch_support_evaluated_ = true;
-          RCLCPP_INFO(get_logger(),
+          RCLCPP_INFO(logger_,
                       "LAUNCH_SUPPORT_CONTACT state=not_present source="
                       "observed_known_free revision=%" PRIu64,
                       raw_world.version().revision);
@@ -114,7 +117,7 @@ ProductionMppiNode::prepareObservedExecutionEvidence3D(
     }
     if (launch_support_contact_) {
       launch_support_evaluated_ = true;
-      RCLCPP_INFO(get_logger(),
+      RCLCPP_INFO(logger_,
                   "LAUNCH_SUPPORT_CONTACT state=active revision=%" PRIu64
                   " source=%s cells=%zu occupied_evidence=%zu"
                   " anchor=(%.3f,%.3f,%.3f)",
@@ -131,13 +134,13 @@ ProductionMppiNode::prepareObservedExecutionEvidence3D(
                distance3D(position, launch_support_seed_->position) >
                    std::max(0.5, config_.world.physical_footprint.radius_m)) {
       launch_support_evaluated_ = true;
-      RCLCPP_INFO(get_logger(),
+      RCLCPP_INFO(logger_,
                   "LAUNCH_SUPPORT_CONTACT state=not_detected_after_departure"
                   " revision=%" PRIu64 " position=(%.3f,%.3f,%.3f)",
                   raw_world.version().revision, position.x, position.y, position.z);
     } else if (!launch_support_evaluated_) {
       RCLCPP_INFO_THROTTLE(
-          get_logger(), *get_clock(), 1000,
+          logger_, *clock_, 1000,
           "LAUNCH_SUPPORT_CONTACT state=awaiting_evidence revision=%" PRIu64
           " anchor=(%.3f,%.3f,%.3f)",
           raw_world.version().revision, launch_support_seed_->position.x,
@@ -146,7 +149,7 @@ ProductionMppiNode::prepareObservedExecutionEvidence3D(
   }
   if (launch_support_contact_) {
     if (updateLaunchSupportSettling(*launch_support_contact_, position)) {
-      RCLCPP_INFO(get_logger(),
+      RCLCPP_INFO(logger_,
                   "LAUNCH_SUPPORT_CONTACT state=settled revision=%" PRIu64
                   " minimum_axial_departure_m=%.3f position=(%.3f,%.3f,%.3f)",
                   raw_world.version().revision,
@@ -169,7 +172,7 @@ ProductionMppiNode::prepareObservedExecutionEvidence3D(
       if (launchSupportReleased3D(*launch_support_contact_, position,
                                   without_support.clear(),
                                   occupancy->bounds().resolution_m)) {
-        RCLCPP_INFO(get_logger(),
+        RCLCPP_INFO(logger_,
                     "LAUNCH_SUPPORT_CONTACT state=released revision=%" PRIu64
                     " axial_departure_m=%.3f distance_m=%.3f"
                     " position=(%.3f,%.3f,%.3f)",
@@ -191,7 +194,7 @@ ProductionMppiNode::prepareObservedExecutionEvidence3D(
                 config_.world.physical_footprint, launch_support_contact)}
           : std::nullopt;
   const std::optional<OccupiedCollisionResult3D> seeded_footprint =
-      current_footprint.has_value()
+      current_body_axis.has_value() && free_space_seed.has_value()
           ? std::optional<OccupiedCollisionResult3D>{validateObservedPoint(
                 *occupancy, position, *current_body_axis,
                 config_.world.physical_footprint, launch_support_contact,
@@ -226,9 +229,10 @@ ProductionMppiNode::prepareObservedExecutionEvidence3D(
                      cell.maximum.z + kCellContainmentToleranceM;
         });
   }
-  if (current_footprint.has_value()) {
+  if (current_footprint.has_value() && seeded_footprint.has_value() &&
+      free_space_seed.has_value()) {
     RCLCPP_INFO_THROTTLE(
-        get_logger(), *get_clock(), 1000,
+        logger_, *clock_, 1000,
         "OBSERVED_FOOTPRINT_READINESS revision=%" PRIu64
         " status=%s strict_status=%s contact_tolerance_m=%.3f"
         " position=(%.3f,%.3f,%.3f) failure_point=(%.3f,%.3f,%.3f)"
@@ -256,7 +260,7 @@ ProductionMppiNode::prepareObservedExecutionEvidence3D(
             ? launch_support_contact->maximum_axial_settling_m
             : 0.0);
   } else {
-    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000,
+    RCLCPP_WARN_THROTTLE(logger_, *clock_, 1000,
                          "OBSERVED_FOOTPRINT_READINESS revision=%" PRIu64
                          " status=body_axis_unavailable position=(%.3f,%.3f,%.3f)"
                          " proprioceptive_free_space=false",

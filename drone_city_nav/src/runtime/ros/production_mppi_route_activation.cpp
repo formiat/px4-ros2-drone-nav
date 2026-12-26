@@ -1,6 +1,7 @@
 #include <memory>
 
 #include "production_mppi_node.hpp"
+#include "production_mppi_world_inputs.hpp"
 #include "world_pipeline_3d.hpp"
 
 namespace drone_city_nav {
@@ -10,11 +11,11 @@ ProductionMppiNode::captureRouteActivationSnapshot3D() {
   ProductionRouteActivationSnapshot3D snapshot;
   {
     const auto lock = evidence_boundary_.evidenceWithInput();
-    WorldPipeline3D::ResidentLease resident = world_pipeline_->lockResident();
+    WorldPipeline3D::ResidentLease resident = world_inputs_->pipeline().lockResident();
     const RouteExecutionManagerSnapshot3D execution = execution_supervisor_.snapshot();
     snapshot.execution_authority = execution.authority;
     snapshot.pending_route = execution.pending;
-    snapshot.raw_world = world_pipeline_->latestRawWorld();
+    snapshot.raw_world = world_inputs_->pipeline().latestRawWorld();
     snapshot.resident_world = resident.world();
     snapshot.navigation = navigation_;
     const std::shared_ptr<const ProductionNavigationObjectiveState> objective_state =

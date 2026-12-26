@@ -13,7 +13,7 @@
 
 #include "production_mppi_node_execution_internal.hpp"
 #include "production_mppi_node_planning_tick_rearm.hpp"
-#include "raw_world_ingress_ros_3d.hpp"
+#include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
 namespace {
@@ -43,7 +43,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPositionHold(
     const ProductionMppiExecutionReason reason, const ExecutionHoldIntent3D intent) {
   ProductionMppiExecutionPublication& publication = cycle.publicationRef();
   const auto evidence_lock = evidence_boundary_.evidenceWithLatestSensor();
-  const RawWorldIngressSnapshot3D world_input = raw_world_ingress_->snapshot();
+  const RawWorldIngressSnapshot3D world_input = world_inputs_->rawIngress().snapshot();
   const std::shared_ptr<const VersionedObservedRawWorld3D> current_observed_raw_world =
       world_input.latest_raw_world != nullptr
           ? world_input.latest_raw_world->authoritativeOwner()

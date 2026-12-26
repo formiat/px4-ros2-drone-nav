@@ -16,7 +16,7 @@
 
 #include "planning_cycle_coordinator_3d.hpp"
 #include "production_mppi_node_execution_internal.hpp"
-#include "raw_world_ingress_ros_3d.hpp"
+#include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
 
@@ -336,7 +336,7 @@ ProductionMppiHorizonCommitStatus ProductionMppiNode::commitAndPublishExecutionH
   const bool vehicle_status_authoritative = vehicleStatusAuthoritativeForExecution(
       vehicle_status_, vehicle_status_epoch_stable, publication_now_ns,
       config_.execution.maximum_vehicle_status_age_ms);
-  const RawWorldIngressSnapshot3D world_input = raw_world_ingress_->snapshot();
+  const RawWorldIngressSnapshot3D world_input = world_inputs_->rawIngress().snapshot();
   const std::shared_ptr<const ProductionMppiRawWorld3D> committed_3d =
       world_input.latest_raw_world;
   const double maximum_observation_age_ms =

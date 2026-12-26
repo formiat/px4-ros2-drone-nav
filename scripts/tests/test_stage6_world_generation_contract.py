@@ -43,19 +43,26 @@ class Stage6WorldGenerationContractTest(unittest.TestCase):
         node_header = (ROS_RUNTIME / "production_mppi_node.hpp").read_text(
             encoding="utf-8"
         )
+        world_inputs_header = (
+            ROS_RUNTIME / "production_mppi_world_inputs.hpp"
+        ).read_text(encoding="utf-8")
         pipeline_header = (WORLD_RUNTIME / "world_pipeline_3d.hpp").read_text(
             encoding="utf-8"
         )
         cmake = (PACKAGE / "CMakeLists.txt").read_text(encoding="utf-8")
 
         self.assertIn("src/world/world_pipeline_3d.cpp", cmake)
-        self.assertIn("std::unique_ptr<WorldPipeline3D> world_pipeline_", node_header)
+        self.assertIn(
+            "std::unique_ptr<WorldPipeline3D> world_pipeline_", world_inputs_header
+        )
+        self.assertNotIn("WorldPipeline3D> world_pipeline_", node_header)
         for retired_owner in (
             "world_generation_publication_mutex_",
             "local_world_generation_counter_",
             "resident_world_",
         ):
             self.assertNotIn(retired_owner, node_header)
+            self.assertNotIn(retired_owner, world_inputs_header)
         self.assertIn("std::mutex publication_mutex_", pipeline_header)
         self.assertIn("LocalWorldGenerationCounter", pipeline_header)
         self.assertIn("std::shared_ptr<const WorldSnapshot3D> resident_world_", pipeline_header)

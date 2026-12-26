@@ -9,7 +9,7 @@
 #include <numbers>
 
 #include "production_mppi_node.hpp"
-#include "raw_world_ingress_ros_3d.hpp"
+#include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
 
@@ -210,7 +210,8 @@ void ProductionMppiNode::onLocalState(const AutopilotLocalState& message) {
       } else {
         navigation_frame_reset_unresolved_ = true;
         frame_reset_by_timestamp_epoch_ = angular_derivative.timestamp_epoch_reset;
-        const RawWorldIngressSnapshot3D raw_world = raw_world_ingress_->snapshot();
+        const RawWorldIngressSnapshot3D raw_world =
+            world_inputs_->rawIngress().snapshot();
         frame_reset_raw_producer_instance_id_ =
             raw_world.latest_raw_world != nullptr
                 ? raw_world.latest_raw_world->version().producer_instance_id
@@ -265,10 +266,10 @@ void ProductionMppiNode::onLocalState(const AutopilotLocalState& message) {
           heading_contract ? "true" : "false");
       if (navigation.world_state_authoritative) {
         lock.release();
-        queueLatestObservedWorldForPose(navigation);
+        world_inputs_->queueLatestObservedWorldForPose(navigation);
         if (config_.world.use_static_map && navigationObjective() &&
-            !world_ready_.load()) {
-          requestStaticEsdfWork();
+            !world_inputs_->worldReady()) {
+          world_inputs_->requestStaticEsdfWork();
         }
       }
       return;
@@ -343,11 +344,50 @@ void ProductionMppiNode::onLocalState(const AutopilotLocalState& message) {
     }
   }
   if (navigation.world_state_authoritative) {
-    queueLatestObservedWorldForPose(navigation);
+    world_inputs_->queueLatestObservedWorldForPose(navigation);
   }
   if (navigation.world_state_authoritative && config_.world.use_static_map &&
-      navigationObjective() && !world_ready_.load()) {
-    requestStaticEsdfWork();
+      navigationObjective() && !world_inputs_->worldReady()) {
+    world_inputs_->requestStaticEsdfWork();
+  }
+}
+
+void ProductionMppiNode::resolveFrameResetByRawWorld(
+    const std::uint64_t producer_instance_id, const std::uint64_t revision) {
+  // Specification K77: the world of a lineage the frame reset did not see
+  // is the memory rebuilt in the new frame, and the navigation is taken
+  // back in it.
+  const auto input_lock = evidence_boundary_.input();
+  if (navigation_frame_reset_unresolved_ &&
+      producer_instance_id != frame_reset_raw_producer_instance_id_) {
+    navigation_frame_reset_unresolved_ = false;
+    RCLCPP_WARN(get_logger(),
+                "LOCAL_POSITION frame_reset_resolved=true producer=%" PRIu64
+                " previous_producer=%" PRIu64 " revision=%" PRIu64,
+                producer_instance_id, frame_reset_raw_producer_instance_id_, revision);
+  }
+}
+
+void ProductionMppiNode::onMemoryStatus(const msg::ObstacleMemoryStatus& message) {
+  world_inputs_->onMemoryStatus(message);
+  if (config_.world.use_static_map) {
+    return;
+  }
+  // Specification K77: the memory in the same frame. The world the planner
+  // holds is then the world of the frame it flies in.
+  const auto input_lock = evidence_boundary_.input();
+  if (navigation_frame_reset_unresolved_ && !frame_reset_by_timestamp_epoch_ &&
+      autopilotFrameKeptByMemory(
+          frame_reset_raw_producer_instance_id_, message.producer_instance_id,
+          navigation_.xy_reset_counter, navigation_.z_reset_counter,
+          message.autopilot_xy_reset_counter, message.autopilot_z_reset_counter)) {
+    navigation_frame_reset_unresolved_ = false;
+    RCLCPP_WARN(get_logger(),
+                "LOCAL_POSITION frame_reset_resolved=true producer=%" PRIu64
+                " same_frame=true xy_reset_counter=%u z_reset_counter=%u",
+                message.producer_instance_id,
+                static_cast<unsigned>(message.autopilot_xy_reset_counter),
+                static_cast<unsigned>(message.autopilot_z_reset_counter));
   }
 }
 

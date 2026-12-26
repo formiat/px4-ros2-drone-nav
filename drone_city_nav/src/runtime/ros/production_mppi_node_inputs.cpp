@@ -11,7 +11,7 @@
 #include "planning_cycle_coordinator_3d.hpp"
 #include "production_mppi_node.hpp"
 #include "production_mppi_route_world.hpp"
-#include "world_pipeline_3d.hpp"
+#include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
 namespace {
@@ -185,14 +185,7 @@ void ProductionMppiNode::onAutopilotStatus(const AutopilotStatus& message) {
 }
 
 void ProductionMppiNode::onGroundContact(const AutopilotGroundContact& message) {
-  const bool contact = message.detected;
-  vehicle_land_contact_.store(contact, std::memory_order_release);
-  if (contact && !launch_support_confirmed_by_land_detector_.exchange(
-                     true, std::memory_order_acq_rel)) {
-    RCLCPP_INFO(get_logger(),
-                "LAUNCH_SUPPORT_EVIDENCE source=vehicle_land_detector state=latched");
-  }
-  vehicle_land_contact_received_.store(true, std::memory_order_release);
+  world_inputs_->onGroundContact(message.detected);
 }
 
 void ProductionMppiNode::onNavigationReadiness(const std_msgs::msg::Bool& message) {
@@ -201,8 +194,8 @@ void ProductionMppiNode::onNavigationReadiness(const std_msgs::msg::Bool& messag
   if (!message.data || !config_.world.use_static_map || !navigationObjective()) {
     return;
   }
-  if (!world_ready_.load(std::memory_order_acquire)) {
-    requestStaticEsdfWork();
+  if (!world_inputs_->worldReady()) {
+    world_inputs_->requestStaticEsdfWork();
     return;
   }
   if (was_ready) {
@@ -218,7 +211,7 @@ void ProductionMppiNode::onNavigationReadiness(const std_msgs::msg::Bool& messag
       execution_snapshot->routeGenerationHighWater() == 0U;
   {
     const WorldPipelineResidentSnapshot3D resident =
-        world_pipeline_->residentSnapshot();
+        world_inputs_->pipeline().residentSnapshot();
     if (resident.world && productionWorldGenerationCoherent(*resident.world) &&
         initial_route_required) {
       if (const auto objective = navigationObjective()) {
@@ -246,33 +239,6 @@ void ProductionMppiNode::onNavigationReadiness(const std_msgs::msg::Bool& messag
     RCLCPP_INFO(get_logger(), "STATIC_ROUTE_SEARCH_REQUEST status=queued_after_takeoff "
                               "resident_esdf_ready=true");
   }
-}
-
-void ProductionMppiNode::requestStaticEsdfWork() {
-  if (!config_.world.use_static_map || !navigationObjective()) {
-    return;
-  }
-  {
-    const auto lock = evidence_boundary_.input();
-    if (!navigation_.valid) {
-      return;
-    }
-  }
-  static_cast<void>(world_pipeline_->requestStaticWork());
-}
-
-void ProductionMppiNode::markStaticWorldReady() noexcept {
-  world_ready_.store(true, std::memory_order_release);
-}
-
-void ProductionMppiNode::publishWorldReadiness(const bool ready) {
-  world_ready_.store(ready, std::memory_order_release);
-  std_msgs::msg::Bool message;
-  message.data = ready;
-  world_readiness_pub_->publish(message);
-  RCLCPP_INFO(
-      get_logger(), "PLANNER_WORLD_READY ready=%s source=%s", ready ? "true" : "false",
-      config_.world.use_static_map ? "resident_static_esdf" : "raw_snapshot_esdf");
 }
 
 void ProductionMppiNode::onMovingBodyEvidence(
@@ -640,8 +606,8 @@ void ProductionMppiNode::onNavigationObjective(
       requestExecutionRevocation(ProductionMppiExecutionReason::kNoExecutableHorizon);
     }
   }
-  if (config_.world.use_static_map && !world_ready_.load(std::memory_order_acquire)) {
-    requestStaticEsdfWork();
+  if (config_.world.use_static_map && !world_inputs_->worldReady()) {
+    world_inputs_->requestStaticEsdfWork();
   }
   if (request_replan) {
     requestRouteRelease(RouteReleaseReason3D::kObjectiveChanged);

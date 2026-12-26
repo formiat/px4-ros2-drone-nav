@@ -12,7 +12,7 @@
 
 #include "production_mppi_node_execution_internal.hpp"
 #include "production_mppi_node_planning_tick_rearm.hpp"
-#include "raw_world_ingress_ros_3d.hpp"
+#include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
 
@@ -113,7 +113,7 @@ ProductionMppiNode::publishStopExecution(const ProductionMppiExecutionCycle& tic
         static_world = VersionedStaticWorld3D::captureOwned(
             navigationWorldCertificate3D(world), world.static_occupancy);
       } else if (const RawWorldIngressSnapshot3D world_input =
-                     raw_world_ingress_->snapshot();
+                     world_inputs_->rawIngress().snapshot();
                  world_input.latest_raw_world != nullptr) {
         const Point3 body_position{cycle.evidence.exact_initial_state.x,
                                    cycle.evidence.exact_initial_state.y,

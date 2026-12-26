@@ -14,7 +14,7 @@ EXECUTION_RUNTIME = SOURCE / "route_application"
 MPPI_RUNTIME = SOURCE / "runtime"
 ROS_RUNTIME = MPPI_RUNTIME / "ros"
 CONFIG = PACKAGE / "config" / "urban_mvp.yaml"
-OBSERVED_ESDF = ROS_RUNTIME / "production_mppi_node_observed_esdf.cpp"
+OBSERVED_ESDF = ROS_RUNTIME / "production_mppi_world_inputs_observed.cpp"
 PLANNER = ROS_RUNTIME / "production_mppi_node.cpp"
 PLANNER_INTERFACES = ROS_RUNTIME / "production_mppi_node_interfaces.cpp"
 PLANNER_CONFIG_HEADER = MPPI_RUNTIME / "production_mppi_config.hpp"
@@ -109,7 +109,7 @@ class PlannerReadinessContractTest(unittest.TestCase):
             "const bool initial_route_search_required = resident_route_generation == 0U",
             observed_esdf,
         )
-        self.assertIn("execution_supervisor_.plan()", observed_esdf)
+        self.assertIn("sources_.execution_supervisor.plan()", observed_esdf)
         self.assertIn('"active_route_preserved"', observed_esdf)
         self.assertNotIn("dropped_route_planning_worlds_", observed_esdf)
         self.assertIn("request_route_extension", planning_tick)

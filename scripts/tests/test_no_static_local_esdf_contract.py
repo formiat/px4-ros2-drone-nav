@@ -41,7 +41,7 @@ class NoStaticLocalEsdfContractTest(unittest.TestCase):
         )
 
     def test_execution_uses_only_the_3d_raw_world_contract(self) -> None:
-        raw_input = (ROS_RUNTIME / "production_mppi_node_raw_input.cpp").read_text()
+        raw_input = (ROS_RUNTIME / "production_mppi_world_inputs_raw.cpp").read_text()
         execution = "\n".join(
             path.read_text()
             for path in (

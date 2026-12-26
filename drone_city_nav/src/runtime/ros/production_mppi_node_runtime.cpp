@@ -13,8 +13,7 @@
 #include "planning_cycle_coordinator_3d.hpp"
 #include "production_mppi_diagnostics.hpp"
 #include "production_mppi_node.hpp"
-#include "raw_world_ingress_ros_3d.hpp"
-#include "world_pipeline_3d.hpp"
+#include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
 namespace {
@@ -245,8 +244,8 @@ ProductionMppiNode::~ProductionMppiNode() {
   if (route_lifecycle_coordinator_ != nullptr) {
     route_lifecycle_coordinator_->stop();
   }
-  if (world_pipeline_ != nullptr) {
-    world_pipeline_->stop();
+  if (world_inputs_ != nullptr) {
+    world_inputs_->pipeline().stop();
   }
   if (diagnostics_ != nullptr) {
     diagnostics_->publishSummary();

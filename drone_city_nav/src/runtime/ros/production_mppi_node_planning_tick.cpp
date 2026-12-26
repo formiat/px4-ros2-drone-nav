@@ -14,8 +14,7 @@
 #include "production_mppi_node_planning_tick_context.hpp"
 #include "production_mppi_node_planning_tick_finalize.hpp"
 #include "production_mppi_node_planning_tick_rearm.hpp"
-#include "raw_world_ingress_ros_3d.hpp"
-#include "world_pipeline_3d.hpp"
+#include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
 namespace {
@@ -115,13 +114,13 @@ void ProductionMppiNode::planningTick() {
     vehicle_status_epoch_stable =
         !vehicle_status_epoch_probation_ && !vehicle_status_revision_exhausted_;
     cooperative_command = cooperative_command_;
-    world_input = raw_world_ingress_->snapshot();
+    world_input = world_inputs_->rawIngress().snapshot();
     latest_observation = world_input.latest_observation;
     memory_sequence = latest_observation.sequence;
     raw_world_identity_conflicted = world_input.raw_world_identity_conflicted;
   }
   const WorldPipelineResidentSnapshot3D resident_world =
-      world_pipeline_->residentSnapshot();
+      world_inputs_->pipeline().residentSnapshot();
   const double capture_ms = std::chrono::duration<double, std::milli>(
                                 std::chrono::steady_clock::now() - snapshot_started)
                                 .count();
@@ -172,8 +171,7 @@ void ProductionMppiNode::planningTick() {
           ? static_cast<double>(now_ns - applied_control.receive_stamp_ns) / 1.0e6
           : std::numeric_limits<double>::infinity();
   const bool world_current =
-      world_ready_.load(std::memory_order_acquire) && world &&
-      observation_age_ms >= 0.0 &&
+      world_inputs_->worldReady() && world && observation_age_ms >= 0.0 &&
       observation_age_ms <= config_.world.maximum_esdf_age_ms +
                                 config_.execution.stale_esdf_execution_window_ms;
   const NavigationHealthAssessment navigation_health =

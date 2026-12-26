@@ -1346,14 +1346,14 @@ enable_project_warnings(multi_vehicle_diagnostics_mux_node)
     src/runtime/ros/production_mppi_node_health.cpp
     src/runtime/ros/production_mppi_node_mission.cpp
     src/runtime/ros/production_mppi_node_cooperative.cpp
-    src/runtime/ros/production_mppi_node_esdf.cpp
-    src/runtime/ros/production_mppi_node_observed_esdf.cpp
-    src/runtime/ros/production_mppi_node_observed_evidence.cpp
+    src/runtime/ros/production_mppi_world_inputs.cpp
+    src/runtime/ros/production_mppi_world_inputs_raw.cpp
+    src/runtime/ros/production_mppi_world_inputs_static.cpp
+    src/runtime/ros/production_mppi_world_inputs_observed.cpp
+    src/runtime/ros/production_mppi_world_inputs_evidence.cpp
     src/runtime/ros/production_mppi_node_inputs.cpp
     src/runtime/ros/production_mppi_node_navigation_input.cpp
     src/runtime/ros/production_mppi_node_control_feedback.cpp
-    src/runtime/ros/production_mppi_node_inputs_3d.cpp
-    src/runtime/ros/production_mppi_node_raw_input.cpp
     src/runtime/ros/production_mppi_node_planning_tick.cpp
     src/runtime/ros/production_mppi_node_planning_controller.cpp
     src/runtime/ros/production_mppi_node_world_generation.cpp

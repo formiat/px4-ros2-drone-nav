@@ -14,8 +14,7 @@
 #include "planning_cycle_coordinator_3d.hpp"
 #include "production_mppi_diagnostics.hpp"
 #include "production_mppi_node.hpp"
-#include "production_mppi_raw_input_internal.hpp"
-#include "raw_world_ingress_ros_3d.hpp"
+#include "production_mppi_world_inputs.hpp"
 #include "route_activation_coordinator_3d.hpp"
 #include "route_materializer_3d.hpp"
 #include "world_pipeline_3d.hpp"
@@ -24,103 +23,57 @@ namespace drone_city_nav {
 
 void ProductionMppiNode::initializeRuntimeInterfaces(
     StaticWorldResources3D&& static_world_resources) {
-  const WorldPipeline3D::ProcessingFailureHandler world_failure_handler =
-      [this](const std::exception_ptr& failure) {
-        try {
-          std::rethrow_exception(failure);
-        } catch (const std::exception& error) {
-          RCLCPP_ERROR(get_logger(), "WORLD_PIPELINE3D failure: %s", error.what());
-        } catch (...) {
-          RCLCPP_ERROR(get_logger(), "WORLD_PIPELINE3D failure: unknown exception");
-        }
-      };
-  if (config_.world.use_static_map) {
-    world_pipeline_ = std::make_unique<WorldPipeline3D>(
-        StaticWorldRuntime3D{
-            .builder_config =
-                StaticWorldBuilderConfig3D{
-                    .resources = std::move(static_world_resources),
-                    .route_lookahead_m = config_.planning.static_esdf_route_lookahead_m,
-                    .roi_halo_m = 40.0,
-                    .maximum_distance_m =
-                        static_cast<double>(
-                            config_.control.mppi.risk.preferred_distance_m) +
-                        20.0,
-                    .worker_pool = world_worker_pool_.get(),
-                },
-            .request_provider =
-                [this](const StaticWorldRefreshRequest3D& refresh) {
-                  return makeStaticWorldBuildRequest3D(refresh);
-                },
-            .commit_context_provider =
-                [this]() { return makeStaticWorldCommitContext3D(); },
-            .uploader =
-                [this](const WorldEsdfUploadRequest3D& request) {
-                  const mppi::EsdfUploadResult upload = mppi_controller_->updateEsdf(
-                      mppi::EsdfSnapshot{request.grid, request.distances_m,
-                                         request.revision, request.dirty_regions});
-                  return WorldEsdfUploadResult3D{
-                      .accepted = upload.accepted,
-                      .upload_ms = upload.upload_ms,
-                      .revision = upload.revision,
-                  };
-                },
-            .update_handler =
-                [this](const StaticWorldUpdate3D& update) {
-                  handleStaticWorldUpdate3D(update);
-                },
-        },
-        world_failure_handler);
-  } else {
-    world_pipeline_ = std::make_unique<WorldPipeline3D>(
-        ObservedWorldRuntime3D{
-            .builder_config =
-                ObservedWorldBuilderConfig3D{
-                    .local_window = config_.world.no_static_3d_esdf_window,
-                    .footprint = config_.world.physical_footprint,
-                    .preferred_distance_m = static_cast<double>(
-                        config_.control.mppi.risk.preferred_distance_m),
-                    .update_rate_hz = config_.world.no_static_3d_esdf_update_rate_hz,
-                    .worker_pool = world_worker_pool_.get(),
-                },
-            .request_provider =
-                [this](std::shared_ptr<const ProductionMppiRawWorld3D> raw_world) {
-                  return makeObservedWorldBuildRequest3D(std::move(raw_world));
-                },
-            .uploader =
-                [this](const WorldEsdfUploadRequest3D& request) {
-                  const mppi::EsdfUploadResult upload = mppi_controller_->updateEsdf(
-                      mppi::EsdfSnapshot{request.grid, request.distances_m,
-                                         request.revision, request.dirty_regions});
-                  return WorldEsdfUploadResult3D{
-                      .accepted = upload.accepted,
-                      .upload_ms = upload.upload_ms,
-                      .revision = upload.revision,
-                  };
-                },
-            .evidence_handler =
-                [this](const ObservedWorldEvidenceChange3D& change) {
-                  handleObservedWorldEvidenceChange3D(change);
-                },
-            .update_handler =
-                [this](const ObservedWorldUpdate3D& update) {
-                  handleObservedWorldUpdate3D(update);
-                },
-            .now =
-                [this]() {
-                  return std::chrono::steady_clock::time_point{
-                      std::chrono::nanoseconds{get_clock()->now().nanoseconds()}};
-                },
-        },
-        world_failure_handler);
-  }
-  raw_world_ingress_ = std::make_unique<RawWorldIngressRos3D>(
-      *world_pipeline_,
-      RawWorldIngressRosConfig3D{
-          .producer_epoch = production_mppi_raw_input_detail::producerEpochConfig(
-              config_.world.maximum_esdf_age_ms,
-              config_.execution.stale_esdf_execution_window_ms),
-          .frame_id = config_.world.frame_id,
+  world_inputs_ = std::make_unique<ProductionMppiWorldInputs>(
+      config_, get_clock(), get_logger(),
+      create_publisher<std_msgs::msg::Bool>(
+          config_.diagnostics.topics.world_readiness,
+          rclcpp::QoS{1}.reliable().transient_local()),
+      std::move(static_world_resources), world_worker_pool_.get(),
+      ProductionMppiWorldInputsSources{
+          .evidence_boundary = evidence_boundary_,
+          .navigation = navigation_,
+          .execution_supervisor = execution_supervisor_,
+          .route_lifecycle = route_lifecycle_coordinator_,
+          .vehicle_navigation_ready = vehicle_navigation_ready_,
+          .observed_route_blocked_raw_revision = observed_route_blocked_raw_revision_,
+          .observed_route_replan_dispatched_raw_revision =
+              observed_route_replan_dispatched_raw_revision_,
+          .objective = [this]() { return navigationObjective(); },
+          .revoke_execution_for_unavailable_world =
+              [this]() {
+                const auto input_lock = evidence_boundary_.input();
+                invalidateAppliedControlWitnessLocked();
+                requestExecutionRevocation(
+                    ProductionMppiExecutionReason::kUnavailableWorld);
+              },
+          .raw_world_committed =
+              [this](const std::uint64_t producer_instance_id,
+                     const std::uint64_t revision) {
+                resolveFrameResetByRawWorld(producer_instance_id, revision);
+              },
+          .request_static_route_replan =
+              [this](const RouteReleaseReason3D reason,
+                     const std::uint64_t route_generation) {
+                requestStaticRouteReplan(reason, route_generation);
+              },
+          .request_initial_route_search =
+              [this](const std::shared_ptr<const WorldSnapshot3D>& world,
+                     const ProductionWorldBuildTelemetry3D& world_telemetry,
+                     bool& replaced_pending) {
+                return requestInitialRouteSearch3D(world, world_telemetry,
+                                                   replaced_pending);
+              },
+          .upload_esdf =
+              [this](const WorldEsdfUploadRequest3D& request) {
+                const mppi::EsdfUploadResult upload = mppi_controller_->updateEsdf(
+                    mppi::EsdfSnapshot{request.grid, request.distances_m,
+                                       request.revision, request.dirty_regions});
+                return WorldEsdfUploadResult3D{
+                    .accepted = upload.accepted,
+                    .upload_ms = upload.upload_ms,
+                    .revision = upload.revision,
+                };
+              },
       });
   RouteMaterializerConfig3D route_materializer_config{
       .route_envelope = config_.planning.route_envelope,
@@ -337,28 +290,28 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
                 {
                   const auto lock = evidence_boundary_.evidence();
                   WorldPipeline3D::ResidentLease resident =
-                      world_pipeline_->lockResident();
+                      world_inputs_->pipeline().lockResident();
                   const std::shared_ptr<const ProductionNavigationObjectiveState>
                       objective_state = navigationObjectiveState();
-                  committed =
-                      commit(std::move(prepared),
-                             RouteActivationCommitContext3D{
-                                 .resident_world = resident.world(),
-                                 .objective = objective_state != nullptr
-                                                  ? objective_state->objective
-                                                  : nullptr,
-                                 .raw_world = world_pipeline_->latestRawWorld(),
-                                 .minimum_tracking_route_mission_epoch =
-                                     objective_state != nullptr
-                                         ? objective_state
-                                               ->minimum_tracking_route_mission_epoch
-                                         : 0U,
-                                 .minimum_tracking_route_sample_sequence =
-                                     objective_state != nullptr
-                                         ? objective_state
-                                               ->minimum_tracking_route_sample_sequence
-                                         : 0U,
-                             });
+                  committed = commit(
+                      std::move(prepared),
+                      RouteActivationCommitContext3D{
+                          .resident_world = resident.world(),
+                          .objective = objective_state != nullptr
+                                           ? objective_state->objective
+                                           : nullptr,
+                          .raw_world = world_inputs_->pipeline().latestRawWorld(),
+                          .minimum_tracking_route_mission_epoch =
+                              objective_state != nullptr
+                                  ? objective_state
+                                        ->minimum_tracking_route_mission_epoch
+                                  : 0U,
+                          .minimum_tracking_route_sample_sequence =
+                              objective_state != nullptr
+                                  ? objective_state
+                                        ->minimum_tracking_route_sample_sequence
+                                  : 0U,
+                      });
                 }
                 latest_route_pipeline_event_.store(
                     std::make_shared<const ProductionRouteActivationResult3D>(
@@ -432,7 +385,7 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
                 }
                 {
                   WorldPipeline3D::ResidentLease resident =
-                      world_pipeline_->lockResident();
+                      world_inputs_->pipeline().lockResident();
                   snapshot.resident_world = resident.world();
                   snapshot.world_telemetry = resident.telemetry();
                   if (snapshot.resident_world != nullptr) {
@@ -440,7 +393,7 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
                         captureResidentPlannerWorld3D(*snapshot.resident_world);
                   }
                 }
-                snapshot.latest_raw_world = world_pipeline_->latestRawWorld();
+                snapshot.latest_raw_world = world_inputs_->pipeline().latestRawWorld();
                 snapshot.blocked_raw_revision =
                     observed_route_blocked_raw_revision_.load(
                         std::memory_order_acquire);
@@ -457,7 +410,7 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
               [this](const std::uint64_t base_generation,
                      const RouteLifecycleWorldRefreshPurpose3D purpose) {
                 const StaticWorldRefreshRequest3D refresh =
-                    world_pipeline_->requestStaticRefresh(
+                    world_inputs_->pipeline().requestStaticRefresh(
                         base_generation,
                         purpose ==
                                 RouteLifecycleWorldRefreshPurpose3D::kTrackingObjective
@@ -573,9 +526,9 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
           const std::int64_t stamp_ns =
               rclcpp::Time(message->header.stamp).nanoseconds();
           if (!holdInput(stamp_ns, [this, message, info] {
-                onRawObstacleSnapshot3D(message, info);
+                world_inputs_->onRawObstacleSnapshot3D(message, info);
               })) {
-            onRawObstacleSnapshot3D(std::move(message), info);
+            world_inputs_->onRawObstacleSnapshot3D(std::move(message), info);
           }
         },
         world_subscription_options);
@@ -586,9 +539,9 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
           const std::int64_t stamp_ns =
               rclcpp::Time(message->header.stamp).nanoseconds();
           if (!holdInput(stamp_ns, [this, message, info] {
-                onRawObstacleDelta3D(message, info);
+                world_inputs_->onRawObstacleDelta3D(message, info);
               })) {
-            onRawObstacleDelta3D(std::move(message), info);
+            world_inputs_->onRawObstacleDelta3D(std::move(message), info);
           }
         },
         world_subscription_options);
@@ -699,13 +652,13 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
       config_, get_clock(), get_logger(), std::move(diagnostics_publishers),
       ProductionMppiDiagnosticsSources{
           .mission_goal = mission_goal_,
-          .raw_delivery_ms = raw_delivery_ms_,
+          .raw_delivery_ms = world_inputs_->rawDeliveryMs(),
           .lidar_delivery_ms = lidar_delivery_ms_,
-          .last_raw_receive_stamp_ns = last_raw_receive_stamp_ns_,
+          .last_raw_receive_stamp_ns = world_inputs_->lastRawReceiveStampNs(),
           .summary =
               [this]() {
                 return ProductionMppiSummarySources{
-                    .world = world_pipeline_->statistics(),
+                    .world = world_inputs_->pipeline().statistics(),
                     .route_planning = route_lifecycle_coordinator_->statistics(),
                     .planner_update_latency =
                         route_lifecycle_coordinator_->plannerUpdateLatencyStatistics(),
@@ -728,9 +681,6 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
                 };
               },
       });
-  world_readiness_pub_ = create_publisher<std_msgs::msg::Bool>(
-      config_.diagnostics.topics.world_readiness,
-      rclcpp::QoS{1}.reliable().transient_local());
   planner_health_pub_ = create_publisher<std_msgs::msg::Bool>(
       config_.diagnostics.topics.planner_health,
       rclcpp::QoS{1}.reliable().transient_local());
@@ -745,7 +695,7 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
       create_publisher<msg::MissionWaypointAcknowledgement>(
           config_.execution.topics.mission_waypoint_acknowledgement,
           rclcpp::QoS{32}.reliable().transient_local());
-  publishWorldReadiness(false);
+  world_inputs_->publishWorldReadiness(false);
   std_msgs::msg::Bool planner_alive;
   planner_alive.data = true;
   planner_health_pub_->publish(planner_alive);
@@ -757,7 +707,7 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
 
   diagnostics_->sink().start();
   route_lifecycle_coordinator_->start();
-  world_pipeline_->start();
+  world_inputs_->pipeline().start();
   if (config_.planning.planning_tick_phase_offset_s > 0.0) {
     planning_start_timer_ = create_timer(
         std::chrono::duration<double>{config_.planning.planning_tick_phase_offset_s},

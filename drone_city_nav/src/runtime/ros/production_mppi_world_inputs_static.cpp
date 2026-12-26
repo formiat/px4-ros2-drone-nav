@@ -1,10 +1,16 @@
+#include "drone_city_nav/execution_supervisor_3d.hpp"
+#include "drone_city_nav/route_3d.hpp"
+
 #include <cinttypes>
 #include <memory>
 #include <optional>
 #include <utility>
 
-#include "production_mppi_node.hpp"
+#include "production_mppi_node_types.hpp"
 #include "production_mppi_route_world.hpp"
+#include "production_mppi_world_inputs.hpp"
+#include "production_planner_search_transaction_3d.hpp"
+#include "route_lifecycle_coordinator_3d.hpp"
 #include "world_pipeline_3d.hpp"
 
 namespace drone_city_nav {
@@ -53,54 +59,57 @@ staticRefreshPurposeName(const StaticWorldRefreshRequest3D& refresh) noexcept {
 
 } // namespace
 
-StaticWorldBuildRequest3D ProductionMppiNode::makeStaticWorldBuildRequest3D(
+StaticWorldBuildRequest3D ProductionMppiWorldInputs::makeStaticWorldBuildRequest3D(
     const StaticWorldRefreshRequest3D& refresh) {
   ProductionMppiNavigation navigation;
   {
-    const auto lock = evidence_boundary_.input();
-    navigation = navigation_;
+    const auto lock = sources_.evidence_boundary.input();
+    navigation = sources_.navigation;
   }
-  const std::shared_ptr<const ExecutionPlan3D> execution = execution_supervisor_.plan();
+  const std::shared_ptr<const ExecutionPlan3D> execution =
+      sources_.execution_supervisor.plan();
   return StaticWorldBuildRequest3D{
       .refresh = refresh,
-      .objective = staticWorldObjective3D(navigationObjective()),
+      .objective = staticWorldObjective3D(sources_.objective()),
       .position = {navigation.state.x, navigation.state.y, navigation.state.z},
       .resident_route_generation =
           execution != nullptr ? execution->routeGenerationHighWater() : 0U,
-      .source_stamp_ns = get_clock()->now().nanoseconds(),
+      .source_stamp_ns = clock_->now().nanoseconds(),
       .world_state_authoritative = navigation.world_state_authoritative,
   };
 }
 
-StaticWorldCommitContext3D ProductionMppiNode::makeStaticWorldCommitContext3D() {
+StaticWorldCommitContext3D ProductionMppiWorldInputs::makeStaticWorldCommitContext3D() {
   ProductionMppiNavigation navigation;
   {
-    const auto lock = evidence_boundary_.input();
-    navigation = navigation_;
+    const auto lock = sources_.evidence_boundary.input();
+    navigation = sources_.navigation;
   }
-  const std::shared_ptr<const ExecutionPlan3D> execution = execution_supervisor_.plan();
+  const std::shared_ptr<const ExecutionPlan3D> execution =
+      sources_.execution_supervisor.plan();
   return StaticWorldCommitContext3D{
       .position = {navigation.state.x, navigation.state.y, navigation.state.z},
       .pose_revision = navigation.revision,
       .resident_route_generation =
           execution != nullptr ? execution->routeGenerationHighWater() : 0U,
-      .ready_stamp_ns = get_clock()->now().nanoseconds(),
+      .ready_stamp_ns = clock_->now().nanoseconds(),
       .navigation_valid = navigation.valid,
   };
 }
 
-void ProductionMppiNode::handleStaticWorldUpdate3D(const StaticWorldUpdate3D& update) {
+void ProductionMppiWorldInputs::handleStaticWorldUpdate3D(
+    const StaticWorldUpdate3D& update) {
   const StaticWorldRefreshRequest3D& refresh = update.request.refresh;
   const auto finish_refresh = [this, &refresh]() {
     if (!refresh.valid()) {
       return;
     }
     if (refresh.purpose == StaticWorldRefreshPurpose3D::kTrackingObjective) {
-      route_lifecycle_coordinator_->finishWorldRefresh(
+      sources_.route_lifecycle->finishWorldRefresh(
           refresh.base_route_generation,
           RouteLifecycleWorldRefreshPurpose3D::kTrackingObjective);
     } else {
-      route_lifecycle_coordinator_->finishWorldRefresh(
+      sources_.route_lifecycle->finishWorldRefresh(
           refresh.base_route_generation,
           RouteLifecycleWorldRefreshPurpose3D::kRouteExtension);
     }
@@ -125,16 +134,15 @@ void ProductionMppiNode::handleStaticWorldUpdate3D(const StaticWorldUpdate3D& up
       }
     }
     if (update.status == StaticWorldUpdateStatus3D::kRefreshSuperseded) {
-      RCLCPP_INFO(get_logger(),
-                  "STATIC_ESDF3D status=%.*s requested_generation=%" PRIu64,
+      RCLCPP_INFO(logger_, "STATIC_ESDF3D status=%.*s requested_generation=%" PRIu64,
                   static_cast<int>(status_name.size()), status_name.data(),
                   refresh.base_route_generation);
     } else if (update.status == StaticWorldUpdateStatus3D::kUnavailableNavigation ||
                update.status == StaticWorldUpdateStatus3D::kUnavailableObjective) {
-      RCLCPP_DEBUG(get_logger(), "STATIC_ESDF3D status=%.*s",
+      RCLCPP_DEBUG(logger_, "STATIC_ESDF3D status=%.*s",
                    static_cast<int>(status_name.size()), status_name.data());
     } else {
-      RCLCPP_ERROR(get_logger(),
+      RCLCPP_ERROR(logger_,
                    "STATIC_ESDF3D status=%.*s refresh_purpose=%s "
                    "base_generation=%" PRIu64,
                    static_cast<int>(status_name.size()), status_name.data(),
@@ -145,12 +153,11 @@ void ProductionMppiNode::handleStaticWorldUpdate3D(const StaticWorldUpdate3D& up
 
   const std::shared_ptr<const WorldSnapshot3D>& world_snapshot = update.world;
   if (!update.diagnostics.cache_fallback_error.empty()) {
-    RCLCPP_ERROR(get_logger(),
-                 "STATIC_ESDF_CACHE_FALLBACK reason=extract_failed error=%s",
+    RCLCPP_ERROR(logger_, "STATIC_ESDF_CACHE_FALLBACK reason=extract_failed error=%s",
                  update.diagnostics.cache_fallback_error.c_str());
   }
   if (update.diagnostics.cpu_resource_reused) {
-    RCLCPP_INFO(get_logger(),
+    RCLCPP_INFO(logger_,
                 "STATIC_ESDF3D_REUSED reason=stable_chunk_roi "
                 "dimensions=%dx%dx%d gpu_resource_reused=%s "
                 "base_generation=%" PRIu64,
@@ -161,7 +168,7 @@ void ProductionMppiNode::handleStaticWorldUpdate3D(const StaticWorldUpdate3D& up
   } else {
     const std::string_view source_name =
         staticWorldEsdfSource3DName(update.diagnostics.source);
-    RCLCPP_INFO(get_logger(),
+    RCLCPP_INFO(logger_,
                 "STATIC_ESDF3D_READY source=%.*s build_ms=%.2f voxels=%zu "
                 "dimensions=%dx%dx%d proactive_refresh=%s refresh_purpose=%s "
                 "base_generation=%" PRIu64
@@ -184,14 +191,14 @@ void ProductionMppiNode::handleStaticWorldUpdate3D(const StaticWorldUpdate3D& up
   }
 
   const std::shared_ptr<const ExecutionPlan3D> binding_execution =
-      refresh.valid() ? execution_supervisor_.plan() : nullptr;
+      refresh.valid() ? sources_.execution_supervisor.plan() : nullptr;
   const CertifiedRouteSuffix3D* const binding_route =
       binding_execution != nullptr ? binding_execution->route() : nullptr;
   const bool refresh_base_current =
       refresh.valid() && binding_route != nullptr &&
       binding_route->identity.generation == refresh.base_route_generation;
   if (refresh.valid() && !refresh_base_current) {
-    RCLCPP_INFO(get_logger(),
+    RCLCPP_INFO(logger_,
                 "STATIC_ESDF3D refresh_superseded=true "
                 "requested_generation=%" PRIu64 " resident_generation=%" PRIu64
                 " action=publish_world_without_stale_route_search",
@@ -232,11 +239,13 @@ void ProductionMppiNode::handleStaticWorldUpdate3D(const StaticWorldUpdate3D& up
   }
 
   const bool route_search_required =
-      !refresh.valid() ? vehicle_navigation_ready_.load(std::memory_order_acquire)
-                       : refresh_base_current;
+      !refresh.valid()
+          ? sources_.vehicle_navigation_ready.load(std::memory_order_acquire)
+          : refresh_base_current;
   if (route_search_required) {
     const std::shared_ptr<const ExecutionPlan3D> resident_execution =
-        binding_execution != nullptr ? binding_execution : execution_supervisor_.plan();
+        binding_execution != nullptr ? binding_execution
+                                     : sources_.execution_supervisor.plan();
     const std::uint64_t resident_route_generation =
         resident_execution != nullptr ? resident_execution->routeGenerationHighWater()
                                       : 0U;
@@ -266,10 +275,10 @@ void ProductionMppiNode::handleStaticWorldUpdate3D(const StaticWorldUpdate3D& up
             std::move(continuity_base),
             tracking_refresh ? RouteReleaseReason3D::kObjectiveChanged
                              : RouteReleaseReason3D::kNone,
-            get_clock()->now().nanoseconds());
+            clock_->now().nanoseconds());
     RoutePlanningEnqueueResult3D enqueue;
     if (transaction != nullptr) {
-      enqueue = route_lifecycle_coordinator_->enqueue(
+      enqueue = sources_.route_lifecycle->enqueue(
           RoutePlanningRequest3D{
               .transaction = transaction,
               .world_telemetry = update.telemetry,
@@ -278,19 +287,19 @@ void ProductionMppiNode::handleStaticWorldUpdate3D(const StaticWorldUpdate3D& up
           RoutePlanningQueuePolicy3D::kReplacePending);
     }
     if (transaction == nullptr) {
-      RCLCPP_ERROR(get_logger(),
+      RCLCPP_ERROR(logger_,
                    "STATIC_ROUTE_SEARCH_REQUEST "
                    "status=rejected_invalid_transaction generation=%" PRIu64,
                    request_identity.base_route_generation);
       finish_refresh();
     }
   } else if (!refresh.valid()) {
-    RCLCPP_INFO(get_logger(), "STATIC_ESDF3D_PREWARMED route_search_deferred=true "
-                              "reason=navigation_not_ready");
+    RCLCPP_INFO(logger_, "STATIC_ESDF3D_PREWARMED route_search_deferred=true "
+                         "reason=navigation_not_ready");
   }
 
   RCLCPP_INFO(
-      get_logger(),
+      logger_,
       "PRODUCTION_MPPI_ESDF3D revision=%" PRIu64 " upload_ms=%.2f dimensions=%dx%dx%d",
       world_snapshot->revision, update.telemetry.upload_ms, world_snapshot->grid.width,
       world_snapshot->grid.height, world_snapshot->grid.depth);

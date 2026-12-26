@@ -105,19 +105,10 @@ struct PlanningCycleOutcome3D;
 class ExecutionHorizonAssembler3D;
 struct HorizonCandidate3D;
 struct ProductionMppiExecutionCycle;
-struct ObservedWorldBuildRequest3D;
-struct ObservedWorldEvidenceChange3D;
-struct ObservedWorldUpdate3D;
-struct StaticWorldBuildRequest3D;
-struct StaticWorldCommitContext3D;
-struct StaticWorldRefreshRequest3D;
 struct StaticWorldResources3D;
-struct StaticWorldUpdate3D;
 enum class ProductionMppiHorizonCommitStatus : std::uint8_t;
 class ProductionMppiDiagnostics;
-class WorldPipeline3D;
-class RawWorldIngressRos3D;
-struct RawObstacleGridUpdate3D;
+class ProductionMppiWorldInputs;
 
 class ProductionMppiNode final : public rclcpp::Node {
 public:
@@ -134,23 +125,17 @@ private:
   void onAutopilotStatus(const AutopilotStatus& message);
   void onGroundContact(const AutopilotGroundContact& message);
   void onNavigationReadiness(const std_msgs::msg::Bool& message);
-  void onRawObstacleSnapshot3D(msg::RawObstacleSnapshot3D::ConstSharedPtr message,
-                               const rclcpp::MessageInfo& info);
-  void onRawObstacleDelta3D(msg::RawObstacleDelta3D::ConstSharedPtr message,
-                            const rclcpp::MessageInfo& info);
   void onLatestSensorObstacleScan(const msg::LatestSensorObstacleScan& message,
                                   const rclcpp::MessageInfo& info);
-  void queueRawWorld3D(const RawObstacleGridUpdate3D& update, double reconstruction_ms);
   void onMovingBodyEvidence(const msg::MovingBodyEvidence3D& message);
   void onMemoryStatus(const msg::ObstacleMemoryStatus& message);
+  void resolveFrameResetByRawWorld(std::uint64_t producer_instance_id,
+                                   std::uint64_t revision);
   void onAppliedControl(const msg::MppiControlFeedback& message);
   void recordAppliedControlDiscontinuityLocked() noexcept;
   void invalidateAppliedControlWitnessLocked() noexcept;
   void onNavigationObjective(const msg::NavigationObjective& message);
   void onCooperativeManeuverCommand(const msg::CooperativeManeuverCommand& message);
-  void requestStaticEsdfWork();
-  void markStaticWorldReady() noexcept;
-  void publishWorldReadiness(bool ready);
   [[nodiscard]] NavigationHealthAssessment updateNavigationHealth(
       const std::shared_ptr<const ProductionNavigationObjective>& objective,
       const std::shared_ptr<const CommittedExecutionAuthority3D>& execution_authority,
@@ -191,21 +176,6 @@ private:
       const std::shared_ptr<const ProductionNavigationObjective>& objective,
       std::int64_t now_ns);
   void logRouteLifecycleReplanOutcome3D(const RouteLifecycleReplanOutcome3D& outcome);
-  [[nodiscard]] StaticWorldBuildRequest3D
-  makeStaticWorldBuildRequest3D(const StaticWorldRefreshRequest3D& refresh);
-  [[nodiscard]] StaticWorldCommitContext3D makeStaticWorldCommitContext3D();
-  void handleStaticWorldUpdate3D(const StaticWorldUpdate3D& update);
-  [[nodiscard]] std::optional<ObservedWorldBuildRequest3D>
-  makeObservedWorldBuildRequest3D(
-      std::shared_ptr<const ProductionMppiRawWorld3D> raw_world);
-  void handleObservedWorldEvidenceChange3D(const ObservedWorldEvidenceChange3D& change);
-  void handleObservedWorldUpdate3D(const ObservedWorldUpdate3D& update);
-  [[nodiscard]] std::optional<ProprioceptiveFreeSpaceSeed3D>
-  prepareObservedExecutionEvidence3D(
-      const ProductionMppiRawWorld3D& raw_world,
-      const ProductionMppiNavigation& navigation,
-      const std::shared_ptr<const CommittedExecutionAuthority3D>& execution_authority);
-  void queueLatestObservedWorldForPose(const ProductionMppiNavigation& navigation);
   void processRouteSearch3D(RouteLifecycleUpdate3D update);
   void handleRoutePlanningRejection3D(const RoutePlanningRejection3D& rejection);
   [[nodiscard]] RouteSegmentCompletionAssessment3D
@@ -502,23 +472,15 @@ private:
   std::atomic_bool latest_sensor_evidence_identity_conflicted_{false};
   std::atomic<std::shared_ptr<const VersionedLatestSensorEvidence3D>>
       latest_sensor_evidence_;
-  bool launch_support_evaluated_{false};
-  std::optional<ProprioceptiveFreeSpaceSeed3D> launch_support_seed_;
-  std::optional<LaunchSupportContact3D> launch_support_contact_;
-  std::atomic_bool vehicle_land_contact_received_{false};
-  std::atomic_bool vehicle_land_contact_{false};
-  std::atomic_bool launch_support_confirmed_by_land_detector_{false};
   std::atomic<std::uint64_t> rejected_lidar_obstacle_scans_{0U};
-  // The transport hops into this node: the obstacle memory's snapshots and
-  // deltas, and the latest sensor scan. The receive stamp of the last raw
-  // update lets the tick split the observation age it reports.
-  TransportLatencySamples raw_delivery_ms_;
+  // The transport hop of the latest sensor scan into this node (the raw
+  // world's is the world inputs').
   TransportLatencySamples lidar_delivery_ms_;
-  std::atomic<std::int64_t> last_raw_receive_stamp_ns_{0};
   std::atomic_bool vehicle_navigation_ready_{false};
-  std::atomic_bool world_ready_{false};
-  std::unique_ptr<WorldPipeline3D> world_pipeline_;
-  std::unique_ptr<RawWorldIngressRos3D> raw_world_ingress_;
+  // The raw world, the world pipeline, the world readiness and the launch
+  // support's evidence: a class of its own, reading the node through its
+  // sources alone.
+  std::unique_ptr<ProductionMppiWorldInputs> world_inputs_;
   std::atomic<std::shared_ptr<const ProductionRouteActivationResult3D>>
       latest_route_pipeline_event_;
 
@@ -639,7 +601,6 @@ private:
   rclcpp::Subscription<msg::NavigationObjective>::SharedPtr navigation_objective_sub_;
   rclcpp::Subscription<msg::CooperativeManeuverCommand>::SharedPtr
       cooperative_command_sub_;
-  rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr world_readiness_pub_;
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr planner_health_pub_;
   rclcpp::Publisher<msg::NavigationHealth>::SharedPtr navigation_health_pub_;
   rclcpp::Publisher<msg::NavigationProgress>::SharedPtr navigation_progress_pub_;
