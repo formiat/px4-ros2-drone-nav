@@ -130,7 +130,7 @@ inline double rejectMatchesWithinNoise(const cv::Mat& grey, cv::Mat& disparity) 
 // 159 s of holds in 380); this rule brings them from 33 a frame to the noiseless 9,
 // keeping 99 percent of the hits within a voxel of the truth (r1476, r782). A
 // surface within the confident depth puts 19 rays in a voxel at 5.2 m.
-inline void rejectLoneHits(std::vector<StereoDepthReturn>& returns) {
+inline std::size_t rejectLoneHits(std::vector<StereoDepthReturn>& returns) {
   std::unordered_map<std::uint64_t, std::uint32_t> hits_by_voxel;
   const auto voxel = [](const Point3& point) {
     const auto coordinate = [](const double value) {
@@ -147,7 +147,7 @@ inline void rejectLoneHits(std::vector<StereoDepthReturn>& returns) {
       ++hits_by_voxel[voxel(stereo_return.point)];
     }
   }
-  std::erase_if(returns, [&](const StereoDepthReturn& stereo_return) {
+  return std::erase_if(returns, [&](const StereoDepthReturn& stereo_return) {
     return stereo_return.hit &&
            hits_by_voxel[voxel(stereo_return.point)] < kLoneHitVoxelLeastHits;
   });

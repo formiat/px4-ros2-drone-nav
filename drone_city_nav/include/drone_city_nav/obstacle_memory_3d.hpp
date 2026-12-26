@@ -152,6 +152,10 @@ struct ObstacleMemory3DStats {
   std::size_t warm_voxels{0U};
   std::size_t body_clusters{0U};
   std::size_t outside_endpoints{0U};
+  // The voxels of a surface the grazing rays left uncarved (K42) and the
+  // free rays ended at a surface the memory holds (K72), this scan.
+  std::size_t grazed_surface_voxels{0U};
+  std::size_t rays_ended_at_surface{0U};
   // The integration's stages on the wall clock: the rays' trace, the
   // evidence's application to the voxels, and the decay with the moving layer.
   double trace_ms{0.0};

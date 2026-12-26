@@ -316,6 +316,8 @@ ObstacleMemory3DStats ObstacleMemory3D::integrateScan(const LidarScan3DView& sca
       stats.miss_beams += traced_share.miss_beams;
       stats.surface_beams += traced_share.surface_beams;
       stats.outside_endpoints += traced_share.outside_endpoints;
+      stats.grazed_surface_voxels += traced_share.grazed_surface_voxels;
+      stats.rays_ended_at_surface += traced_share.rays_ended_at_surface;
     }
   }
   if (decay_epoch_ns_ <= 0 && scan.acquisition_stamp_ns > 0) {
@@ -898,12 +900,14 @@ void ObstacleMemory3D::integrateRay(const Point3& origin, const LidarBeam3D& bea
         return;
       }
       behind_surface = config_.free_rays_end_at_surfaces && heldSurface(cell);
+      stats.rays_ended_at_surface += behind_surface ? 1U : 0U;
       // A voxel the layer holds is kept from the grazing rays as any surface
       // is (r3061: wall voxels the layer had taken were carved away by the
       // rays along the wall, and the vehicle met the wall at 4 m/s); a body's
       // trail seen by grazing rays alone is unobserved to the layer and
       // expires with its life.
       if (grazing && grid_.isOccupied(cell) && inGrazedSurface(cell)) {
+        ++stats.grazed_surface_voxels;
         return;
       }
       recordScanEvidence(cell, false, false, scan_evidence, cursor);

@@ -78,7 +78,8 @@ void StereoDepthNode::matchIfPaired() {
       stereoDepthReturns(std::span<const std::int16_t>{disparity.ptr<std::int16_t>(),
                                                        image_width_ * image_height_},
                          image_width_, image_height_, geometry_, returns_config_);
-  stereo_depth_node_internal::rejectLoneHits(returns);
+  const std::size_t lone_hits_dropped =
+      stereo_depth_node_internal::rejectLoneHits(returns);
   // The light the frame has left (K15): the brightness headroom, the lit range over
   // the confident depth, the light share over half its lit baseline (r1227).
   const double brightness_p95 =
@@ -615,7 +616,8 @@ void StereoDepthNode::matchIfPaired() {
       "silent_patches=%zu closed=%zu silent_range_m=%.1f "
       "tof_smoky_zones=%zu smoke_faces=%zu face_range_m=%.1f "
       "face_marks_total=%zu free_dropped=%zu largest_lit=%s void=%s "
-      "within_reach=%.3f heat=%.4f heat_range_m=%.1f heat_marks_total=%zu",
+      "within_reach=%.3f heat=%.4f heat_range_m=%.1f heat_marks_total=%zu "
+      "lone_dropped=%zu",
       pairs_, hits, returns.size() - hits, tof_rays, match_ms,
       stereo_depth_node_internal::brightnessByMetreText(brightness_by_metre).c_str(),
       headroom, lit_range_m, light_share, raw_brightness, observed_share,
@@ -623,7 +625,8 @@ void StereoDepthNode::matchIfPaired() {
       unlit_surfaces, patches.size(), closed_patches, silent_range_m, smoky_zones,
       faces.size(), face_range_m, face_marks_total_, face_rays_dropped_,
       largest_text.c_str(), void_frame ? "true" : "false", matched_within_reach_share,
-      heat.has_value() ? heat->hot_share : 0.0, heat_range_m, heat_marks_total_);
+      heat.has_value() ? heat->hot_share : 0.0, heat_range_m, heat_marks_total_,
+      lone_hits_dropped);
 }
 
 } // namespace drone_city_nav

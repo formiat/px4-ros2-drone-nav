@@ -224,7 +224,7 @@ void ObstacleMemory3DWorker::process(PersistentLidarScan3D scan) {
       " queue_age_ms=%.3f integration_ms=%.3f trace_ms=%.3f apply_ms=%.3f "
       "layers_ms=%.3f transport_enqueue_ms=%.3f "
       "evidence_interval_ms=%.3f stale_acquisition=%s scan_dropped_total=%" PRIu64
-      " transport_coalesced=%s debug=%s",
+      " transport_coalesced=%s debug=%s grazed_kept=%zu rays_ended_at_surface=%zu",
       scan.acquisition_stamp_ns, scan.source_beams, stats.processed_beams,
       stats.hit_beams, stats.miss_beams, stats.surface_beams,
       stats.invalid_beams + scan.projection_invalid, scan.self_filtered,
@@ -238,7 +238,8 @@ void ObstacleMemory3DWorker::process(PersistentLidarScan3D scan) {
       stats.trace_ms, stats.apply_ms, stats.layers_ms, transport_enqueue_ms,
       1000.0 * stats.evidence_interval_s, stats.stale_acquisition ? "true" : "false",
       dropped_scans_.load(std::memory_order_relaxed),
-      transport_coalesced ? "true" : "false", scan.publish_debug ? "true" : "false");
+      transport_coalesced ? "true" : "false", scan.publish_debug ? "true" : "false",
+      stats.grazed_surface_voxels, stats.rays_ended_at_surface);
 }
 
 } // namespace drone_city_nav
