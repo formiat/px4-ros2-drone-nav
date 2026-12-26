@@ -7,6 +7,9 @@
 # complete, the true position at the goal's acknowledgement within its capture radius, the vehicle landed and
 # disarmed. The other lines are a full flight's (R3's floor, a scan with a miss, which the place by the start gives
 # none) and are printed, not judged. It accepts nothing: the acceptance stays on the workstation's GPU.
+# A flight the mission check calls void (specification A15 and A18: the simulated autopilot left, lost its IMU
+# stream, or lost its level on the pad before the stack gave it anything, which a host short of CPU does to it) is
+# no verdict on the stack: the script says FLIGHT VOID and returns 2, and CI's job flies once more.
 # The flight's output goes to log/tools/run_RUN.log, its records to log/runs/RUN/.
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -33,6 +36,10 @@ docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --shm-size 8g "${cpus
   source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash &&
   source /opt/ros_rust/local_setup.bash && make sim-urban-point-to-point-headless' > "log/tools/run_$run.log" 2>&1
 grep -E '^(OK|FAIL|NOTE|VOID): ' "log/tools/run_$run.log"
+if grep -q '^VOID: ' "log/tools/run_$run.log"; then
+  echo "FLIGHT VOID"
+  exit 2
+fi
 verdict=0
 for line in 'OK: no crash was reported' 'OK: no vehicle collided with a static world obstacle' \
             'OK: mission monitor verifies complete flight' 'OK: point-to-point mission completes every waypoint' \

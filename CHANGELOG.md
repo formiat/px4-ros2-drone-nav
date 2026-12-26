@@ -6,6 +6,13 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **A flight whose simulated autopilot lost its level on the pad is void** (specification A18). On a host that
+  gives the autopilot's process too little CPU its attitude drifts at rest, the lidar estimator follows it off the
+  pad, and a vehicle that still arms lifts on that estimate: a short flight of CI met the staging area at liftoff
+  (run 51920862486), reproduced on two CPUs of the workstation. The mission check now measures the autopilot's tilt
+  against the truth's in the first half second of the records and prints `VOID` over 2 degrees (0.25 at the 99th
+  percentile of 642 kept flights, 7 to 19 in the six that started wrong); `tools/flight_without_gpu.sh` returns 2
+  on a void flight and CI's flight job flies once more.
 - **CI replays the kept records and flies a short flight** (roadmap item 46, the owner's wording of 2026-12-18;
   [`docs/testing.md`](docs/testing.md), "Continuous Integration"). The replay gate's two records are the files
   of a release of their own, the tag `replay-bags-v1`, a storage and not the latest release (7.46 GB in five

@@ -185,6 +185,43 @@ class AutopilotImuTimeoutTest(unittest.TestCase):
                     self.assertEqual(result, 1)
                     self.assertNotIn("FAIL", stdout.getvalue() + stderr.getvalue())
 
+    def test_a_flight_whose_autopilot_lost_its_level_on_the_pad_is_void(self) -> None:
+        # r5884: on two CPUs the simulated autopilot's roll read -0.28 rad with the vehicle level on its pad,
+        # before the stack's first estimate, and the lidar estimate left the pad after it (specification A18).
+        truth = "".join(f"{11.7 + 0.004 * k:.3f},0.75,21.25,7.5,0.357,0.0,0.0,0.934,{1.0 + k}\n" for k in range(200))
+        for roll, drift, void in ((-0.284, -0.0004, True), (0.001, 0.0, False)):
+            with self.subTest(void=void), tempfile.TemporaryDirectory() as directory:
+                manifest = Path(directory) / "manifest.json"
+                manifest.write_text('{"effective_overrides": {}}', encoding="utf-8")
+                (Path(directory) / "gz_pose.csv").write_text(truth, encoding="utf-8")
+                (Path(directory) / "px4_attitude.csv").write_text(
+                    "".join(f"{11.7 + 0.004 * k:.3f},{roll + drift * k},0.001,0.05\n" for k in range(200)),
+                    encoding="utf-8")
+                argv = [str(VALIDATOR_PATH), "--ros-log", "ros.log", "--px4-log", "px4.log",
+                        "--runtime-manifest", str(manifest), "--expected-static", "false",
+                        "--lidar-profile", "3d"]
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with (
+                    mock.patch.object(sys, "argv", argv),
+                    mock.patch.object(VALIDATOR, "read_text", side_effect=lambda path: ""),
+                    contextlib.redirect_stdout(stdout),
+                    contextlib.redirect_stderr(stderr),
+                ):
+                    result = VALIDATOR.main()
+                self.assertEqual(void, stdout.getvalue().startswith("VOID: autopilot's level is "))
+                if void:
+                    self.assertEqual(result, 1)
+                    self.assertIn("19.1 deg off the truth", stdout.getvalue())
+                    self.assertNotIn("FAIL", stdout.getvalue() + stderr.getvalue())
+
+    def test_the_level_is_not_judged_without_its_records_or_on_a_moving_vehicle(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            self.assertIsNone(VALIDATOR.autopilot_tilt_off_truth_at_rest_deg(Path(directory)))
+            (Path(directory) / "px4_attitude.csv").write_text("11.7,-0.3,0.0,0.0\n", encoding="utf-8")
+            (Path(directory) / "gz_pose.csv").write_text(
+                "11.7,0.0,0.0,7.5,1.0,0.0,0.0,0.0,1.0\n11.9,0.2,0.0,7.5,1.0,0.0,0.0,0.0,2.0\n", encoding="utf-8")
+            self.assertIsNone(VALIDATOR.autopilot_tilt_off_truth_at_rest_deg(Path(directory)))
+
 
 class StepControllerBarometerTest(unittest.TestCase):
     def test_the_noiseless_sensors_stale_lines_are_the_step_controllers_alone(self) -> None:

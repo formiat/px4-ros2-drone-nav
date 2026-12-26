@@ -130,11 +130,16 @@ class CiWorkflowTest(unittest.TestCase):
         self.assertNotIn("cache-to", image["with"])
         # The flight's step is bounded, and its records are kept whatever it ends in.
         flight = next(step for step in job["steps"] if step.get("name") == "The flight")
-        self.assertEqual(8, flight["timeout-minutes"])
+        self.assertEqual(16, flight["timeout-minutes"])
         self.assertEqual(90, job["timeout-minutes"])
+        # A void flight (specification A18) is flown once more, and nothing else is.
+        self.assertEqual(["./tools/flight_without_gpu.sh r1 0.2 && exit 0", "[[ $? -eq 2 ]] || exit 1",
+                          "./tools/flight_without_gpu.sh r2 0.2"], flight["run"].strip().split("\n"))
         records = next(step for step in job["steps"] if step.get("name") == "The flight's records")
         self.assertEqual("always()", records["if"])
-        self.assertIn("log/tools/run_r1.log", records["with"]["path"])
+        self.assertIn("log/tools/run_r[12].log", records["with"]["path"])
+        # The records that say why a flight was void: the autopilot's level and the estimate beside the truth.
+        self.assertIn("log/runs/r[12]/px4_attitude.csv", records["with"]["path"])
         # The flight has no GPU: the CPU engine, the lidar set, and a verdict by R1 and R2 alone.
         tool = (REPOSITORY / "tools/flight_without_gpu.sh").read_text(encoding="utf-8")
         self.assertIn("--env MPPI_ENGINE=cpu --env MPPI_ROLLOUTS=256", tool)
@@ -143,6 +148,8 @@ class CiWorkflowTest(unittest.TestCase):
         for line in ("OK: no crash was reported", "OK: mission monitor verifies complete flight",
                      "from the goal at its acknowledgement", "OK: the vehicle landed and disarmed"):
             self.assertIn(line, tool)
+        # A void flight is told from a failed one by the script's status.
+        self.assertIn("echo \"FLIGHT VOID\"\n  exit 2", tool)
 
     def test_a_release_reads_the_ci_run_of_its_commit(self) -> None:
         # Three runs stood red on GitHub from 2026-11-25 to 2026-11-28 unread: the release's check reads the run of

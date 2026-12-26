@@ -207,21 +207,28 @@ jobs:
           python3 scripts/prepare_environment_simulation.py --environment urban_circuit_practice_01
           --runtime-map-mode no-static
           --scenario drone_city_nav/config/urban_circuit_practice_01_point_to_point_scenario.json'
+      # A flight the check calls void (specification A18: a runner short of CPU leaves the simulated autopilot
+      # without its level on the pad) is flown once more; a second void, or a failure, fails the job.
       - name: The flight
-        timeout-minutes: 8
-        run: ./tools/flight_without_gpu.sh r1 0.2
+        timeout-minutes: 16
+        run: |
+          ./tools/flight_without_gpu.sh r1 0.2 && exit 0
+          [[ $? -eq 2 ]] || exit 1
+          ./tools/flight_without_gpu.sh r2 0.2
       - name: The flight's records
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flight
           path: |
-            log/tools/run_r1.log
-            log/runs/r1/ros_drone_nav.log
-            log/runs/r1/gz_drone_nav.log
-            log/runs/r1/px4_drone_nav.log
-            log/runs/r1/manifest.json
-            log/runs/r1/gz_pose.csv
+            log/tools/run_r[12].log
+            log/runs/r[12]/ros_drone_nav.log
+            log/runs/r[12]/gz_drone_nav.log
+            log/runs/r[12]/px4_drone_nav.log
+            log/runs/r[12]/manifest.json
+            log/runs/r[12]/gz_pose.csv
+            log/runs/r[12]/px4_attitude.csv
+            log/runs/r[12]/lio_estimate.csv
           if-no-files-found: warn
 
   arm64:
