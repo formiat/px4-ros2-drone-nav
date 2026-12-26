@@ -59,6 +59,9 @@ struct ExecutedHorizonClearance3D {
   // the open. Absent when the whole remaining motion runs through observed
   // space.
   std::optional<double> unobserved_distance_m{};
+  // The sweeps whose clearance was read off the occupied voxels themselves
+  // where the field's bound read a contact (specification K130).
+  std::size_t voxel_readings{0U};
 
   [[nodiscard]] bool constrained() const noexcept {
     return available && !constrained_samples.empty();

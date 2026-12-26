@@ -247,6 +247,9 @@ struct MppiSpeedPolicyResult {
   // what is holding the vehicle back.
   double unslewed_reference_speed_mps{0.0};
   bool reference_speed_rise_limited{false};
+  // The column the vertical motion sweeps bounded the clearance's limit
+  // under what the horizon alone gave (specification K69).
+  bool vertical_column_limited{false};
   double maximum_preview_curvature_1pm{0.0};
   double target_lookahead_m{0.0};
   // The forward sensor is blind along the motion and nothing is observed

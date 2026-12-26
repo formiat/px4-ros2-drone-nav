@@ -278,6 +278,8 @@ ExecutedHorizonClearance3D measureExecutedHorizonClearance3D(
       const double clearance_m =
           sweptClearanceM(grid, occupied, first, second, footprint,
                           clearance.evidence.minimum_known_clearance_m);
+      result.voxel_readings +=
+          clearance_m > clearance.evidence.minimum_known_clearance_m ? 1U : 0U;
       result.minimum_clearance_m = std::min(result.minimum_clearance_m, clearance_m);
       if (clearance_m < constraint_clearance_m) {
         result.constrained_samples.push_back(ConstrainedHorizonSample3D{
@@ -320,6 +322,8 @@ measureRouteClearance3D(const std::span<const RouteSample3D> route,
       const double clearance_m =
           sweptClearanceM(grid, occupied, previous, sample.position, footprint,
                           clearance.evidence.minimum_known_clearance_m);
+      result.voxel_readings +=
+          clearance_m > clearance.evidence.minimum_known_clearance_m ? 1U : 0U;
       result.minimum_clearance_m = std::min(result.minimum_clearance_m, clearance_m);
       if (clearance_m < constraint_clearance_m) {
         result.constrained_samples.push_back(ConstrainedHorizonSample3D{
@@ -366,6 +370,8 @@ ExecutedHorizonClearance3D measureVerticalMotionClearance3D(
     const double clearance_m =
         sweptClearanceM(grid, occupied, first, second, footprint,
                         clearance.evidence.minimum_known_clearance_m);
+    result.voxel_readings +=
+        clearance_m > clearance.evidence.minimum_known_clearance_m ? 1U : 0U;
     result.minimum_clearance_m = std::min(result.minimum_clearance_m, clearance_m);
     if (clearance_m < constraint_clearance_m) {
       result.constrained_samples.push_back(ConstrainedHorizonSample3D{

@@ -555,6 +555,12 @@ void ProductionMppiDiagnostics::process(
     track << ",\"commanded_speed_mps\":" << commanded_speed_mps
           << ",\"actual_speed_mps\":" << actual_speed_mps << ",\"rise_limited\":"
           << (speed_policy.reference_speed_rise_limited ? "true" : "false")
+          << ",\"column_limited\":"
+          << (speed_policy.vertical_column_limited ? "true" : "false")
+          << ",\"voxel_readings\":"
+          << (snapshot.executed_horizon_clearance.has_value()
+                  ? snapshot.executed_horizon_clearance->voxel_readings
+                  : 0U)
           << ",\"limits\":{\"sensor_braking\":"
           << finiteOrNegative(speed_policy.sensor_braking_limit_mps)
           << ",\"clearance\":" << finiteOrNegative(speed_policy.clearance_limit_mps)

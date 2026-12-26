@@ -440,6 +440,7 @@ void PlannerLattice3D::placeNode(const PersistentPlannerNode3D node) const {
             unoccupied(Point3{point.x, point.y, point.z + vertical_margin_m})) {
           offset = candidate;
           placed = true;
+          ++vertical_placements_;
           break;
         }
       }
@@ -461,6 +462,7 @@ void PlannerLattice3D::placeNode(const PersistentPlannerNode3D node) const {
       (derived.x != placement.x || derived.y != placement.y ||
        derived.z != placement.z || derived.stands != placement.stands)) {
     moved_placements_.push_back(node);
+    ++moved_placements_count_;
   }
   placement = derived;
 }

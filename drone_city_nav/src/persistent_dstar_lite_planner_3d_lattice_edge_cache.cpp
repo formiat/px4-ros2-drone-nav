@@ -21,6 +21,8 @@ void PlannerLattice3D::resetEdgeStatistics() noexcept {
   raw_sweep_time_ = {};
   adaptive_edge_queries_ = 0U;
   maximum_queried_level_ = 0U;
+  vertical_placements_ = 0U;
+  moved_placements_count_ = 0U;
 }
 
 const GridBounds3D& PlannerLattice3D::bounds() const noexcept {
@@ -218,6 +220,14 @@ std::size_t PlannerLattice3D::rawEdgeValidationChecks() const noexcept {
 
 std::size_t PlannerLattice3D::adaptiveEdgeQueries() const noexcept {
   return adaptive_edge_queries_;
+}
+
+std::size_t PlannerLattice3D::verticalPlacements() const noexcept {
+  return vertical_placements_;
+}
+
+std::size_t PlannerLattice3D::movedPlacements() const noexcept {
+  return moved_placements_count_;
 }
 
 std::size_t PlannerLattice3D::maximumQueriedLevel() const noexcept {

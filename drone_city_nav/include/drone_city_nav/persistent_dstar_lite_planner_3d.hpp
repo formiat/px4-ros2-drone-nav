@@ -306,6 +306,10 @@ struct PlannerTelemetry3D {
   // left them.
   std::size_t refinements_left_to_budget{0U};
   std::size_t edges_refined_late{0U};
+  // The lattice nodes placed along the vertical with the body's margin
+  // (specification K112) and the nodes whose place moved (K113).
+  std::size_t vertical_node_placements{0U};
+  std::size_t moved_node_placements{0U};
   std::size_t adaptive_edge_queries{0U};
   std::size_t adaptive_edges_in_extracted_path{0U};
   std::size_t maximum_queried_lattice_level{0U};

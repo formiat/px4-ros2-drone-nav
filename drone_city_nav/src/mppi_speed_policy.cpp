@@ -666,6 +666,8 @@ MppiSpeedPolicyResult evaluateMppiSpeedPolicy(const MppiSpeedPolicyConfig& confi
           input.vertical_motion_clearance->constrained_samples,
           alongMotion(config, Vec3{0.0, 0.0, static_cast<double>(input.state.vz)}),
           input.esdf_evidence_age_s, input.vertical_forward_acceleration_mps2, 0.0);
+      result.vertical_column_limited =
+          vertical_limit_mps / vertical_share < result.clearance_limit_mps;
       result.clearance_limit_mps =
           std::min(result.clearance_limit_mps, vertical_limit_mps / vertical_share);
     }

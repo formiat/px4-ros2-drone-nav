@@ -640,6 +640,11 @@ public:
   [[nodiscard]] std::size_t edgeQueries() const noexcept;
   [[nodiscard]] std::size_t rawEdgeValidationChecks() const noexcept;
   [[nodiscard]] std::size_t adaptiveEdgeQueries() const noexcept;
+  // Since the statistics' reset: the nodes placed along the vertical with
+  // the body's margin (specification K112) and the nodes whose place moved,
+  // their edges forgotten (K113).
+  [[nodiscard]] std::size_t verticalPlacements() const noexcept;
+  [[nodiscard]] std::size_t movedPlacements() const noexcept;
   [[nodiscard]] std::size_t maximumQueriedLevel() const noexcept;
   // This update's refinement: the probes spent, and the blocked edges whose
   // fan the probe budget ended before every candidate was tried.
@@ -837,6 +842,9 @@ private:
   mutable std::chrono::steady_clock::duration raw_sweep_time_{};
   std::size_t adaptive_edge_queries_{0U};
   std::size_t maximum_queried_level_{0U};
+  // Counted where a node is placed, which is a const query.
+  mutable std::size_t vertical_placements_{0U};
+  mutable std::size_t moved_placements_count_{0U};
 };
 
 // The incremental backward search. It owns its labels, its open queue, and the
