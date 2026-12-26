@@ -51,9 +51,9 @@ flights of the released code. Check before flying:
   Integration"). On the workstation: the whole gate (`./tools/gates.sh`,
   which runs what CI's x86-64 job runs, with the GPU's tests the runners
   leave out) and the replay of the kept bags (`./tools/gates.sh --replay`,
-  which no runner can run), each ending `X=0` on this commit. On GitHub:
+  which a runner runs with no GPU and so without the plan's path), each ending `X=0` on this commit. On GitHub:
   the commit is on `origin/main` and its run of the `CI` workflow has ended
-  in success, both jobs (x86-64 and arm64):
+  in success, every job (x86-64, arm64 and, on main, the flight):
 
   ```bash
   gh run list --workflow CI --commit "$(git rev-parse HEAD)" --json status,conclusion,url

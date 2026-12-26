@@ -43,10 +43,11 @@ sensor set:
 
 Its verdict compares the replay's outputs with the flight's; read
 `log/tools/replay/RUN/stack/ros_replay.log` beside it for errors the
-verdict does not look at. The two bags are kept on the host that records
-them (`log/tools/replay/regression/`), not under git
-([testing.md](../testing.md), "Continuous Integration"); a checkout
-without them records its own with `RECORD_STACK_BAG=true`.
+verdict does not look at. The two bags are not under git: they are the
+files of a release of their own, and a checkout takes them with
+`python3 tools/replay_bags.py fetch --dest log/tools/replay/regression`
+([testing.md](../testing.md), "Continuous Integration"), or records its own
+with `RECORD_STACK_BAG=true`.
 
 The same checks, the replay excepted, run as continuous integration
 ([ci.yml](../../.github/workflows/ci.yml)).

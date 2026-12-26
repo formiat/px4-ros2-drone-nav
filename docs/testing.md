@@ -86,6 +86,7 @@ pinned by its commit.
 | Job | Runner | What it checks |
 |---|---|---|
 | `x86-64` | `ubuntu-24.04` | the dev image (`docker/Dockerfile`, stage `dev`, with the layer cache of Actions); the format of every tracked C++ file (`scripts/check_cpp_quality.sh --all --format`); `make build` with the CUDA MPPI compiled; `make test` without `mppi_control_sequence_test_current` and `mppi_engine_parity_test`, which need a CUDA device (`CTEST_EXCLUDE`); `make test-scripts`; clang-tidy and cppcheck on the C++ files the push or the pull request changes (`QUALITY_BASE`); the replay gate without a GPU on both kept records (`tools/replay_without_gpu.sh`) |
+| `flight` | `ubuntu-24.04`, on a push to main | the autopilot cloned and built, the dev image from the `x86-64` job's cache, the workspace built, the Urban location's assets fetched, and one short flight of the lidar set with no GPU, judged by R1 and R2 (`tools/flight_without_gpu.sh r1 0.2`); the flight's records are the run's artifact |
 | `arm64` | `ubuntu-24.04-arm` | the onboard image, the Rust layer over it, the package without the simulator and the flight supervisor built in it, their unit tests (`tools/onboard_image.sh --arm64`) |
 
 Every check runs in the image as the runner's user, with a home it may
@@ -121,8 +122,25 @@ of 8192 rollouts takes 4 to 6 s and the planner makes a few hundred ticks a
 replay where the GPU's makes 5800 to 14 600, so the workstation's gate
 stays what replays the planner's path at the flight's rate.
 
-What CI does not check: every flight (no runner has a GPU, and the
-acceptance series stay on the workstation). Three script tests
+**The flight in CI** (roadmap item 46, since 2026-12-25). Measured first, on
+four CPUs of the workstation with no GPU and the simulator rendering in
+software: the lidar's scans come at their own 10 a simulated second at
+factors of 0.5, 0.2 and 0.1; the stereo pair's frames reach the estimator at
+2.9, 5.2 and 6.9 of 7.5 a second, so the flight is the lidar set's. The
+planner flies on the CPU engine at 256 rollouts (at the configuration's 8192
+a tick takes seconds), to a goal 12 m from the start, a point of a kept
+flight's true path, at a factor of 0.2. The verdict is R1's and R2's lines
+of the mission check alone: no crash and no collision, the mission complete,
+the true position at the goal's acknowledgement within its capture radius,
+the vehicle landed and disarmed. The check's other lines are a full
+flight's and are printed, not judged: R3's floor, and a scan with a miss,
+which the place by the start gives none (the kept flight on the GPU reads
+none there either). The flight accepts nothing. On a runner it takes 220 s,
+its job 41 to 44 minutes; both are bounded at twice that.
+
+What CI does not check: the acceptance, and every flight of the stereo set
+(no runner has a GPU, and the acceptance series stay on the workstation).
+Three script tests
 more skip than on the workstation: the world's magnetic field against the
 autopilot's model tables, which are in `external/PX4-Autopilot`, which the
 jobs do not clone, and the two that derive the flight's core masks on the

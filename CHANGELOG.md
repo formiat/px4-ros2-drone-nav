@@ -6,6 +6,30 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **CI replays the kept records and flies a short flight** (roadmap item 46, the owner's wording of 2026-12-18;
+  [`docs/testing.md`](docs/testing.md), "Continuous Integration"). The replay gate's two records are the files
+  of a release of their own, the tag `replay-bags-v1`, a storage and not the latest release (7.46 GB in five
+  parts, each with its SHA-256; `tools/replay_bags.py` and `tools/replay_bags_manifest.json`). The x86-64 job
+  fetches them, checks every digest and replays each with no GPU, the MPPI on its CPU engine
+  (`tools/replay_without_gpu.sh`): the lidar record at its own rate, the stereo record at 0.25, the runner
+  reading the workstation's own figures (0.016 and 0.023 m at p95). A new job flies one short flight of the lidar
+  set on a push to main, the simulator rendering in software, judged by R1 and R2
+  (`tools/flight_without_gpu.sh`); it accepts nothing. Measured before it: the lidar's scans come at their own
+  rate without a GPU, the stereo pair's frames do not (2.9 to 6.9 of 7.5 a simulated second), and the replay
+  without a GPU judges the estimators, not the plan.
+- **The launch's waits are seconds of simulation in a slowed flight** (specification K135). The waits before
+  the autopilot's parameters and before the stack's launch were wall seconds at every factor. At a factor of 0.2
+  the stack was launched 1.6 s of simulation after the autopilot: the lidar estimate moved while the vehicle
+  stood on its pad, and one flight lifted off on the tilt that had spoiled and met the ground (r5858, a flight
+  with no GPU on four CPUs). The wall wait is now the value over the factor where the factor is under 1. A
+  flight of the stereo set at 0.8 waits 10 s where it waited 8. Flown after it: Urban five and five without a
+  failed line (r5867 to r5880).
+- **The CUDA preflight is skipped for the MPPI's CPU engine** (`MPPI_ENGINE=cpu`): a host with no GPU flies it.
+- **An explicit build yields the CPU to the desktop** (`scripts/container_run.sh`, the owner's patch): the
+  container of `make build`, `colcon build` or a compiler's command is started under the host's
+  `background.slice`; a flight keeps the usual weight.
+- CI starts no run on the tag of a storage release (`replay-bags-*`, `environment-assets-*`).
+
 ## v0.11.0 (2026-12-25)
 
 The failsafe's last layer, an inspection round an object, and a lidar estimate held where its scans say nothing.

@@ -72,7 +72,9 @@ reached when all of the following hold on one commit:
    than 3 percent, on a stand in a shaft's throat: the register's row on
    the holds at surfaces.)
 5. **People can come in.** Item 46 runs (the build, the tests, the replay
-   gate and a short flight). Item 49's guide and map are written on the
+   gate and a short flight; since 2026-12-25 the replay of both kept records
+   and a short flight of the lidar set run on GitHub, the item's wording
+   met). Item 49's guide and map are written on the
    release's code. Item 57's benchmark is published with this stack as its
    baseline; another stack's table is that item's completion and does not
    hold the release. Item 58's report stands complete in the repository; its
@@ -2627,7 +2629,7 @@ with its figures.
 gate's two bags (7.1 GB: r2918 on the lidar 1.3 GB, r4868 on the stereo set
 5.8 GB) go out as a release of their own, a storage and no release of the
 code, in the manner of the `environment-assets-*` tags; a release's file is
-2 GB at the most, so each bag is cut. Not done yet.
+2 GB at the most, so each bag is cut. Done on 2026-12-25 (below).
 
 **The jobs written and checked locally on 2026-11-25**
 (`.github/workflows/ci.yml`; [`testing.md`](testing.md), "Continuous
@@ -2664,8 +2666,68 @@ image as a user it does not know; `HOME=/tmp` as the x86-64 steps have it);
 two script tests derived the flight's core masks on the CPUs of a 16-CPU host
 and the runners have four (they skip there).
 
-Left: the replay gate in CI (its bags are not under git), the flight on a GPU
-runner (no free one).
+**The replay gate and a flight in CI, 2026-12-25** (the goal of 2026-12-18
+on CI and the code's hygiene, part 1; `73c5d14d` to `1e30f034`;
+[`testing.md`](testing.md), "Continuous Integration"). Not yet in a release (after v0.11.0).
+The item is met in the owner's wording of 2026-12-18; it is a recurring
+workstream and keeps its place.
+
+- **The records are a release of their own.** The tag `replay-bags-v1`, a
+  storage and not the latest release: r2918 (the lidar set) and r4868 (the
+  stereo set), 7.46 GB in five parts of 1.9 GB at the most, each part's and
+  each file's size and SHA-256 in `tools/replay_bags_manifest.json`
+  (`tools/replay_bags.py` packs, fetches and checks). Fetched into an empty
+  directory and compared with the kept records: identical; the gate's replay
+  on the fetched copy passes. The stereo record carries frames of the Urban
+  location, which item 57's stage 0 found free to redistribute (CC-BY-4.0;
+  the release's text carries the attribution); neither record carries a host
+  name, a user name or a path.
+- **The replay without a GPU, measured first** on four CPUs of the
+  workstation, the MPPI on its CPU engine (`tools/replay_without_gpu.sh`):
+  the lidar record passes K62 at its own rate with the gate's own figures
+  (0.016 m at p95); the stereo record diverges at 0.8, reads 0.059 m at 0.5
+  and the gate's own 0.023 m at 0.35 and 0.25. The x86-64 job takes the
+  records from the Actions cache (5.4 GB under zstd beside the dev image's
+  3 GB of the repository's 10) or from the release, checks every digest and
+  replays the lidar record at 1.0 (232 s) and the stereo record at 0.25
+  (1372 s): the runner read the workstation's figures, 0.016 and 0.023 m,
+  in both runs. A copy of the lidar record with 0.5 m/s^2 added to its
+  accelerometer fails the step (0.465 m). The job takes 72 minutes with the
+  replays.
+- **Do the sensors render without a GPU: the lidar's do, the pair's do
+  not.** On four CPUs, the simulator rendering in software (r5847 to r5852):
+  the lidar's scans come at 10.0 of 10 a simulated second at factors of 0.5,
+  0.2 and 0.1; the stereo pair's frames reach the estimator at 2.9, 5.2 and
+  6.9 of 7.5 a second at the same factors. The planner on the CPU engine at
+  the configuration's 8192 rollouts takes 3.3 to 4.8 s a tick and flies
+  nothing; at 256 rollouts (the count r2482 flew on a CPU) a tick takes
+  178 ms and a flight of 13 m to a goal by the start passes R1 and R2 in
+  three minutes (r5853, r5856, r5857 at 0.5; r5860, r5861 at 0.2).
+- **The flight in CI.** A job of its own on a push to main
+  (`tools/flight_without_gpu.sh`): the autopilot cloned and built, the dev
+  image from the x86-64 job's cache, the Urban location's assets fetched,
+  the lidar set flown at 0.2 and judged by R1 and R2 alone; its records are
+  the run's artifact. Two runs on two commits, one after the other
+  (51846636507 on `43d6af2f`, 51855161536 on `1e30f034`): the flight passed
+  in both, the true position 0.74 and 0.38 m from the goal, the step 221 and
+  222 s, the job 44 and 41 minutes (bounded at twice that). It accepts
+  nothing.
+- **Found on the way and repaired** (specification K135, `fd0108c9`): the
+  launch's waits were wall seconds at every factor. At 0.2 the stack met an
+  autopilot 1.6 s of simulation old, the lidar estimate moved while the
+  vehicle stood on its pad (four runs of four), and r5858 lifted off on the
+  tilt it had spoiled and met the ground. The waits are simulation seconds
+  in a slowed flight now. After it: the flight with no GPU at 0.2 twice,
+  Urban five and five (r5867 to r5880: no failed line; 1.396 and 2.276 m/s)
+  and the finals world on the lidar (r5862 to r5864: two goals of three,
+  the third the maze's lower level; the register's row).
+
+Not built, and why: a flight of the stereo set in CI (the pair does not
+render at its rate in software); the plan's path in CI's replay (a few
+hundred ticks on the CPU engine where the GPU's makes 5800 to 14 600), which
+the workstation's gate replays. Not read: what makes the runner's checkout
+differ from its commit to `git status` in the flight job (two lines of the
+mission check outside R1 and R2).
 
 **The runs read on 2026-12-18** (the owner's question whether CI flaps): of
 95 runs since 2026-11-25, 83 ended in success, 9 were cancelled by the push
