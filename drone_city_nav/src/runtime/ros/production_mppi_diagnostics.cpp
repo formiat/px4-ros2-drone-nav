@@ -1,3 +1,5 @@
+#include "production_mppi_diagnostics.hpp"
+
 #include "drone_city_nav/json_output.hpp"
 #include "drone_city_nav/mppi/mppi_control_sequence.hpp"
 
@@ -9,13 +11,13 @@
 #include <limits>
 #include <numeric>
 #include <sstream>
+#include <utility>
 
 #include "navigation_diagnostics_sink.hpp"
 #include "production_mppi_cooperative_diagnostics.hpp"
+#include "production_mppi_diagnostics_format.hpp"
 #include "production_mppi_diagnostics_snapshot.hpp"
 #include "production_mppi_execution_diagnostics.hpp"
-#include "production_mppi_node.hpp"
-#include "production_mppi_node_diagnostics_format.hpp"
 
 namespace drone_city_nav {
 
@@ -57,7 +59,43 @@ void writeHeading(JsonOutputStream& out, const std::optional<double> heading_rad
 
 } // namespace
 
-void ProductionMppiNode::processDiagnostics(
+ProductionMppiDiagnostics::ProductionMppiDiagnostics(
+    const ProductionMppiConfig& config, rclcpp::Clock::SharedPtr clock,
+    rclcpp::Logger logger, ProductionMppiDiagnosticsPublishers publishers,
+    ProductionMppiDiagnosticsSources sources)
+    : config_{config},
+      clock_{std::move(clock)},
+      logger_{std::move(logger)},
+      publishers_{std::move(publishers)},
+      sources_{std::move(sources)},
+      sink_{std::make_unique<NavigationDiagnosticsSink>(
+          NavigationDiagnosticsSinkConfig{
+              .output_directory = config_.diagnostics.output_dir,
+              .file_period_ns = config_.diagnostics.file_period_ns,
+              .flush_period =
+                  std::chrono::duration<double>{config_.diagnostics.flush_period_s},
+              .error_ring_capacity = config_.diagnostics.error_ring_capacity,
+              .configured_rollouts = config_.control.mppi.rollouts,
+              .deadline_ms = config_.planning.deadline_ms,
+          },
+          [this](const ProductionMppiDiagnosticsSnapshot& snapshot) {
+            process(snapshot);
+          },
+          [this](const std::exception_ptr& failure) {
+            try {
+              std::rethrow_exception(failure);
+            } catch (const std::exception& error) {
+              RCLCPP_ERROR(logger_, "NAVIGATION_DIAGNOSTICS failure: %s", error.what());
+            } catch (...) {
+              RCLCPP_ERROR(logger_,
+                           "NAVIGATION_DIAGNOSTICS failure: unknown exception");
+            }
+          })} {
+}
+
+ProductionMppiDiagnostics::~ProductionMppiDiagnostics() = default;
+
+void ProductionMppiDiagnostics::process(
     const ProductionMppiDiagnosticsSnapshot& snapshot) {
   const mppi::MppiTickInput& input = snapshot.input;
   const mppi::MppiTickResult& result = snapshot.result;
@@ -103,7 +141,7 @@ void ProductionMppiNode::processDiagnostics(
                              std::chrono::steady_clock::now() - rviz_started)
                              .count();
 
-  logDiagnosticsEvents(snapshot, route_constraint);
+  logEvents(snapshot, route_constraint);
 
   std::ostringstream line;
   line << std::fixed << std::setprecision(3)
@@ -116,11 +154,12 @@ void ProductionMppiNode::processDiagnostics(
        << snapshot.observation_age_ms
        // The observation age split: what the transport took to deliver the
        // last raw update, and how long ago this node received it.
-       << " raw_delivery_ms=" << raw_delivery_ms_.last() << " raw_receive_age_ms="
-       << 1.0e-6 * static_cast<double>(
-                       get_clock()->now().nanoseconds() -
-                       last_raw_receive_stamp_ns_.load(std::memory_order_relaxed))
-       << " lidar_delivery_ms=" << lidar_delivery_ms_.last()
+       << " raw_delivery_ms=" << sources_.raw_delivery_ms.last()
+       << " raw_receive_age_ms="
+       << 1.0e-6 * static_cast<double>(clock_->now().nanoseconds() -
+                                       sources_.last_raw_receive_stamp_ns.load(
+                                           std::memory_order_relaxed))
+       << " lidar_delivery_ms=" << sources_.lidar_delivery_ms.last()
        << " esdf_content_age_ms=" << snapshot.esdf_age_ms
        << " local_world_generation=" << world.local_world_generation.generation
        << " control_feedback_age_ms=" << snapshot.control_feedback_age_ms
@@ -418,18 +457,18 @@ void ProductionMppiNode::processDiagnostics(
        << materialization_telemetry.candidate_validation_ms
        << " route_fingerprint=" << route_candidate.fingerprint
        << " esdf_upload_ms=" << snapshot.world_build.upload_ms
-       << " dropped_diagnostics=" << diagnostics_sink_->droppedSnapshots();
-  const std::int64_t now_ns = get_clock()->now().nanoseconds();
-  if (now_ns - last_diagnostics_info_stamp_ns_ >= config_.diagnostics.info_period_ns) {
-    RCLCPP_INFO(get_logger(), "%s", line.str().c_str());
+       << " dropped_diagnostics=" << sink_->droppedSnapshots();
+  const std::int64_t now_ns = clock_->now().nanoseconds();
+  if (now_ns - last_info_stamp_ns_ >= config_.diagnostics.info_period_ns) {
+    RCLCPP_INFO(logger_, "%s", line.str().c_str());
     std_msgs::msg::String status;
     status.data = line.str();
-    status_pub_->publish(status);
-    last_diagnostics_info_stamp_ns_ = now_ns;
+    publishers_.status->publish(status);
+    last_info_stamp_ns_ = now_ns;
   }
   const bool diagnostics_error = result.altitude_envelope_violation;
   const NavigationDiagnosticsFileRecordDecision file_record =
-      diagnostics_sink_->assessFileRecord(now_ns, diagnostics_error);
+      sink_->assessFileRecord(now_ns, diagnostics_error);
   const DiagnosticsTickView view{
       .snapshot = snapshot,
       .input = input,
@@ -457,7 +496,7 @@ void ProductionMppiNode::processDiagnostics(
       .now_ns = now_ns,
   };
   if (file_record.required) {
-    writeDiagnosticsFileRecord(view, file_record);
+    writeFileRecord(view, file_record);
   }
   {
     // One compact line per tick. The full record above is far too large to
@@ -565,9 +604,9 @@ void ProductionMppiNode::processDiagnostics(
     writeHeading(track, routeHeadingAheadRad(input.route, input.initial_state,
                                              std::max(2.0, actual_speed_mps * 1.5)));
     track << "}\n";
-    diagnostics_sink_->appendTrackRecord(track.str());
+    sink_->appendTrackRecord(track.str());
   }
-  diagnostics_sink_->flushFileIfDue();
+  sink_->flushFileIfDue();
   if (now_ns - last_summary_stamp_ns_ >= 5000000000LL) {
     publishSummary();
     last_summary_stamp_ns_ = now_ns;

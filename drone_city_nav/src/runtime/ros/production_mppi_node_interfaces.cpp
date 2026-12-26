@@ -11,8 +11,8 @@
 
 #include "execution_horizon_assembler_3d.hpp"
 #include "mppi_controller_3d.hpp"
-#include "navigation_diagnostics_sink.hpp"
 #include "planning_cycle_coordinator_3d.hpp"
+#include "production_mppi_diagnostics.hpp"
 #include "production_mppi_node.hpp"
 #include "production_mppi_raw_input_internal.hpp"
 #include "raw_world_ingress_ros_3d.hpp"
@@ -24,30 +24,6 @@ namespace drone_city_nav {
 
 void ProductionMppiNode::initializeRuntimeInterfaces(
     StaticWorldResources3D&& static_world_resources) {
-  diagnostics_sink_ = std::make_unique<NavigationDiagnosticsSink>(
-      NavigationDiagnosticsSinkConfig{
-          .output_directory = config_.diagnostics.output_dir,
-          .file_period_ns = config_.diagnostics.file_period_ns,
-          .flush_period =
-              std::chrono::duration<double>{config_.diagnostics.flush_period_s},
-          .error_ring_capacity = config_.diagnostics.error_ring_capacity,
-          .configured_rollouts = config_.control.mppi.rollouts,
-          .deadline_ms = config_.planning.deadline_ms,
-      },
-      [this](const ProductionMppiDiagnosticsSnapshot& snapshot) {
-        processDiagnostics(snapshot);
-      },
-      [this](const std::exception_ptr& failure) {
-        try {
-          std::rethrow_exception(failure);
-        } catch (const std::exception& error) {
-          RCLCPP_ERROR(get_logger(), "NAVIGATION_DIAGNOSTICS failure: %s",
-                       error.what());
-        } catch (...) {
-          RCLCPP_ERROR(get_logger(),
-                       "NAVIGATION_DIAGNOSTICS failure: unknown exception");
-        }
-      });
   const WorldPipeline3D::ProcessingFailureHandler world_failure_handler =
       [this](const std::exception_ptr& failure) {
         try {
@@ -709,12 +685,49 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
       input_subscription_options);
   createCooperativeTrafficInterfaces(input_subscription_options);
 
-  path_pub_ = create_publisher<nav_msgs::msg::Path>(config_.diagnostics.topics.path,
-                                                    rclcpp::QoS{1}.reliable());
-  markers_pub_ = create_publisher<visualization_msgs::msg::MarkerArray>(
-      config_.diagnostics.topics.markers, rclcpp::QoS{1}.reliable());
-  status_pub_ = create_publisher<std_msgs::msg::String>(
+  // The diagnostics' publishers are made here, in the order they always were,
+  // and handed over: the node stays the ROS boundary.
+  ProductionMppiDiagnosticsPublishers diagnostics_publishers;
+  diagnostics_publishers.path = create_publisher<nav_msgs::msg::Path>(
+      config_.diagnostics.topics.path, rclcpp::QoS{1}.reliable());
+  diagnostics_publishers.markers =
+      create_publisher<visualization_msgs::msg::MarkerArray>(
+          config_.diagnostics.topics.markers, rclcpp::QoS{1}.reliable());
+  diagnostics_publishers.status = create_publisher<std_msgs::msg::String>(
       config_.diagnostics.topics.status, rclcpp::QoS{10}.best_effort());
+  diagnostics_ = std::make_unique<ProductionMppiDiagnostics>(
+      config_, get_clock(), get_logger(), std::move(diagnostics_publishers),
+      ProductionMppiDiagnosticsSources{
+          .mission_goal = mission_goal_,
+          .raw_delivery_ms = raw_delivery_ms_,
+          .lidar_delivery_ms = lidar_delivery_ms_,
+          .last_raw_receive_stamp_ns = last_raw_receive_stamp_ns_,
+          .summary =
+              [this]() {
+                return ProductionMppiSummarySources{
+                    .world = world_pipeline_->statistics(),
+                    .route_planning = route_lifecycle_coordinator_->statistics(),
+                    .planner_update_latency =
+                        route_lifecycle_coordinator_->plannerUpdateLatencyStatistics(),
+                    .route_lead_time =
+                        route_lifecycle_coordinator_->planningLatencyStatistics(),
+                    .planning_workers = planning_worker_pool_
+                                            ? planning_worker_pool_->snapshot()
+                                            : BoundedWorkerPoolSnapshot{},
+                    .world_workers = world_worker_pool_ ? world_worker_pool_->snapshot()
+                                                        : BoundedWorkerPoolSnapshot{},
+                    .horizon_publications =
+                        horizon_publications_.load(std::memory_order_relaxed),
+                    .horizon_commit_rejections =
+                        horizon_commit_rejections_.load(std::memory_order_relaxed),
+                    .horizon_supersession_deferrals =
+                        horizon_supersession_deferrals_.load(std::memory_order_relaxed),
+                    .horizon_supersession_grace_replacements =
+                        horizon_supersession_grace_replacements_.load(
+                            std::memory_order_relaxed),
+                };
+              },
+      });
   world_readiness_pub_ = create_publisher<std_msgs::msg::Bool>(
       config_.diagnostics.topics.world_readiness,
       rclcpp::QoS{1}.reliable().transient_local());
@@ -742,7 +755,7 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
     planner_health_pub_->publish(heartbeat);
   });
 
-  diagnostics_sink_->start();
+  diagnostics_->sink().start();
   route_lifecycle_coordinator_->start();
   world_pipeline_->start();
   if (config_.planning.planning_tick_phase_offset_s > 0.0) {

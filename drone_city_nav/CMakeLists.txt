@@ -1364,11 +1364,11 @@ enable_project_warnings(multi_vehicle_diagnostics_mux_node)
     src/runtime/ros/production_mppi_node_static_extension.cpp
     src/runtime/ros/production_mppi_node_route_planning.cpp
     src/runtime/ros/production_mppi_node_route_lifecycle.cpp
-    src/runtime/ros/production_mppi_node_diagnostics.cpp
-    src/runtime/ros/production_mppi_node_diagnostics_record.cpp
-    src/runtime/ros/production_mppi_node_diagnostics_events.cpp
-    src/runtime/ros/production_mppi_node_diagnostics_runtime.cpp
-    src/runtime/ros/production_mppi_node_summary.cpp
+    src/runtime/ros/production_mppi_diagnostics.cpp
+    src/runtime/ros/production_mppi_diagnostics_record.cpp
+    src/runtime/ros/production_mppi_diagnostics_events.cpp
+    src/runtime/ros/production_mppi_diagnostics_rviz.cpp
+    src/runtime/ros/production_mppi_diagnostics_summary.cpp
     src/runtime/ros/production_mppi_node_execution.cpp
     src/runtime/ros/production_mppi_node_execution_publication.cpp
     src/runtime/ros/production_mppi_node_execution_holds.cpp

@@ -74,7 +74,7 @@ class Stage6WorldGenerationContractTest(unittest.TestCase):
         self.assertIn("action=retry_next_tick", controller_adapter)
 
     def test_lane_and_generation_backpressure_are_diagnostic(self) -> None:
-        diagnostics = (ROS_RUNTIME / "production_mppi_node_summary.cpp").read_text(
+        diagnostics = (ROS_RUNTIME / "production_mppi_diagnostics_summary.cpp").read_text(
             encoding="utf-8"
         )
 

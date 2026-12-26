@@ -1,5 +1,7 @@
 #pragma once
 
+#include "drone_city_nav/route_3d.hpp"
+
 #include <cmath>
 #include <cstdint>
 #include <span>
@@ -8,9 +10,12 @@
 #include <string_view>
 
 #include "production_mppi_diagnostics_snapshot.hpp"
-#include "production_mppi_node.hpp"
 
 namespace drone_city_nav {
+
+[[nodiscard]] const char*
+productionPlanningSearchKindName(ProductionPlanningSearchKind kind) noexcept;
+
 namespace {
 
 [[nodiscard]] inline double finiteOrNegative(const double value) noexcept {
@@ -241,7 +246,7 @@ trackingErrorTubeJsonFields(const CertifiedRouteSuffix3D* const execution_route)
 } // namespace
 
 // The tick's derived values the diagnostics' writers read: built once a tick
-// by processDiagnostics, read by the file record's writer in its own source.
+// by the diagnostics' process, read by the file record's writer in its own source.
 struct DiagnosticsTickView {
   const ProductionMppiDiagnosticsSnapshot& snapshot;
   const mppi::MppiTickInput& input;

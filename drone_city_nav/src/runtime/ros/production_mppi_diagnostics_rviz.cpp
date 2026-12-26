@@ -5,21 +5,21 @@
 #include <span>
 #include <string>
 
+#include "production_mppi_diagnostics.hpp"
 #include "production_mppi_diagnostics_snapshot.hpp"
-#include "production_mppi_node.hpp"
 
 namespace drone_city_nav {
 
-void ProductionMppiNode::publishRviz(
+void ProductionMppiDiagnostics::publishRviz(
     const ProductionMppiDiagnosticsSnapshot& snapshot) {
   if (!snapshot.rviz.has_value()) {
     return;
   }
   const std::shared_ptr<const ProductionNavigationObjective>& objective =
       snapshot.objective;
-  const Point3 mission_goal = objective ? objective->goal : mission_goal_;
+  const Point3 mission_goal = objective ? objective->goal : sources_.mission_goal;
   const ProductionMppiRvizSnapshot& rviz = *snapshot.rviz;
-  const auto stamp = now();
+  const auto stamp = clock_->now();
   nav_msgs::msg::Path path;
   path.header.frame_id = config_.world.frame_id;
   path.header.stamp = stamp;
@@ -34,7 +34,7 @@ void ProductionMppiNode::publishRviz(
     pose.pose.orientation.w = 1.0;
     path.poses.push_back(pose);
   }
-  path_pub_->publish(path);
+  publishers_.path->publish(path);
 
   const std::span<const mppi::State> previous_horizon{rviz.previous_horizon};
   const std::span<const mppi::State> execution_horizon{rviz.execution_horizon};
@@ -66,7 +66,7 @@ void ProductionMppiNode::publishRviz(
   };
   const visualization_msgs::msg::MarkerArray markers =
       buildMppiDebugMarkers(marker_input);
-  markers_pub_->publish(markers);
+  publishers_.markers->publish(markers);
 }
 
 } // namespace drone_city_nav

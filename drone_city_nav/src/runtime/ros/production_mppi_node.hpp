@@ -114,16 +114,10 @@ struct StaticWorldRefreshRequest3D;
 struct StaticWorldResources3D;
 struct StaticWorldUpdate3D;
 enum class ProductionMppiHorizonCommitStatus : std::uint8_t;
-class NavigationDiagnosticsSink;
+class ProductionMppiDiagnostics;
 class WorldPipeline3D;
 class RawWorldIngressRos3D;
 struct RawObstacleGridUpdate3D;
-
-[[nodiscard]] const char*
-productionPlanningSearchKindName(ProductionPlanningSearchKind kind) noexcept;
-
-struct DiagnosticsTickView;
-struct NavigationDiagnosticsFileRecordDecision;
 
 class ProductionMppiNode final : public rclcpp::Node {
 public:
@@ -259,14 +253,6 @@ private:
   void finalizePlanningTick(const ProductionMppiPlanningTickFinalization& finalization);
   [[nodiscard]] std::optional<MppiControllerResult3D>
   runPlanningController(ProductionMppiControllerTick tick);
-  void processDiagnostics(const ProductionMppiDiagnosticsSnapshot& snapshot);
-  void writeDiagnosticsFileRecord(
-      const DiagnosticsTickView& view,
-      const NavigationDiagnosticsFileRecordDecision& file_record);
-  void logDiagnosticsEvents(const ProductionMppiDiagnosticsSnapshot& snapshot,
-                            const ConstrainedRouteObservation& route_constraint);
-  void publishRviz(const ProductionMppiDiagnosticsSnapshot& snapshot);
-  void publishSummary();
   [[nodiscard]] ProductionMppiExecutionPublication publishExecutionHorizon(
       const mppi::MppiTickInput& input, const mppi::MppiTickResult& result,
       const WorldSnapshot3D& world,
@@ -385,8 +371,6 @@ private:
   const ProductionMppiConfig config_;
   Point3 mission_goal_{216.0, 378.0, 18.0};
   std::int64_t last_rviz_stamp_ns_{0};
-  std::int64_t last_diagnostics_info_stamp_ns_{0};
-  std::optional<ConstrainedRouteObservation> last_route_constraint_observation_;
 
   std::unique_ptr<NavigationHealthSupervisor> navigation_health_supervisor_;
   std::unique_ptr<MissionWaypointSequence> mission_waypoint_sequence_;
@@ -565,8 +549,9 @@ private:
   std::uint64_t navigation_health_sequence_{0U};
   std::optional<NavigationHealthAssessment> last_navigation_health_assessment_;
   std::uint64_t mission_waypoint_acknowledgement_sequence_{0U};
-  std::int64_t last_summary_stamp_ns_{0};
-  std::unique_ptr<NavigationDiagnosticsSink> diagnostics_sink_;
+  // The tick's line, its records, the events, RViz and the summary: a class of
+  // its own, fed by snapshots and reading the node through its sources alone.
+  std::unique_ptr<ProductionMppiDiagnostics> diagnostics_;
 
   rclcpp::CallbackGroup::SharedPtr input_callback_group_;
   rclcpp::CallbackGroup::SharedPtr sensor_evidence_callback_group_;
@@ -654,9 +639,6 @@ private:
   rclcpp::Subscription<msg::NavigationObjective>::SharedPtr navigation_objective_sub_;
   rclcpp::Subscription<msg::CooperativeManeuverCommand>::SharedPtr
       cooperative_command_sub_;
-  rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr path_pub_;
-  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr markers_pub_;
-  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_pub_;
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr world_readiness_pub_;
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr planner_health_pub_;
   rclcpp::Publisher<msg::NavigationHealth>::SharedPtr navigation_health_pub_;

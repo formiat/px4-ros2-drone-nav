@@ -12,17 +12,17 @@
 
 #include "navigation_diagnostics_sink.hpp"
 #include "production_mppi_cooperative_diagnostics.hpp"
+#include "production_mppi_diagnostics.hpp"
+#include "production_mppi_diagnostics_format.hpp"
 #include "production_mppi_diagnostics_snapshot.hpp"
 #include "production_mppi_execution_diagnostics.hpp"
-#include "production_mppi_node.hpp"
-#include "production_mppi_node_diagnostics_format.hpp"
 
 namespace drone_city_nav {
 
 // The tick's full record for the diagnostics file, written when the sink asks
 // for one (moved whole from processDiagnostics on 2026-11-02, the source size
 // contract): every value is the tick view's.
-void ProductionMppiNode::writeDiagnosticsFileRecord(
+void ProductionMppiDiagnostics::writeFileRecord(
     const DiagnosticsTickView& view,
     const NavigationDiagnosticsFileRecordDecision& file_record) {
   const ProductionMppiDiagnosticsSnapshot& snapshot = view.snapshot;
@@ -36,7 +36,7 @@ void ProductionMppiNode::writeDiagnosticsFileRecord(
   const auto& materialization_telemetry = view.materialization_telemetry;
   const auto& planner_telemetry = view.planner_telemetry;
   const auto& admission = view.admission;
-  const auto execution_route = view.execution_route;
+  const auto* const execution_route = view.execution_route;
   const auto& stability = view.stability;
   const auto& liveness = view.liveness;
   const auto& speed_policy = view.speed_policy;
@@ -408,8 +408,8 @@ void ProductionMppiNode::writeDiagnosticsFileRecord(
       << ",\"maximum_jerk_mps3\":" << result.maximum_jerk_mps3
       << ",\"first_control_delta\":" << result.first_control_delta
       << ",\"stability_rms_m\":" << (stability.valid ? stability.position_rms_m : -1.0)
-      << ",\"dropped_diagnostics\":" << diagnostics_sink_->droppedSnapshots() << "}\n";
-  diagnostics_sink_->appendFileRecord(file_record, snapshot.tick_sequence, json.str());
+      << ",\"dropped_diagnostics\":" << sink_->droppedSnapshots() << "}\n";
+  sink_->appendFileRecord(file_record, snapshot.tick_sequence, json.str());
 }
 
 } // namespace drone_city_nav

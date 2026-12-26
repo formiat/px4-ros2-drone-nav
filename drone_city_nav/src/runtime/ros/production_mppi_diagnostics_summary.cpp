@@ -6,8 +6,7 @@
 #include <vector>
 
 #include "navigation_diagnostics_sink.hpp"
-#include "production_mppi_node.hpp"
-#include "world_pipeline_3d.hpp"
+#include "production_mppi_diagnostics.hpp"
 
 namespace drone_city_nav {
 namespace {
@@ -26,8 +25,8 @@ namespace {
 
 } // namespace
 
-void ProductionMppiNode::publishSummary() {
-  const NavigationDiagnosticsStatistics diagnostics = diagnostics_sink_->statistics();
+void ProductionMppiDiagnostics::publishSummary() {
+  const NavigationDiagnosticsStatistics diagnostics = sink_->statistics();
   const std::vector<double>& runtime_samples_ms = diagnostics.runtime_samples_ms;
   const std::uint64_t completed_ticks = diagnostics.completed_ticks;
   const std::uint64_t deadline_misses = diagnostics.deadline_misses;
@@ -63,9 +62,10 @@ void ProductionMppiNode::publishSummary() {
   if (runtime_samples_ms.empty()) {
     return;
   }
-  const WorldPipelineStatistics3D world_statistics = world_pipeline_->statistics();
-  const RoutePlanningCoordinatorStatistics3D route_planning_statistics =
-      route_lifecycle_coordinator_->statistics();
+  const ProductionMppiSummarySources other = sources_.summary();
+  const WorldPipelineStatistics3D& world_statistics = other.world;
+  const RoutePlanningCoordinatorStatistics3D& route_planning_statistics =
+      other.route_planning;
   const double maximum =
       *std::max_element(runtime_samples_ms.begin(), runtime_samples_ms.end());
   const std::uint64_t rollout_ticks = full_rollout_ticks + reduced_rollout_ticks;
@@ -83,11 +83,8 @@ void ProductionMppiNode::publishSummary() {
           ? static_cast<double>(arrival_shaping_attempt_total) /
                 static_cast<double>(terminal_rest_horizon_ticks)
           : 0.0;
-  const BoundedWorkerPoolSnapshot workers = planning_worker_pool_
-                                                ? planning_worker_pool_->snapshot()
-                                                : BoundedWorkerPoolSnapshot{};
-  const BoundedWorkerPoolSnapshot world_workers =
-      world_worker_pool_ ? world_worker_pool_->snapshot() : BoundedWorkerPoolSnapshot{};
+  const BoundedWorkerPoolSnapshot& workers = other.planning_workers;
+  const BoundedWorkerPoolSnapshot& world_workers = other.world_workers;
   constexpr std::size_t kWorldLane{
       static_cast<std::size_t>(WorkerTaskLane::kWorldUpdate)};
   // `planner_*` describes one planner update's search step: whether the
@@ -95,12 +92,11 @@ void ProductionMppiNode::publishSummary() {
   // the lead time of a route request — queue, every search continuation and
   // the activation attempt — which is what the lookahead extension is sized
   // from and is longer by orders of magnitude.
-  const StaticRoutePlanningLatencyStats planning_latency =
-      route_lifecycle_coordinator_->plannerUpdateLatencyStatistics();
-  const StaticRoutePlanningLatencyStats route_lead_time =
-      route_lifecycle_coordinator_->planningLatencyStatistics();
+  const StaticRoutePlanningLatencyStats& planning_latency =
+      other.planner_update_latency;
+  const StaticRoutePlanningLatencyStats& route_lead_time = other.route_lead_time;
   RCLCPP_INFO(
-      get_logger(),
+      logger_,
       "PRODUCTION_MPPI_SUMMARY ticks=%" PRIu64
       " runtime_p50=%.3f runtime_p95=%.3f runtime_p99=%.3f runtime_max=%.3f "
       "deadline_misses=%" PRIu64 " controller_deadline_misses=%" PRIu64
@@ -187,7 +183,7 @@ void ProductionMppiNode::publishSummary() {
       world_statistics.observedBuilds(), world_statistics.throttled_observed_builds,
       world_statistics.static_builds, world_statistics.static_cpu_reuses,
       world_statistics.static_gpu_reuses, world_statistics.static_refreshes,
-      diagnostics_sink_->droppedSnapshots(), full_rollout_ticks, reduced_rollout_ticks,
+      sink_->droppedSnapshots(), full_rollout_ticks, reduced_rollout_ticks,
       average_active_rollouts, rolling_route.observations,
       rolling_route.continuation_boundary_ticks,
       std::isfinite(rolling_route.minimum_continuation_boundary_speed_mps)
@@ -219,11 +215,13 @@ void ProductionMppiNode::publishSummary() {
       planning_latency.sample_count, planning_latency.planning_p95_ms,
       planning_latency.planning_p99_ms, planning_latency.build_and_planning_p99_ms,
       route_lead_time.sample_count, route_lead_time.planning_p95_ms,
-      route_lead_time.planning_p99_ms, raw_delivery_ms_.count(),
-      raw_delivery_ms_.percentile(0.50), raw_delivery_ms_.percentile(0.95),
-      raw_delivery_ms_.percentile(1.0), lidar_delivery_ms_.count(),
-      lidar_delivery_ms_.percentile(0.50), lidar_delivery_ms_.percentile(0.95),
-      lidar_delivery_ms_.percentile(1.0), workers.lanes[0U].pending,
+      route_lead_time.planning_p99_ms, sources_.raw_delivery_ms.count(),
+      sources_.raw_delivery_ms.percentile(0.50),
+      sources_.raw_delivery_ms.percentile(0.95),
+      sources_.raw_delivery_ms.percentile(1.0), sources_.lidar_delivery_ms.count(),
+      sources_.lidar_delivery_ms.percentile(0.50),
+      sources_.lidar_delivery_ms.percentile(0.95),
+      sources_.lidar_delivery_ms.percentile(1.0), workers.lanes[0U].pending,
       world_workers.lanes[kWorldLane].pending, workers.lanes[2U].pending,
       workers.lanes[0U].capacity_waits, world_workers.lanes[kWorldLane].capacity_waits,
       workers.lanes[2U].capacity_waits,
@@ -250,11 +248,9 @@ void ProductionMppiNode::publishSummary() {
       percentile(diagnostics.publication_phase_samples_ms, 1.0),
       percentile(diagnostics.tick_total_samples_ms, 0.50),
       percentile(diagnostics.tick_total_samples_ms, 0.95),
-      percentile(diagnostics.tick_total_samples_ms, 1.0),
-      horizon_publications_.load(std::memory_order_relaxed),
-      horizon_commit_rejections_.load(std::memory_order_relaxed),
-      horizon_supersession_deferrals_.load(std::memory_order_relaxed),
-      horizon_supersession_grace_replacements_.load(std::memory_order_relaxed),
+      percentile(diagnostics.tick_total_samples_ms, 1.0), other.horizon_publications,
+      other.horizon_commit_rejections, other.horizon_supersession_deferrals,
+      other.horizon_supersession_grace_replacements,
       diagnostics.resident_owner_continuation_ticks);
 }
 

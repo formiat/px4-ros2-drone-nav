@@ -11,7 +11,7 @@
 #include <optional>
 #include <utility>
 
-#include "navigation_diagnostics_sink.hpp"
+#include "production_mppi_diagnostics.hpp"
 #include "production_mppi_diagnostics_snapshot.hpp"
 #include "production_mppi_route_helpers.hpp"
 
@@ -272,10 +272,10 @@ void ProductionMppiNode::finalizePlanningTick(
       .no_executable_route_hold =
           planning_state == ProductionMppiPlanningState::kNoExecutableRouteHold,
   };
-  diagnostics_sink_->recordTick(result, planning_state, execution,
-                                liveness.reseed_requested ||
-                                    route_progress.local_reseed_requested,
-                                rolling_route, phases);
+  diagnostics_->sink().recordTick(result, planning_state, execution,
+                                  liveness.reseed_requested ||
+                                      route_progress.local_reseed_requested,
+                                  rolling_route, phases);
 
   const auto stability_started = std::chrono::steady_clock::now();
   const ProductionMppiStability stability = compareWithPrevious(result);
@@ -309,7 +309,7 @@ void ProductionMppiNode::finalizePlanningTick(
   mppi::MppiTickResult diagnostic_result = std::move(result);
   diagnostic_result.horizon.clear();
   diagnostic_result.controls.clear();
-  static_cast<void>(diagnostics_sink_->enqueue(ProductionMppiDiagnosticsSnapshot{
+  static_cast<void>(diagnostics_->sink().enqueue(ProductionMppiDiagnosticsSnapshot{
       .input = input,
       .result = std::move(diagnostic_result),
       .world = world,

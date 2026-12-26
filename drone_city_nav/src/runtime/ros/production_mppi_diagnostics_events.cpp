@@ -1,17 +1,17 @@
 #include <cinttypes>
 #include <cstddef>
 
+#include "production_mppi_diagnostics.hpp"
 #include "production_mppi_diagnostics_snapshot.hpp"
-#include "production_mppi_node.hpp"
 
 namespace drone_city_nav {
 
-void ProductionMppiNode::logDiagnosticsEvents(
+void ProductionMppiDiagnostics::logEvents(
     const ProductionMppiDiagnosticsSnapshot& snapshot,
     const ConstrainedRouteObservation& route_constraint) {
   const std::shared_ptr<const ProductionNavigationObjective>& objective =
       snapshot.objective;
-  const Point3 mission_goal = objective ? objective->goal : mission_goal_;
+  const Point3 mission_goal = objective ? objective->goal : sources_.mission_goal;
   const mppi::MppiTickInput& input = snapshot.input;
   const std::uint64_t route_generation =
       snapshot.execution_route != nullptr
@@ -20,7 +20,7 @@ void ProductionMppiNode::logDiagnosticsEvents(
   const MppiLivenessResult& liveness = snapshot.liveness;
 
   if (snapshot.liveness_reseed_requested) {
-    RCLCPP_WARN(get_logger(),
+    RCLCPP_WARN(logger_,
                 "MPPI_LIVENESS_RESEED generation=%" PRIu64
                 " observation_age_s=%.3f actual_displacement_m=%.3f "
                 "along_route_progress_m=%.3f tangential_progress_m=%.3f "
@@ -33,7 +33,7 @@ void ProductionMppiNode::logDiagnosticsEvents(
                 liveness.actual_speed_mps, liveness.predicted_head_progress_m);
   }
   if (snapshot.route_progress.local_reseed_requested) {
-    RCLCPP_WARN(get_logger(),
+    RCLCPP_WARN(logger_,
                 "PERSISTENT_ROUTE_LOCAL_RESEED route_generation=%" PRIu64
                 " reseed_generation=%" PRIu64
                 " observation_age_s=%.3f along_route_progress_m=%.3f "
@@ -45,7 +45,7 @@ void ProductionMppiNode::logDiagnosticsEvents(
   }
   if (snapshot.route_progress.stalled) {
     RCLCPP_WARN(
-        get_logger(),
+        logger_,
         "PERSISTENT_ROUTE_STALL route_generation=%" PRIu64 " reason=%s"
         " stall_generation=%" PRIu64
         " observation_age_s=%.3f along_route_progress_m=%.3f "
@@ -59,7 +59,7 @@ void ProductionMppiNode::logDiagnosticsEvents(
     const bool route_replan_enabled =
         config_.planning.optional_constraints.no_eligible_route_replan_enabled;
     RCLCPP_WARN(
-        get_logger(),
+        logger_,
         "MPPI_NO_ELIGIBLE_RECOVERY action=%s policy_enabled=%s"
         " recovery_generation=%" PRIu64 " phase=%s route_generation=%" PRIu64,
         route_replan_enabled ? "release_persistent_route" : "retain_persistent_route",
@@ -69,7 +69,7 @@ void ProductionMppiNode::logDiagnosticsEvents(
   }
   if (snapshot.planning_state == ProductionMppiPlanningState::kPlanned &&
       snapshot.esdf_age_ms > config_.world.maximum_esdf_age_ms) {
-    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000,
+    RCLCPP_WARN_THROTTLE(logger_, *clock_, 1000,
                          "PRODUCTION_MPPI_STALE_WORLD action=continue_resident_esdf "
                          "esdf_age_ms=%.1f warning_age_ms=%.1f revision=%" PRIu64,
                          snapshot.esdf_age_ms, config_.world.maximum_esdf_age_ms,
@@ -77,7 +77,7 @@ void ProductionMppiNode::logDiagnosticsEvents(
   }
   if (snapshot.cooperative.yield.active) {
     RCLCPP_INFO_THROTTLE(
-        get_logger(), *get_clock(), 1000,
+        logger_, *clock_, 1000,
         "COOPERATIVE_PASSAGE_YIELD vehicle='%s' passage='%s' offset_m=%.2f "
         "offset_interval_m=[%.2f,%.2f] status=%s hold=%s queue_hold=%s "
         "hold_station_m=%.2f maximum_speed_mps=%.2f entry_not_before_ns=%" PRId64,
@@ -94,7 +94,7 @@ void ProductionMppiNode::logDiagnosticsEvents(
         snapshot.cooperative.yield.entry_not_before_ns);
   }
   if (snapshot.goal_capture.newly_latched) {
-    RCLCPP_INFO(get_logger(),
+    RCLCPP_INFO(logger_,
                 "MISSION_GOAL_CAPTURE state=latched goal=(%.2f, %.2f, %.2f) "
                 "distance_m=%.3f action=position_hold",
                 mission_goal.x, mission_goal.y, mission_goal.z,
@@ -116,7 +116,7 @@ void ProductionMppiNode::logDiagnosticsEvents(
        last_route_constraint_observation_->span_available);
   if (constraint_transition && constraint_event_relevant) {
     RCLCPP_INFO(
-        get_logger(),
+        logger_,
         "ROUTE_CONSTRAINT_EVENT route_generation=%" PRIu64
         " phase=%s span_index=%zd span_count=%zu station_m=%.2f "
         "span_station_m=(%.2f,%.2f) distance_m=(entry:%.2f,exit:%.2f) "

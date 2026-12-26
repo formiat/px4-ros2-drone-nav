@@ -10,8 +10,8 @@
 
 #include "execution_horizon_assembler_3d.hpp"
 #include "mppi_controller_3d.hpp"
-#include "navigation_diagnostics_sink.hpp"
 #include "planning_cycle_coordinator_3d.hpp"
+#include "production_mppi_diagnostics.hpp"
 #include "production_mppi_node.hpp"
 #include "raw_world_ingress_ros_3d.hpp"
 #include "world_pipeline_3d.hpp"
@@ -239,8 +239,8 @@ void ProductionMppiNode::startPlanningTimer() {
 }
 
 ProductionMppiNode::~ProductionMppiNode() {
-  if (diagnostics_sink_ != nullptr) {
-    diagnostics_sink_->stop();
+  if (diagnostics_ != nullptr) {
+    diagnostics_->sink().stop();
   }
   if (route_lifecycle_coordinator_ != nullptr) {
     route_lifecycle_coordinator_->stop();
@@ -248,7 +248,9 @@ ProductionMppiNode::~ProductionMppiNode() {
   if (world_pipeline_ != nullptr) {
     world_pipeline_->stop();
   }
-  publishSummary();
+  if (diagnostics_ != nullptr) {
+    diagnostics_->publishSummary();
+  }
 }
 
 } // namespace drone_city_nav
