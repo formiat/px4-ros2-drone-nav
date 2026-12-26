@@ -1345,6 +1345,7 @@ enable_project_warnings(multi_vehicle_diagnostics_mux_node)
     src/runtime/ros/production_mppi_node_interfaces.cpp
     src/runtime/ros/production_mppi_node_health.cpp
     src/runtime/ros/production_mppi_node_mission.cpp
+    src/runtime/ros/production_mppi_mission_flow.cpp
     src/runtime/ros/production_mppi_node_cooperative.cpp
     src/runtime/ros/production_mppi_world_inputs.cpp
     src/runtime/ros/production_mppi_world_inputs_raw.cpp

@@ -108,6 +108,9 @@ struct ProductionMppiExecutionCycle;
 struct StaticWorldResources3D;
 enum class ProductionMppiHorizonCommitStatus : std::uint8_t;
 class ProductionMppiDiagnostics;
+class ProductionMppiMissionFlow;
+struct ProductionMppiMissionCaptureCurrency;
+struct ProductionMppiMissionCaptureWitness;
 class ProductionMppiWorldInputs;
 
 class ProductionMppiNode final : public rclcpp::Node {
@@ -134,7 +137,6 @@ private:
   void onAppliedControl(const msg::MppiControlFeedback& message);
   void recordAppliedControlDiscontinuityLocked() noexcept;
   void invalidateAppliedControlWitnessLocked() noexcept;
-  void onNavigationObjective(const msg::NavigationObjective& message);
   void onCooperativeManeuverCommand(const msg::CooperativeManeuverCommand& message);
   [[nodiscard]] NavigationHealthAssessment updateNavigationHealth(
       const std::shared_ptr<const ProductionNavigationObjective>& objective,
@@ -185,19 +187,8 @@ private:
   void initializeRuntimeInterfaces(StaticWorldResources3D&& static_world_resources);
   void createCooperativeTrafficInterfaces(
       const rclcpp::SubscriptionOptions& subscription_options);
-  [[nodiscard]] MissionWaypointUpdate updateMissionWaypoint(
-      const std::shared_ptr<const ProductionNavigationObjectiveState>& objective_state,
-      const ProductionMppiNavigation& navigation,
-      const ProductionMppiVehicleStatus& vehicle_status,
-      const std::shared_ptr<const CommittedExecutionAuthority3D>& execution_authority,
-      std::uint64_t applied_control_discontinuity_generation,
-      bool applied_control_discontinuity_generation_valid,
-      bool vehicle_status_epoch_stable, bool goal_capture_latched, std::int64_t now_ns);
-  void publishMissionWaypointAcknowledgement(
-      const ProductionNavigationObjective& completed_objective,
-      const MissionWaypointUpdate& update,
-      const AppliedControlEvidence3D& applied_control,
-      const ExecutionOwnerIdentity3D& execution_horizon_owner, std::int64_t now_ns);
+  [[nodiscard]] ProductionMppiMissionCaptureCurrency missionCaptureWitnessCurrentLocked(
+      const ProductionMppiMissionCaptureWitness& witness) const;
   void planningTick();
   void reportPassageEvidence(const PlanningCycleOutcome3D& planning);
   void reportCaptureRearmIneligible(const char* failure);
@@ -339,13 +330,9 @@ private:
   compareWithPrevious(const mppi::MppiTickResult& result) const;
 
   const ProductionMppiConfig config_;
-  Point3 mission_goal_{216.0, 378.0, 18.0};
   std::int64_t last_rviz_stamp_ns_{0};
 
   std::unique_ptr<NavigationHealthSupervisor> navigation_health_supervisor_;
-  std::unique_ptr<MissionWaypointSequence> mission_waypoint_sequence_;
-  std::unique_ptr<MissionWaypointCaptureGate> mission_waypoint_capture_gate_;
-  std::uint64_t mission_capture_continuity_breaks_{0U};
   // When the vehicle was last moving. A vehicle that has held still for
   // longer than the stall grace while carrying a route is not flying it; see
   // the stalled-route release in the planning tick.
@@ -366,11 +353,6 @@ private:
   std::uint64_t last_planned_publication_sequence_{0U};
   std::int64_t last_planned_publication_ns_{0};
   std::int64_t last_planned_valid_until_ns_{0};
-  // Owner identity of the goal hold observed by the previous capture update,
-  // so feedback for the lease a renewal just superseded still counts.
-  std::uint64_t last_capture_hold_id_{0U};
-  std::uint64_t last_capture_hold_sequence_{0U};
-  const char* mission_capture_last_break_reason_{"none"};
   std::unique_ptr<BoundedWorkerPool> planning_worker_pool_;
   std::unique_ptr<BoundedWorkerPool> world_worker_pool_;
   // Wall time of the last publication sub-phases on the planning tick thread.
@@ -454,12 +436,6 @@ private:
   OffboardSessionAdmissionState offboard_session_admission_{};
   std::int64_t offboard_session_receive_stamp_ns_{0};
   std::optional<ProductionMppiCooperativeCommand> cooperative_command_;
-  // Published as one immutable state so every reader observes the objective and
-  // the tracking-route requirement produced by the same transition.
-  std::atomic<std::shared_ptr<const ProductionNavigationObjectiveState>>
-      navigation_objective_state_;
-  Point3 objective_replan_anchor_{};
-  std::int64_t objective_replan_stamp_ns_{0};
 
   std::atomic<std::uint64_t> observed_route_blocked_raw_revision_{0U};
   // The station the resident route's unexecuted suffix is blocked at on the
@@ -510,7 +486,10 @@ private:
   std::uint64_t navigation_health_producer_instance_id_{0U};
   std::uint64_t navigation_health_sequence_{0U};
   std::optional<NavigationHealthAssessment> last_navigation_health_assessment_;
-  std::uint64_t mission_waypoint_acknowledgement_sequence_{0U};
+  // The objective, the capture gate, the waypoint's acknowledgement and the
+  // step to the next leg: a class of its own, reading the node through its
+  // sources alone.
+  std::unique_ptr<ProductionMppiMissionFlow> mission_flow_;
   // The tick's line, its records, the events, RViz and the summary: a class of
   // its own, fed by snapshots and reading the node through its sources alone.
   std::unique_ptr<ProductionMppiDiagnostics> diagnostics_;
@@ -606,8 +585,6 @@ private:
   rclcpp::Publisher<msg::NavigationProgress>::SharedPtr navigation_progress_pub_;
   std::int64_t last_navigation_progress_ns_{0};
   rclcpp::Publisher<msg::MppiTrajectoryHorizon>::SharedPtr execution_horizon_pub_;
-  rclcpp::Publisher<msg::MissionWaypointAcknowledgement>::SharedPtr
-      mission_waypoint_acknowledgement_pub_;
   rclcpp::Publisher<msg::CooperativePassageIntent>::SharedPtr
       cooperative_passage_state_pub_;
   rclcpp::TimerBase::SharedPtr planning_start_timer_;

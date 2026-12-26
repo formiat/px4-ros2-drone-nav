@@ -18,6 +18,7 @@
 #include "planning_cycle_coordinator_3d.hpp"
 #include "production_mppi_config_ros.hpp"
 #include "production_mppi_diagnostics.hpp"
+#include "production_mppi_mission_flow.hpp"
 #include "production_mppi_world_inputs.hpp"
 #include "production_route_pipeline_artifacts_3d.hpp"
 #include "static_world_builder_3d.hpp"
@@ -185,14 +186,8 @@ void logConfiguration(const ProductionMppiConfig& config,
 ProductionMppiNode::ProductionMppiNode(const rclcpp::NodeOptions& options)
     : Node{"production_mppi_node", options},
       config_{declareProductionMppiConfig(*this)},
-      mission_goal_{config_.planning.mission_waypoints.front()},
       navigation_health_supervisor_{std::make_unique<NavigationHealthSupervisor>(
           config_.execution.navigation_health)},
-      mission_waypoint_sequence_{std::make_unique<MissionWaypointSequence>(
-          config_.planning.mission_waypoints,
-          config_.planning.mission_waypoint_sequence)},
-      mission_waypoint_capture_gate_{std::make_unique<MissionWaypointCaptureGate>(
-          config_.execution.mission_waypoint_capture_gate)},
       planning_worker_pool_{
           std::make_unique<BoundedWorkerPool>(config_.planning.planner_worker_count)},
       world_worker_pool_{
@@ -201,27 +196,42 @@ ProductionMppiNode::ProductionMppiNode(const rclcpp::NodeOptions& options)
                                                           config_.control.engine)},
       navigation_angular_derivative_estimator_{
           config_.control.navigation_angular_derivative},
-      objective_replan_anchor_{mission_goal_},
       execution_horizon_producer_instance_id_{
           createProducerInstanceId(kExecutionHorizonProducerDomain)},
       navigation_health_producer_instance_id_{
           createProducerInstanceId(kNavigationHealthProducerDomain)} {
-  navigation_objective_state_.store(
-      std::make_shared<const ProductionNavigationObjectiveState>(
-          ProductionNavigationObjectiveState{
-              .objective = std::make_shared<const ProductionNavigationObjective>(
-                  ProductionNavigationObjective{
-                      .goal = mission_goal_,
-                      .mission_epoch =
-                          config_.planning.configured_mission_objective_enabled ? 1U
-                                                                                : 0U,
-                      .sample_sequence = 0U,
-                      .leg_follows = config_.planning.mission_waypoints.size() > 1U,
-                  }),
-              .minimum_tracking_route_mission_epoch = 0U,
-              .minimum_tracking_route_sample_sequence = 0U,
-          }),
-      std::memory_order_release);
+  mission_flow_ = std::make_unique<ProductionMppiMissionFlow>(
+      config_, get_clock(), get_logger(),
+      create_publisher<msg::MissionWaypointAcknowledgement>(
+          config_.execution.topics.mission_waypoint_acknowledgement,
+          rclcpp::QoS{32}.reliable().transient_local()),
+      execution_horizon_producer_instance_id_,
+      ProductionMppiMissionFlowSources{
+          .evidence_boundary = evidence_boundary_,
+          .capture_witness_current_locked =
+              [this](const ProductionMppiMissionCaptureWitness& witness) {
+                return missionCaptureWitnessCurrentLocked(witness);
+              },
+          .invalidate_applied_control_witness_locked =
+              [this]() { invalidateAppliedControlWitnessLocked(); },
+          .revoke_execution_for_objective =
+              [this]() {
+                requestExecutionRevocation(
+                    ProductionMppiExecutionReason::kNoExecutableHorizon);
+              },
+          .retire_goal_hold_for_successor_leg =
+              [this]() { retireGoalHoldForSuccessorLeg(); },
+          .release_route_for_objective =
+              [this]() {
+                requestRouteRelease(RouteReleaseReason3D::kObjectiveChanged);
+              },
+          .request_static_world_work =
+              [this]() {
+                if (config_.world.use_static_map && !world_inputs_->worldReady()) {
+                  world_inputs_->requestStaticEsdfWork();
+                }
+              },
+      });
 
   initializeRuntimeInterfaces(loadStaticWorldResources(config_, get_logger()));
   logConfiguration(config_, get_logger());

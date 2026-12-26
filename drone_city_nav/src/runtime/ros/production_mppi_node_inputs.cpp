@@ -86,11 +86,6 @@ timeNanoseconds(const builtin_interfaces::msg::Time& stamp) noexcept {
   return std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z);
 }
 
-[[nodiscard]] double pointDistance(const Point3& first, const Point3& second) noexcept {
-  return std::hypot(std::hypot(first.x - second.x, first.y - second.y),
-                    first.z - second.z);
-}
-
 } // namespace
 
 void ProductionMppiNode::onAutopilotStatus(const AutopilotStatus& message) {
@@ -500,125 +495,6 @@ void ProductionMppiNode::onLatestSensorObstacleScan(
       static_cast<int>(update_status_name.size()), update_status_name.data(),
       evidence->producerInstanceId(), evidence->sequence(),
       evidence->acquisitionStampNs());
-}
-
-std::shared_ptr<const ProductionNavigationObjectiveState>
-ProductionMppiNode::navigationObjectiveState() const {
-  return navigation_objective_state_.load(std::memory_order_acquire);
-}
-
-std::shared_ptr<const ProductionNavigationObjective>
-ProductionMppiNode::navigationObjective() const {
-  const std::shared_ptr<const ProductionNavigationObjectiveState> state =
-      navigation_objective_state_.load(std::memory_order_acquire);
-  return state != nullptr ? state->objective : nullptr;
-}
-
-void ProductionMppiNode::onNavigationObjective(
-    const msg::NavigationObjective& message) {
-  const FlightEnvelopeStatus target_altitude_status =
-      evaluateFlightEnvelopeAltitude(message.position.z, config_.world.flight_envelope);
-  if (target_altitude_status != FlightEnvelopeStatus::kValid) {
-    RCLCPP_WARN(get_logger(),
-                "NAVIGATION_OBJECTIVE rejected mission_epoch=%" PRIu64
-                " sample=%" PRIu64 " reason=flight_envelope_%s target_z=%.3f",
-                message.mission_epoch, message.sample_sequence,
-                flightEnvelopeStatusName(target_altitude_status), message.position.z);
-    return;
-  }
-  if (!finitePoint(message.position) ||
-      message.objective_type != msg::NavigationObjective::OBJECTIVE_TYPE_POSITION ||
-      message.terminal_policy >
-          msg::NavigationObjective::TERMINAL_POLICY_IMMEDIATE_HOLD) {
-    RCLCPP_WARN(get_logger(),
-                "NAVIGATION_OBJECTIVE rejected mission_epoch=%" PRIu64
-                " sample=%" PRIu64 " reason=invalid_payload",
-                message.mission_epoch, message.sample_sequence);
-    return;
-  }
-  std::shared_ptr<const ProductionNavigationObjectiveState> previous_state;
-  std::shared_ptr<const ProductionNavigationObjective> previous;
-  {
-    const auto lock = evidence_boundary_.input();
-    previous_state = navigation_objective_state_.load(std::memory_order_acquire);
-  }
-  if (previous_state != nullptr) {
-    previous = previous_state->objective;
-  }
-  if (previous && message.mission_epoch < previous->mission_epoch) {
-    return;
-  }
-  if (previous && message.mission_epoch == previous->mission_epoch &&
-      message.sample_sequence <= previous->sample_sequence) {
-    return;
-  }
-
-  const std::int64_t objective_stamp_ns = timeNanoseconds(message.stamp);
-  const Point3 unconstrained_goal{message.position.x, message.position.y,
-                                  message.position.z};
-  const std::optional<double> bounded_goal_z =
-      clampToFlightEnvelope(unconstrained_goal.z, config_.world.flight_envelope);
-  if (!bounded_goal_z.has_value()) {
-    RCLCPP_WARN(get_logger(),
-                "NAVIGATION_OBJECTIVE rejected mission_epoch=%" PRIu64
-                " sample=%" PRIu64 " reason=invalid_target_altitude target_z=%.3f",
-                message.mission_epoch, message.sample_sequence, unconstrained_goal.z);
-    return;
-  }
-  const Point3 goal{unconstrained_goal.x, unconstrained_goal.y, *bounded_goal_z};
-  const auto objective = std::make_shared<const ProductionNavigationObjective>(
-      ProductionNavigationObjective{
-          .goal = goal,
-          .mission_epoch = message.mission_epoch,
-          .sample_sequence = message.sample_sequence,
-          .stamp_ns = objective_stamp_ns,
-          .immediate_hold = message.terminal_policy ==
-                            msg::NavigationObjective::TERMINAL_POLICY_IMMEDIATE_HOLD,
-      });
-  bool request_replan = false;
-  const std::int64_t now_ns = get_clock()->now().nanoseconds();
-  const bool execution_lineage_changed =
-      previous != nullptr && (previous->mission_epoch != objective->mission_epoch ||
-                              previous->immediate_hold != objective->immediate_hold);
-  {
-    const auto lock = evidence_boundary_.inputWithObjectiveReplan();
-    if (navigation_objective_state_.load(std::memory_order_acquire) != previous_state) {
-      return;
-    }
-    const bool epoch_changed =
-        !previous || previous->mission_epoch != message.mission_epoch;
-    const bool moved = pointDistance(goal, objective_replan_anchor_) >=
-                       config_.planning.dynamic_objective_replan_distance_m;
-    const bool period_elapsed =
-        objective_replan_stamp_ns_ <= 0 ||
-        static_cast<double>(now_ns - objective_replan_stamp_ns_) * 1.0e-9 >=
-            config_.planning.dynamic_objective_replan_period_s;
-    request_replan = epoch_changed || (moved && period_elapsed);
-    navigation_objective_state_.store(
-        std::make_shared<const ProductionNavigationObjectiveState>(
-            ProductionNavigationObjectiveState{.objective = objective}),
-        std::memory_order_release);
-    if (request_replan) {
-      objective_replan_anchor_ = goal;
-      objective_replan_stamp_ns_ = now_ns;
-    }
-    if (execution_lineage_changed) {
-      requestExecutionRevocation(ProductionMppiExecutionReason::kNoExecutableHorizon);
-    }
-  }
-  if (config_.world.use_static_map && !world_inputs_->worldReady()) {
-    world_inputs_->requestStaticEsdfWork();
-  }
-  if (request_replan) {
-    requestRouteRelease(RouteReleaseReason3D::kObjectiveChanged);
-  }
-  RCLCPP_INFO_THROTTLE(
-      get_logger(), *get_clock(), 1000,
-      "NAVIGATION_OBJECTIVE accepted mission_epoch=%" PRIu64 " sample=%" PRIu64
-      " type=position goal=(%.2f,%.2f,%.2f) policy=%s replan=%s",
-      message.mission_epoch, message.sample_sequence, goal.x, goal.y, goal.z,
-      objective->immediate_hold ? "immediate_hold" : "position_hold",
-      request_replan ? "true" : "false");
 }
 
 } // namespace drone_city_nav

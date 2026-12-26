@@ -10,6 +10,7 @@
 
 #include "mppi_controller_3d.hpp"
 #include "planning_cycle_coordinator_3d.hpp"
+#include "production_mppi_mission_flow.hpp"
 #include "production_mppi_node.hpp"
 #include "production_mppi_node_planning_tick_context.hpp"
 #include "production_mppi_node_planning_tick_finalize.hpp"
@@ -59,7 +60,8 @@ void ProductionMppiNode::planningTick() {
       navigationObjectiveState();
   const std::shared_ptr<const ProductionNavigationObjective> objective =
       objective_state != nullptr ? objective_state->objective : nullptr;
-  const Point3 mission_goal = objective ? objective->goal : mission_goal_;
+  const Point3 mission_goal =
+      objective ? objective->goal : mission_flow_->missionGoal();
   const bool terminal_hold_enabled = true;
   const bool observed_3d_world = !config_.world.use_static_map;
   // Every way a tick ends without a horizon names itself once a second: a
@@ -145,9 +147,7 @@ void ProductionMppiNode::planningTick() {
   // The capture gate is opened with the exact stamp the mission observation
   // carries; a second clock read between the two would break its continuity
   // on every tick.
-  if (mission_waypoint_capture_gate_) {
-    mission_waypoint_capture_gate_->beginTick(now_ns);
-  }
+  mission_flow_->beginTick(now_ns);
   const double pose_age_ms =
       static_cast<double>(now_ns - navigation.receive_stamp_ns) / 1.0e6;
   double esdf_age_ms = std::numeric_limits<double>::infinity();
@@ -197,7 +197,7 @@ void ProductionMppiNode::planningTick() {
   const bool goal_capture_latched =
       planning_cycle_coordinator_ != nullptr && objective && terminal_hold_enabled &&
       planning_cycle_coordinator_->goalCaptureLatchedFor(mission_goal);
-  const MissionWaypointUpdate early_waypoint_update = updateMissionWaypoint(
+  const MissionWaypointUpdate early_waypoint_update = mission_flow_->updateWaypoint(
       objective_state, navigation, vehicle_status, execution_authority,
       applied_control_discontinuity_generation,
       applied_control_discontinuity_generation_valid, vehicle_status_epoch_stable,
@@ -308,7 +308,7 @@ void ProductionMppiNode::planningTick() {
   const std::uint64_t execution_input_sequence = ++execution_input_capture_sequence_;
   const ProductionMppiStationaryCaptureRearmContext stationary_capture_rearm_context{
       .objective = objective.get(),
-      .mission_waypoint_sequence = mission_waypoint_sequence_.get(),
+      .mission_waypoint_sequence = mission_flow_->waypointSequence(),
       .navigation = &navigation,
       .vehicle_status = &vehicle_status,
       .execution_authority = execution_authority,

@@ -166,9 +166,12 @@ class RunDroneNavSimLaunchContractTest(unittest.TestCase):
     def test_only_point_to_point_activates_the_configured_mission_objective(
         self,
     ) -> None:
-        startup_objective = self.production_mppi_source_text.split(
-            "navigation_objective_state_.store", maxsplit=1
-        )[1].split("objective_replan_anchor_", maxsplit=1)[0]
+        startup_objective = (
+            (PRODUCTION_MPPI_SOURCE.parent / "production_mppi_mission_flow.cpp")
+            .read_text(encoding="utf-8")
+            .split("navigation_objective_state_.store", maxsplit=1)[1]
+            .split("beginTick", maxsplit=1)[0]
+        )
         normalized_startup_objective = " ".join(startup_objective.split())
 
         self.assertIn(

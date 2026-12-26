@@ -13,6 +13,7 @@
 #include "mppi_controller_3d.hpp"
 #include "planning_cycle_coordinator_3d.hpp"
 #include "production_mppi_diagnostics.hpp"
+#include "production_mppi_mission_flow.hpp"
 #include "production_mppi_node.hpp"
 #include "production_mppi_world_inputs.hpp"
 #include "route_activation_coordinator_3d.hpp"
@@ -633,7 +634,7 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
       config_.planning.topics.navigation_objective,
       rclcpp::QoS{1}.reliable().transient_local(),
       [this](const msg::NavigationObjective::SharedPtr message) {
-        onNavigationObjective(*message);
+        mission_flow_->onNavigationObjective(*message);
       },
       input_subscription_options);
   createCooperativeTrafficInterfaces(input_subscription_options);
@@ -651,7 +652,7 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
   diagnostics_ = std::make_unique<ProductionMppiDiagnostics>(
       config_, get_clock(), get_logger(), std::move(diagnostics_publishers),
       ProductionMppiDiagnosticsSources{
-          .mission_goal = mission_goal_,
+          .mission_goal = mission_flow_->missionGoal(),
           .raw_delivery_ms = world_inputs_->rawDeliveryMs(),
           .lidar_delivery_ms = lidar_delivery_ms_,
           .last_raw_receive_stamp_ns = world_inputs_->lastRawReceiveStampNs(),
@@ -691,10 +692,6 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
       config_.diagnostics.topics.navigation_progress, rclcpp::QoS{1}.reliable());
   execution_horizon_pub_ = create_publisher<msg::MppiTrajectoryHorizon>(
       config_.execution.topics.execution_horizon, rclcpp::QoS{2}.reliable());
-  mission_waypoint_acknowledgement_pub_ =
-      create_publisher<msg::MissionWaypointAcknowledgement>(
-          config_.execution.topics.mission_waypoint_acknowledgement,
-          rclcpp::QoS{32}.reliable().transient_local());
   world_inputs_->publishWorldReadiness(false);
   std_msgs::msg::Bool planner_alive;
   planner_alive.data = true;
