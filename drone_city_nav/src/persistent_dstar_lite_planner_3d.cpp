@@ -320,5 +320,63 @@ bool PersistentPlannerTimeQueueEntryCompare3D::operator()(
   return first.sequence > second.sequence;
 }
 
+// Whether a request can be planned for at all: its points and its velocity
+// finite and inside the envelope, and the configuration it meets sound.
+namespace {
+
+[[nodiscard]] bool finitePoint(const Point3& point) noexcept {
+  return std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z);
+}
+
+[[nodiscard]] bool finiteVector(const Vec3& vector) noexcept {
+  return std::isfinite(vector.x) && std::isfinite(vector.y) && std::isfinite(vector.z);
+}
+
+} // namespace
+
+bool PersistentDStarLitePlanner3DImpl::validRequest(
+    const PersistentPlannerRequest3D& request) const {
+  return finitePoint(request.start) && finitePoint(request.mission_goal) &&
+         finiteVector(request.velocity) && request.mission_epoch != 0U &&
+         request.world.valid() && config_.minimum_horizontal_step_m > 0.0 &&
+         config_.minimum_vertical_step_m > 0.0 &&
+         config_.maximum_adaptive_lattice_level <= 10U && config_.time_model.valid() &&
+         std::isfinite(config_.minimum_continuous_turn_alignment) &&
+         config_.minimum_continuous_turn_alignment >= -1.0 &&
+         config_.minimum_continuous_turn_alignment <= 1.0 &&
+         config_.goal_tolerance_m >= 0.0 &&
+         config_.connector_search_radius_cells <= 32U &&
+         (!config_.feasibility_first_enabled ||
+          (config_.maximum_feasibility_expansions_per_update > 0U &&
+           std::isfinite(config_.maximum_feasibility_compute_time_ms) &&
+           config_.maximum_feasibility_compute_time_ms > 0.0 &&
+           config_.maximum_feasibility_compute_time_ms <
+               config_.maximum_compute_time_ms)) &&
+         config_.maximum_expansions_per_update > 0U &&
+         config_.maximum_incremental_changed_voxels > 0U &&
+         config_.maximum_extracted_path_nodes > 1U &&
+         std::isfinite(config_.maximum_compute_time_ms) &&
+         config_.maximum_compute_time_ms > 0.0 &&
+         std::isfinite(config_.maximum_no_route_compute_time_ms) &&
+         config_.maximum_no_route_compute_time_ms > 0.0 &&
+         std::isfinite(config_.execution_time_refinement_minimum_improvement_s) &&
+         config_.execution_time_refinement_minimum_improvement_s >= 0.0 &&
+         std::isfinite(config_.execution_time_refinement_minimum_improvement_ratio) &&
+         config_.execution_time_refinement_minimum_improvement_ratio >= 0.0 &&
+         config_.execution_time_refinement_minimum_improvement_ratio < 1.0 &&
+         std::isfinite(config_.feasibility_goal_connector_reach_m) &&
+         config_.feasibility_goal_connector_reach_m > 0.0 &&
+         std::isfinite(config_.feasibility_clearance_ranking_distance_m) &&
+         config_.feasibility_clearance_ranking_distance_m > 0.0 &&
+         std::isfinite(config_.clearance_ranking_weight) &&
+         config_.clearance_ranking_weight >= 0.0 &&
+         std::isfinite(config_.clearance_ranking_distance_m) &&
+         config_.clearance_ranking_distance_m > 0.0 &&
+         trackingErrorTubeConfig3DIsValid(config_.tracking_error_tube) &&
+         config_.physical_footprint.sweep_step_m > 0.0 &&
+         lattice_.pointInsideFlightEnvelope(request.start) &&
+         lattice_.pointInsideFlightEnvelope(request.mission_goal);
+}
+
 } // namespace detail
 } // namespace drone_city_nav
