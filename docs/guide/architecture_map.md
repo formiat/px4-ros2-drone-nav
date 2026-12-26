@@ -9,6 +9,9 @@ guide start at [01_basics.md](01_basics.md); the reference behind this map is
 [architecture.md](../architecture.md) and
 [navigation_pipeline.md](../navigation_pipeline.md).
 
+The rows K of the specification, each with its place in the code, its test and its signature in a flight's
+records, are listed in the [rule index](../rule_index.md).
+
 The idea of a map whose every component links to its code is hundong2's
 ([forks.md](../forks.md)); the text is written here, on today's code.
 

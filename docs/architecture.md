@@ -3,6 +3,9 @@
 The project contains one ROS 2 package, `drone_city_nav`, plus Gazebo assets,
 PX4 orchestration scripts, and container tooling.
 
+Where each rule of the [specification](specification.md) lives in this code, which test holds it and what a
+flight's records show when it acts: the [rule index](rule_index.md).
+
 ## Runtime Data Flow
 
 ```text
