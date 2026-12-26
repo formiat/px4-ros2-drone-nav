@@ -529,6 +529,8 @@ LidarInertialOdometry::addScan(const std::int64_t stamp_ns,
     }
     const double* heading_prior = heading_read ? &heading_prior_yaw : nullptr;
     estimate.heading_held = heading_read;
+    estimate.level_held = tilt_prior != nullptr;
+    estimate.height_held = height_prior != nullptr;
     PointPlaneRegistration3D registration =
         registerScan(impl.submap, thinned, prior_position, prior_rotation, impl.config,
                      impl.config.maximum_correspondence_m, 1, tilt_prior, tilt_about,

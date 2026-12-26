@@ -123,6 +123,12 @@ struct VisualInertialOdometry::Impl {
   // The accelerometer across the rotor axis, integrated since the last frame.
   Eigen::Vector2d drag_reading_sum_mps{Eigen::Vector2d::Zero()};
   double drag_reading_s{0.0};
+  // What the status line counts of the priors (specification K21, K101,
+  // K58): the drag readings fused, those of them at a fast flight's
+  // coefficient, and the frames the barometer's height was fused on.
+  std::uint64_t drag_readings_fused{0U};
+  std::uint64_t fast_drag_readings_fused{0U};
+  std::uint64_t height_priors_fused{0U};
   VisualInertialEstimate last_estimate;
   Eigen::Matrix3d body_to_ned{Eigen::Matrix3d::Identity()};
   Eigen::Vector3d position{Eigen::Vector3d::Zero()};

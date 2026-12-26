@@ -446,6 +446,9 @@ private:
     if (filtered.axis_velocity_fused) {
       ++outside_velocity_scans_;
     }
+    outside_level_scans_ += filtered.level_held ? 1U : 0U;
+    outside_height_scans_ += filtered.height_held ? 1U : 0U;
+    outside_heading_scans_ += filtered.heading_held ? 1U : 0U;
     if (estimate.healthy) {
       ++healthy_scans_;
     }
@@ -487,7 +490,9 @@ private:
         "pose_age_max_ms=%.1f "
         "imu_samples=%" PRIu64 " scans=%" PRIu64 " healthy_scans=%" PRIu64
         " published_scans=%" PRIu64 " dropped_scans=%" PRIu64 " unmapped_imu=%" PRIu64
-        " position=(%.2f,%.2f,%.2f) yaw=%.3f outside_velocity_scans=%" PRIu64,
+        " position=(%.2f,%.2f,%.2f) yaw=%.3f outside_velocity_scans=%" PRIu64
+        " outside_level_scans=%" PRIu64 " outside_height_scans=%" PRIu64
+        " outside_heading_scans=%" PRIu64,
         estimate.healthy ? "true" : "false", published ? "true" : "false",
         estimate.matched_fraction, estimate.residual_rms_m,
         estimate.information_per_point, estimate.degenerate_axes, estimate.gated_axes,
@@ -500,7 +505,8 @@ private:
         1.0e-6 * static_cast<double>(pose_age_max_ns_), imu_samples_, scans_,
         healthy_scans_, published_scans_, dropped_scans_, unmapped_imu_samples_,
         map_xy.x, map_xy.y, -estimate.position_ned_m.z() + transform_.map_origin.z,
-        mapYaw(estimate), outside_velocity_scans_);
+        mapYaw(estimate), outside_velocity_scans_, outside_level_scans_,
+        outside_height_scans_, outside_heading_scans_);
     if (scans_ % 10U == 0U) {
       imu_gap_max_ns_ = 0;
       pose_age_max_ns_ = 0;
@@ -613,6 +619,11 @@ private:
   rclcpp::Subscription<sensor_msgs::msg::MagneticField>::SharedPtr magnetic_field_sub_;
   // The scans whose degenerate axis took the outside source's velocity.
   std::uint64_t outside_velocity_scans_{0U};
+  // The scans registered with the outside level and height (K45) and the
+  // outside heading (K133).
+  std::uint64_t outside_level_scans_{0U};
+  std::uint64_t outside_height_scans_{0U};
+  std::uint64_t outside_heading_scans_{0U};
   std::int64_t last_attitude_stamp_ns_{0};
   std::int64_t last_height_stamp_ns_{0};
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr pose_pub_;

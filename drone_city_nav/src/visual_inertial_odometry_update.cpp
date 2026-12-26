@@ -261,6 +261,7 @@ void VisualInertialOdometry::Impl::barometricHeightPrior() {
   Eigen::VectorXd residual{1};
   residual(0) = weight * (*barometric_zero_m - *barometric_height_m - position.z());
   update(jacobian, residual);
+  ++height_priors_fused;
 }
 
 // The magnetometer's heading as a prior on the filter's yaw, on every frame:
@@ -386,10 +387,12 @@ void VisualInertialOdometry::Impl::fuseRotorDrag() {
   const Eigen::Vector3d body_velocity = body_to_ned.transpose() * velocity;
   double coefficient = config.rotor_drag_1ps;
   double sigma = kDragReadingSigmaMps2;
+  bool fast_reading{false};
   const Eigen::Vector2d drag = reading - accelerometer_bias.head<2>();
   if (drag.norm() > kMaximumDragReadingMps2) {
     coefficient = config.fast_rotor_drag_1ps;
     sigma = kFastDragReadingSigmaMps2;
+    fast_reading = true;
     if ((drag + coefficient * body_velocity.head<2>()).norm() >
         kMaximumDragReadingMps2) {
       return;
@@ -406,6 +409,10 @@ void VisualInertialOdometry::Impl::fuseRotorDrag() {
   const Eigen::VectorXd residual =
       weight * (drag + coefficient * body_velocity.head<2>());
   update(jacobian, residual);
+  ++drag_readings_fused;
+  if (fast_reading) {
+    ++fast_drag_readings_fused;
+  }
 }
 
 void VisualInertialOdometry::Impl::marginalizeOldestClone() {

@@ -244,6 +244,12 @@ struct VisualInertialEstimate {
   // took at the frame's stamp (negative: a reading after it).
   double magnetic_innovation_rad{std::numeric_limits<double>::quiet_NaN()};
   std::int64_t magnetic_reading_age_ns{0};
+  // Since the estimator began: the rotors' drag readings fused (K21), those
+  // of them read at a fast flight's coefficient (K101), and the frames the
+  // barometer's height was fused on (K58).
+  std::uint64_t drag_readings_fused{0U};
+  std::uint64_t fast_drag_readings_fused{0U};
+  std::uint64_t height_priors_fused{0U};
 };
 
 class VisualInertialOdometry {

@@ -587,6 +587,9 @@ VisualInertialEstimate VisualInertialOdometry::addFrame(
   estimate.magnetic_innovation_rad = state.magnetic_innovation_rad;
   estimate.magnetic_reading_age_ns = state.magnetic_reading_age_ns;
   state.fuseRotorDrag();
+  estimate.drag_readings_fused = state.drag_readings_fused;
+  estimate.fast_drag_readings_fused = state.fast_drag_readings_fused;
+  estimate.height_priors_fused = state.height_priors_fused;
   estimate.healthy =
       state.last_update_stamp_ns > 0 &&
       static_cast<double>(stamp_ns - state.last_update_stamp_ns) * 1.0e-9 <=

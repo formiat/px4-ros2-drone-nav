@@ -217,8 +217,11 @@ struct LidarInertialEstimate {
   Eigen::Vector3d position_ned_m{Eigen::Vector3d::Zero()};
   // Hamilton quaternion rotating the body FRD frame into NED.
   Eigen::Quaterniond body_to_ned{Eigen::Quaterniond::Identity()};
-  // The scan's registration took the outside heading (specification K133).
+  // The scan's registration took the outside heading (specification K133),
+  // the outside level and the outside height (K45).
   bool heading_held{false};
+  bool level_held{false};
+  bool height_held{false};
   Eigen::Vector3d velocity_ned_mps{Eigen::Vector3d::Zero()};
   Eigen::Vector3d position_variance_m2{Eigen::Vector3d::Zero()};
   Eigen::Vector3d orientation_variance_rad2{Eigen::Vector3d::Zero()};
