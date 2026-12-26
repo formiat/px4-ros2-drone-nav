@@ -87,7 +87,7 @@ private:
   [[nodiscard]] bool publishPrestartPlannedHorizonReceipt();
   [[nodiscard]] bool publishStationaryPositionHoldSetpoint();
   // The place a command of rest is sent to: the first of its run (RestAnchor).
-  [[nodiscard]] Point3 restPlace(const Point3& commanded) noexcept;
+  [[nodiscard]] Point3 restPlace(const Point3& commanded);
   void publishCompletedFinitePathHoldSetpoint();
   [[nodiscard]] bool publishHorizonSetpoint();
   void publishUnavailablePathHoldSetpoint();

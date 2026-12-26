@@ -279,9 +279,17 @@ bool MppiOffboardNode::publishPrestartPlannedHorizonReceipt() {
   return true;
 }
 
-Point3 MppiOffboardNode::restPlace(const Point3& commanded) noexcept {
+Point3 MppiOffboardNode::restPlace(const Point3& commanded) {
   rest_commanded_ = true;
-  return rest_anchor_.keep(commanded);
+  const Point3 place = rest_anchor_.keep(commanded);
+  if (place.x != commanded.x || place.y != commanded.y || place.z != commanded.z) {
+    RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000,
+                         "REST_ANCHOR kept=true place=(%.3f,%.3f,%.3f) "
+                         "commanded=(%.3f,%.3f,%.3f)",
+                         place.x, place.y, place.z, commanded.x, commanded.y,
+                         commanded.z);
+  }
+  return place;
 }
 
 bool MppiOffboardNode::publishStationaryPositionHoldSetpoint() {
