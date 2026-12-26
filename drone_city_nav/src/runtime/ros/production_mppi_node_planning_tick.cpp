@@ -10,6 +10,7 @@
 
 #include "mppi_controller_3d.hpp"
 #include "planning_cycle_coordinator_3d.hpp"
+#include "production_mppi_execution_holds.hpp"
 #include "production_mppi_mission_flow.hpp"
 #include "production_mppi_node.hpp"
 #include "production_mppi_node_planning_tick_context.hpp"
@@ -67,7 +68,7 @@ void ProductionMppiNode::planningTick() {
   // Every way a tick ends without a horizon names itself once a second: a
   // vehicle that flies its resident horizon for seconds with no successor
   // (r536, 6 s from 2.4 m/s to rest) left no line saying which of these it was.
-  if (handleRequestedExecutionRevocation(tick_entry_ns)) {
+  if (execution_holds_->handleRequestedExecutionRevocation(tick_entry_ns)) {
     // A callback-requested epoch is a hard barrier; retain it until revoke
     // publication has linearized with the exact snapshot.
     RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000,
@@ -178,7 +179,7 @@ void ProductionMppiNode::planningTick() {
       updateNavigationHealth(objective, execution_authority, world_current, now_ns);
   if (navigation_health.terminal &&
       config_.planning.optional_constraints.nonphysical_execution_revocation_enabled) {
-    publishFailClosedExecutionRevocation(
+    execution_holds_->publishFailClosedExecutionRevocation(
         terminalExecutionReason(navigation_health.failure), now_ns);
     return;
   }
@@ -186,8 +187,9 @@ void ProductionMppiNode::planningTick() {
           vehicle_status, vehicle_status_epoch_stable, now_ns,
           config_.execution.maximum_vehicle_status_age_ms)) {
     if (execution_horizon_owner.valid) {
-      requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
-      static_cast<void>(handleRequestedExecutionRevocation(now_ns));
+      execution_holds_->requestExecutionRevocation(
+          ProductionMppiExecutionReason::kUnavailableWorld);
+      static_cast<void>(execution_holds_->handleRequestedExecutionRevocation(now_ns));
     }
     RCLCPP_INFO_THROTTLE(
         get_logger(), *get_clock(), 1000,
@@ -229,7 +231,7 @@ void ProductionMppiNode::planningTick() {
     return;
   }
   if (!navigation.valid || pose_age_ms < 0.0) {
-    publishFailClosedExecutionRevocation(
+    execution_holds_->publishFailClosedExecutionRevocation(
         ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
     RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000,
                          "PLANNING_TICK horizon=none reason=navigation_not_valid");
@@ -241,7 +243,7 @@ void ProductionMppiNode::planningTick() {
         navigation.state, pose_age_ms / 1000.0,
         config_.execution.maximum_pose_prediction_age_ms / 1000.0);
     if (!predicted.valid) {
-      publishFailClosedExecutionRevocation(
+      execution_holds_->publishFailClosedExecutionRevocation(
           ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
       RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000,
                            "PLANNING_TICK horizon=none reason=pose_prediction_refused");
@@ -260,7 +262,7 @@ void ProductionMppiNode::planningTick() {
                          observation_age_ms, esdf_age_ms,
                          config_.world.maximum_esdf_age_ms +
                              config_.execution.stale_esdf_execution_window_ms);
-    publishFailClosedExecutionRevocation(
+    execution_holds_->publishFailClosedExecutionRevocation(
         ProductionMppiExecutionReason::kUnavailableWorld, now_ns);
     return;
   }
@@ -268,7 +270,7 @@ void ProductionMppiNode::planningTick() {
     return;
   }
   if (!mppi_controller_->ready()) {
-    publishFailClosedExecutionRevocation(
+    execution_holds_->publishFailClosedExecutionRevocation(
         ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
     RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000,
                          "PLANNING_TICK horizon=none reason=controller_not_ready");
@@ -301,7 +303,7 @@ void ProductionMppiNode::planningTick() {
     RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 1000,
                           "PRODUCTION_MPPI_UNAVAILABLE_CONTROL "
                           "action=execution_input_sequence_exhausted");
-    publishFailClosedExecutionRevocation(
+    execution_holds_->publishFailClosedExecutionRevocation(
         ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
     return;
   }
@@ -367,7 +369,7 @@ void ProductionMppiNode::planningTick() {
         execution_input_preparation.control_feedback_fresh ? "true" : "false",
         execution_input_preparation.measured_control_available ? "true" : "false",
         execution_input_preparation.previous_control_available ? "true" : "false");
-    publishFailClosedExecutionRevocation(
+    execution_holds_->publishFailClosedExecutionRevocation(
         ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
     return;
   }
@@ -383,12 +385,12 @@ void ProductionMppiNode::planningTick() {
         navigation.revision,
         productionMppiPreviousControlSourceName(
             execution_input_preparation.previous_control_source));
-    publishFailClosedExecutionRevocation(
+    execution_holds_->publishFailClosedExecutionRevocation(
         ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
     return;
   }
   if (planning_cycle_coordinator_ == nullptr) {
-    publishFailClosedExecutionRevocation(
+    execution_holds_->publishFailClosedExecutionRevocation(
         ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
     return;
   }
@@ -457,7 +459,7 @@ void ProductionMppiNode::planningTick() {
     RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 1000,
                           "PRODUCTION_MPPI_PLANNING_CYCLE status=%s action=fail_closed",
                           planningCycleStatus3DName(planning.status));
-    publishFailClosedExecutionRevocation(
+    execution_holds_->publishFailClosedExecutionRevocation(
         ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
     return;
   }
@@ -677,7 +679,7 @@ bool ProductionMppiNode::proceedPastSupersession(
           execution_horizon_owner.sequence);
       if (config_.planning.optional_constraints
               .nonphysical_execution_revocation_enabled) {
-        publishFailClosedExecutionRevocation(
+        execution_holds_->publishFailClosedExecutionRevocation(
             ProductionMppiExecutionReason::kNoExecutableHorizon, now_ns);
         return false;
       }

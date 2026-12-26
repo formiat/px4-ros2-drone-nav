@@ -22,7 +22,9 @@
 #include <utility>
 #include <vector>
 
-#include "production_mppi_node_execution_internal.hpp"
+#include "production_mppi_execution_detail.hpp"
+#include "production_mppi_execution_holds.hpp"
+#include "production_mppi_node.hpp"
 #include "production_mppi_route_world.hpp"
 #include "production_mppi_world_inputs.hpp"
 
@@ -133,7 +135,8 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishExecutionHorizon(
     RCLCPP_ERROR_THROTTLE(
         get_logger(), *get_clock(), 1000,
         "EXECUTION_HORIZON published=false reason=missing_snapshot_owner");
-    requestExecutionRevocation(ProductionMppiExecutionReason::kNoExecutableHorizon);
+    execution_holds_->requestExecutionRevocation(
+        ProductionMppiExecutionReason::kNoExecutableHorizon);
     return publication;
   }
   const std::int64_t lidar_validation_now_ns = get_clock()->now().nanoseconds();
@@ -605,12 +608,12 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPreparedExecutionC
   }
 
   if (candidate.status == HorizonCandidateStatus3D::kExplicitHold) {
-    ProductionMppiExecutionPublication hold = publishExplicitHold(
+    ProductionMppiExecutionPublication hold = execution_holds_->publishExplicitHold(
         cycle, candidate.explicit_hold_position, candidate.explicit_hold_reason);
     if (hold.published) {
       return hold;
     }
-    return publishNoExecutablePathHold(
+    return execution_holds_->publishNoExecutablePathHold(
         cycle, ProductionMppiExecutionReason::kNoExecutableHorizon);
   }
   if (!candidate.planned()) {
@@ -665,8 +668,9 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPreparedExecutionC
         candidate.latest_sensor_path_validation_backoff ||
         physical_status(candidate.validation_status) ||
         physical_status(candidate.first_failed_validation_status);
-    ProductionMppiExecutionPublication hold = publishNoExecutablePathHold(
-        cycle, candidate.failure_reason, physical_candidate_rejection);
+    ProductionMppiExecutionPublication hold =
+        execution_holds_->publishNoExecutablePathHold(cycle, candidate.failure_reason,
+                                                      physical_candidate_rejection);
     // The hold replaces the rejected candidate; its diagnostics describe why.
     hold.arrival_shaping_attempts = candidate.arrival_shaping_attempts;
     hold.finite_path_validation_backoff = candidate.path_validation_backoff;
@@ -692,7 +696,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPreparedExecutionC
     committed_valid_until_ns = committed_finite->valid_until_ns;
   }
   if (committed_path == nullptr || committed_valid_until_ns <= 0) {
-    return publishNoExecutablePathHold(
+    return execution_holds_->publishNoExecutablePathHold(
         cycle, ProductionMppiExecutionReason::kNoExecutableHorizon);
   }
 
@@ -704,7 +708,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPreparedExecutionC
   if (committed_route != nullptr && committed_finite != nullptr) {
     if (!production_mppi_execution_detail::bindHorizonRouteMetadata(horizon,
                                                                     *committed_route)) {
-      return publishNoExecutablePathHold(
+      return execution_holds_->publishNoExecutablePathHold(
           cycle, ProductionMppiExecutionReason::kNoExecutableHorizon);
     }
     if (committed_finite->observed_raw_world != nullptr) {
@@ -717,7 +721,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPreparedExecutionC
           cycle.evidence.exact_previous_control,
           cycle.controller.finite_path_control_interval_ns,
           config_.control.mppi.dynamics)) {
-    return publishNoExecutablePathHold(
+    return execution_holds_->publishNoExecutablePathHold(
         cycle, ProductionMppiExecutionReason::kNoExecutableHorizon);
   }
   if ((route_execution.pending_activation &&
@@ -728,7 +732,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPreparedExecutionC
           route_execution.certification_snapshot, route_execution.progress_preparation,
           route_execution.source_authority) !=
           ProductionMppiHorizonCommitStatus::kPublished) {
-    return publishNoExecutablePathHold(
+    return execution_holds_->publishNoExecutablePathHold(
         cycle, ProductionMppiExecutionReason::kNoExecutableHorizon);
   }
 

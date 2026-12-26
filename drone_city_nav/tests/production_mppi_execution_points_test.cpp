@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <vector>
 
-#include "production_mppi_node_execution_internal.hpp"
+#include "production_mppi_execution_detail.hpp"
 
 namespace drone_city_nav {
 namespace {

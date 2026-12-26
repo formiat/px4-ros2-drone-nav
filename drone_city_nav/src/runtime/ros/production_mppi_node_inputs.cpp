@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "planning_cycle_coordinator_3d.hpp"
+#include "production_mppi_execution_holds.hpp"
 #include "production_mppi_node.hpp"
 #include "production_mppi_route_world.hpp"
 #include "production_mppi_world_inputs.hpp"
@@ -138,7 +139,8 @@ void ProductionMppiNode::onAutopilotStatus(const AutopilotStatus& message) {
     // flood the monotonic revocation request token.
     invalidate_vehicle_status();
     invalidateAppliedControlWitnessLocked();
-    requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+    execution_holds_->requestExecutionRevocation(
+        ProductionMppiExecutionReason::kUnavailableWorld);
   }
   if (!px4TimestampEpochAdmissionAccepted(admission.status)) {
     const bool same_identity_conflict =
@@ -149,7 +151,8 @@ void ProductionMppiNode::onAutopilotStatus(const AutopilotStatus& message) {
     if (same_identity_conflict) {
       invalidate_vehicle_status();
       invalidateAppliedControlWitnessLocked();
-      requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+      execution_holds_->requestExecutionRevocation(
+          ProductionMppiExecutionReason::kUnavailableWorld);
     }
     return;
   }
@@ -158,7 +161,8 @@ void ProductionMppiNode::onAutopilotStatus(const AutopilotStatus& message) {
     // change without a new revision identity. Retain it and fail closed.
     vehicle_status_revision_exhausted_ = true;
     invalidateAppliedControlWitnessLocked();
-    requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+    execution_holds_->requestExecutionRevocation(
+        ProductionMppiExecutionReason::kUnavailableWorld);
     return;
   }
   const bool disarm_transition =
@@ -168,7 +172,8 @@ void ProductionMppiNode::onAutopilotStatus(const AutopilotStatus& message) {
     // remains as the exact wire witness until the planning thread publishes
     // revoke. An admitted armed-to-disarmed transition has the same barrier.
     invalidateAppliedControlWitnessLocked();
-    requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+    execution_holds_->requestExecutionRevocation(
+        ProductionMppiExecutionReason::kUnavailableWorld);
   }
   vehicle_status_ = ProductionMppiVehicleStatus{
       .receive_stamp_ns = receive_stamp_ns,
@@ -308,7 +313,8 @@ void ProductionMppiNode::onLatestSensorObstacleScan(
       // Active execution publication also locks this admission domain, so the
       // persisted quarantine and its monotonic revocation request are one
       // boundary.
-      requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+      execution_holds_->requestExecutionRevocation(
+          ProductionMppiExecutionReason::kUnavailableWorld);
     }
   }
   if (!claimed.assess_candidate) {
@@ -450,7 +456,8 @@ void ProductionMppiNode::onLatestSensorObstacleScan(
       // Linearize the evidence authority boundary with its admission state.
       // Execution-owner publication takes this mutex and observes the
       // revocation token before it may commit against the replacement evidence.
-      requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+      execution_holds_->requestExecutionRevocation(
+          ProductionMppiExecutionReason::kUnavailableWorld);
     }
   }
   if (producer_handoff) {

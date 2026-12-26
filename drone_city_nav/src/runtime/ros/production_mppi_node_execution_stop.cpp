@@ -10,7 +10,9 @@
 #include <optional>
 #include <string_view>
 
-#include "production_mppi_node_execution_internal.hpp"
+#include "production_mppi_execution_detail.hpp"
+#include "production_mppi_execution_holds.hpp"
+#include "production_mppi_node.hpp"
 #include "production_mppi_node_planning_tick_rearm.hpp"
 #include "production_mppi_world_inputs.hpp"
 
@@ -161,8 +163,9 @@ ProductionMppiNode::publishStopExecution(const ProductionMppiExecutionCycle& tic
       // of a second into its stop, and one recorded flight met the wall the
       // stop had been braking for at the hold's own speed.
       if (prepared.status == ExecutionStopStatus3D::kResidentStopCurrent) {
-        return residentOwnerContinuation(reason, cycle.controller.now_ns, {},
-                                         /*retire_route_on_expiry=*/false);
+        return execution_holds_->residentOwnerContinuation(
+            reason, cycle.controller.now_ns, {},
+            /*retire_route_on_expiry=*/false);
       }
       if (prepared.status != ExecutionStopStatus3D::kAtRest) {
         // With the identities of everything the stop was prepared from, so

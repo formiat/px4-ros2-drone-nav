@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 
+#include "production_mppi_execution_detail.hpp"
 #include "production_mppi_node_planning_tick_context.hpp"
 
 namespace drone_city_nav {
@@ -50,10 +51,6 @@ struct ProductionMppiStationaryCaptureRearmContext {
     const ProductionMppiStationaryCaptureRearmContext& context);
 [[nodiscard]] bool stationaryRestRearmEligibleForPlanningTick(
     const ProductionMppiStationaryCaptureRearmContext& context);
-
-// A plan that owns nothing: revoked, with no route, execution, or hold left.
-[[nodiscard]] bool executionSnapshotRevokedEmpty(
-    const std::shared_ptr<const ExecutionPlan3D>& snapshot) noexcept;
 
 struct ProductionMppiExecutionInputPreparation {
   std::shared_ptr<const VersionedExecutionInput3D> execution_input;

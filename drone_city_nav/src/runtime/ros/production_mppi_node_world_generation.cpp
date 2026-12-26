@@ -1,6 +1,7 @@
 #include <cinttypes>
 #include <string_view>
 
+#include "production_mppi_execution_holds.hpp"
 #include "production_mppi_node.hpp"
 #include "production_mppi_route_world.hpp"
 
@@ -19,8 +20,8 @@ bool ProductionMppiNode::worldGenerationAvailableForPlanning(
       "local_world_generation=%" PRIu64 " reason=%.*s",
       world.local_world_generation.generation, static_cast<int>(status_name.size()),
       status_name.data());
-  publishFailClosedExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld,
-                                       now_ns);
+  execution_holds_->publishFailClosedExecutionRevocation(
+      ProductionMppiExecutionReason::kUnavailableWorld, now_ns);
   return false;
 }
 

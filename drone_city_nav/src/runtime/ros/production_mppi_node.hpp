@@ -108,6 +108,7 @@ struct ProductionMppiExecutionCycle;
 struct StaticWorldResources3D;
 enum class ProductionMppiHorizonCommitStatus : std::uint8_t;
 class ProductionMppiDiagnostics;
+class ProductionMppiExecutionHolds;
 class ProductionMppiMissionFlow;
 struct ProductionMppiMissionCaptureCurrency;
 struct ProductionMppiMissionCaptureWitness;
@@ -262,25 +263,6 @@ private:
                          ProductionMppiExecutionReason replacement_failure_reason,
                          bool* physically_rejected = nullptr,
                          bool* resident_trajectory_clear = nullptr);
-  [[nodiscard]] ProductionMppiExecutionPublication
-  publishPositionHold(const ProductionMppiExecutionCycle& cycle,
-                      const Point3& hold_position, ProductionMppiExecutionReason reason,
-                      ExecutionHoldIntent3D intent);
-  // physical_candidate_rejection: the replacement candidate was rejected by
-  // raw or lidar collision evidence ahead of the vehicle. A resident owner is
-  // never continued past physical evidence; the execution is revoked so the
-  // offboard holds immediately.
-  [[nodiscard]] ProductionMppiExecutionPublication
-  publishNoExecutablePathHold(const ProductionMppiExecutionCycle& cycle,
-                              ProductionMppiExecutionReason reason,
-                              bool physical_candidate_rejection = false);
-  // A vehicle at rest whose path has lost its claim on it, when no stop can be
-  // flown and no revocation committed: an explicit stationary hold at the rest
-  // position, so the offboard does not carry on along the last horizon it
-  // accepted. Unpublished when the vehicle still moves.
-  [[nodiscard]] ProductionMppiExecutionPublication
-  publishRestHold(const ProductionMppiExecutionCycle& cycle,
-                  ProductionMppiExecutionReason reason);
   // The single way a moving vehicle is brought to rest when no route-directed
   // horizon can be published: a finite braking trajectory from the exact
   // current state, validated against the newest evidence and published as the
@@ -293,38 +275,6 @@ private:
   publishStopExecution(const ProductionMppiExecutionCycle& cycle,
                        ProductionMppiExecutionReason reason,
                        bool* braking_path_blocked = nullptr);
-  [[nodiscard]] ProductionMppiExecutionPublication
-  publishExecutionRevocation(ProductionMppiExecutionReason reason, std::int64_t now_ns,
-                             bool physical_route_invalidation = false);
-  // Retires an owner whose lease has expired without a replacement: the
-  // offboard is already in its local terminal hold, so the plan moves to the
-  // revoked state that a stationary capture rearm or a fresh activation takes
-  // over. Nothing is published; the wire has no authority to revoke.
-  // retire_route: the route itself is finished (the mission goal capture is
-  // latched), so the plan is revoked outright instead of suspended.
-  void expireResidentOwner(std::int64_t now_ns, bool retire_route);
-  // Revokes the resident goal hold once its waypoint is acknowledged, so the
-  // successor leg activates from an empty execution base.
-  void retireGoalHoldForSuccessorLeg();
-  // True when the resident hold lease ends within two planning ticks (nominal
-  // or measured), the point at which it must be re-leased to keep authority.
-  [[nodiscard]] bool residentHoldLeaseNearExpiry(std::int64_t now_ns) const;
-  [[nodiscard]] ProductionMppiExecutionPublication residentOwnerContinuation(
-      ProductionMppiExecutionReason replacement_failure_reason, std::int64_t now_ns,
-      const ProductionMppiExecutionPublication& unpublished_revocation,
-      bool retire_route_on_expiry);
-  [[nodiscard]] bool handleRequestedExecutionRevocation(std::int64_t now_ns);
-  void publishFailClosedExecutionRevocation(ProductionMppiExecutionReason reason,
-                                            std::int64_t now_ns);
-  // When the optional nonphysical revocation policy is enabled, input callbacks
-  // only enqueue a monotonic request. The planning thread owns the snapshot CAS
-  // and ROS publication so epoch-reset handling cannot race a normal owner
-  // commit. With the default policy, these advisory requests are ignored.
-  void requestExecutionRevocation(ProductionMppiExecutionReason reason) noexcept;
-  [[nodiscard]] ProductionMppiExecutionPublication
-  publishExplicitHold(const ProductionMppiExecutionCycle& cycle,
-                      const Point3& hold_position,
-                      ProductionMppiExecutionReason reason);
 
   [[nodiscard]] ProductionMppiStability
   compareWithPrevious(const mppi::MppiTickResult& result) const;
@@ -390,10 +340,9 @@ private:
   };
 
   HorizonCommitRefusal latest_commit_refusal_{};
-  // Running counts the throttled lines carry, so that a series of refusals is
-  // read whole from the lines printed.
+  // A running count the throttled line carries, so that a series of refusals
+  // is read whole from the lines printed.
   std::uint64_t stop_commit_refusals_{0U};
-  std::uint64_t moving_revocations_{0U};
   std::unique_ptr<RouteLifecycleCoordinator3D> route_lifecycle_coordinator_;
   std::unique_ptr<PlanningCycleCoordinator3D> planning_cycle_coordinator_;
   std::unique_ptr<ExecutionHorizonAssembler3D> execution_horizon_assembler_;
@@ -462,11 +411,9 @@ private:
 
   std::optional<mppi::MppiTickResult> previous_result_;
   ExecutionSupervisor3D execution_supervisor_{};
-  // Where the vehicle last came to rest for a rest hold, kept while it still
-  // stands within the hold tolerance of it; see publishRestHold.
-  LocalHoldPin rest_hold_anchor_;
-  std::atomic<std::uint64_t> requested_execution_revocation_{0U};
-  std::uint64_t handled_execution_revocation_request_{0U};
+  // The holds and their leases, the revocations the inputs ask for: a class
+  // of its own, reading the node through its sources alone.
+  std::unique_ptr<ProductionMppiExecutionHolds> execution_holds_;
   std::optional<mppi::State> previous_predicted_next_state_;
   std::int64_t previous_prediction_stamp_ns_{0};
   ProductionMppiPredictionError latest_prediction_error_{};
@@ -481,7 +428,6 @@ private:
   std::atomic<std::uint64_t> horizon_commit_rejections_{0U};
   std::atomic<std::uint64_t> horizon_supersession_deferrals_{0U};
   std::atomic<std::uint64_t> horizon_supersession_grace_replacements_{0U};
-  std::atomic<std::uint64_t> resident_owner_continuation_ticks_{0U};
   std::uint64_t execution_horizon_producer_instance_id_{0U};
   std::uint64_t navigation_health_producer_instance_id_{0U};
   std::uint64_t navigation_health_sequence_{0U};

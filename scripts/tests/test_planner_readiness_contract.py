@@ -28,7 +28,7 @@ STATIC_EXTENSION = ROS_RUNTIME / "production_mppi_node_static_extension.cpp"
 EXECUTION = ROS_RUNTIME / "production_mppi_node_execution.cpp"
 EXECUTION_ASSEMBLER = MPPI_RUNTIME / "execution_horizon_assembler_3d.cpp"
 EXECUTION_PUBLICATION = ROS_RUNTIME / "production_mppi_node_execution_publication.cpp"
-EXECUTION_HOLDS = ROS_RUNTIME / "production_mppi_node_execution_holds.cpp"
+EXECUTION_HOLDS = ROS_RUNTIME / "production_mppi_execution_holds.cpp"
 EXECUTION_RETENTION = ROS_RUNTIME / "production_mppi_node_execution_retention.cpp"
 EXECUTION_RETENTION_SERVICE = SOURCE / "execution_supervisor_3d_retention.cpp"
 EXECUTION_HOLD_SERVICE = SOURCE / "execution_supervisor_3d_hold.cpp"
@@ -251,7 +251,7 @@ class PlannerReadinessContractTest(unittest.TestCase):
         self.assertIn("EXECUTION_REASON_NO_EXECUTABLE_HORIZON=1", horizon_message)
         self.assertIn("EXECUTION_REASON_NO_EXECUTABLE_ROUTE", offboard)
         self.assertIn("EXECUTION_REASON_NO_EXECUTABLE_HORIZON", offboard)
-        self.assertIn("execution_supervisor_.prepareHold", execution)
+        self.assertIn("sources_.execution_supervisor.prepareHold", execution)
         self.assertNotIn("transferToExecutionHold3D", execution)
         self.assertIn("transferToExecutionHold3D", execution_hold_service)
         self.assertIn(

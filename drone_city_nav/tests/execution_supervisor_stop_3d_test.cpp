@@ -277,7 +277,7 @@ TEST(ExecutionSupervisorStop3DTest, TheCommittedStopOwnsTheVehicleWhileItIsExecu
 // objective_changed 564, evidence_not_current 137 and
 // offboard_session_not_current 4 (roadmap item 43); the node then hands the
 // moving vehicle to a revocation, the offboard's local hold
-// (production_mppi_node_execution_holds.cpp), unless the stop was refused for
+// (production_mppi_execution_holds.cpp), unless the stop was refused for
 // its braking path.
 TEST(ExecutionSupervisorStop3DTest, ACertifiedStopIsRefusedAtItsCommitByEachStaleness) {
   // `aged`: what the tick captured aged while it ran; the node prepares the

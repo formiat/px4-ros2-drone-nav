@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "mppi_controller_3d.hpp"
+#include "production_mppi_execution_holds.hpp"
 #include "production_mppi_node.hpp"
 #include "production_mppi_node_planning_tick_context.hpp"
 #include "production_mppi_route_world.hpp"
@@ -47,7 +48,7 @@ ProductionMppiNode::runPlanningController(ProductionMppiControllerTick tick) {
                  mppiControllerStatus3DName(output.status),
                  output.failure_message.empty() ? "none"
                                                 : output.failure_message.c_str());
-    publishFailClosedExecutionRevocation(
+    execution_holds_->publishFailClosedExecutionRevocation(
         ProductionMppiExecutionReason::kNoExecutableHorizon, tick.now_ns);
     return std::nullopt;
   }

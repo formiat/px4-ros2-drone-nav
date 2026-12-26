@@ -1372,7 +1372,7 @@ enable_project_warnings(multi_vehicle_diagnostics_mux_node)
     src/runtime/ros/production_mppi_diagnostics_summary.cpp
     src/runtime/ros/production_mppi_node_execution.cpp
     src/runtime/ros/production_mppi_node_execution_publication.cpp
-    src/runtime/ros/production_mppi_node_execution_holds.cpp
+    src/runtime/ros/production_mppi_execution_holds.cpp
     src/runtime/ros/production_mppi_node_execution_retention.cpp
     src/runtime/ros/production_mppi_node_execution_stop.cpp)
   target_compile_features(drone_city_nav_production_mppi_component PRIVATE cxx_std_20)

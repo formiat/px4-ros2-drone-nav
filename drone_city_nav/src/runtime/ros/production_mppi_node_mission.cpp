@@ -1,6 +1,7 @@
 #include <memory>
 
 #include "production_mppi_execution_control.hpp"
+#include "production_mppi_execution_holds.hpp"
 #include "production_mppi_mission_flow.hpp"
 #include "production_mppi_node.hpp"
 
@@ -83,9 +84,7 @@ ProductionMppiNode::missionCaptureWitnessCurrentLocked(
           config_.execution.maximum_control_feedback_age_ms &&
       static_cast<double>(commit_now_ns - applied_control.receive_stamp_ns) * 1.0e-6 <=
           config_.execution.maximum_control_feedback_age_ms;
-  const bool revocation_current =
-      requested_execution_revocation_.load(std::memory_order_acquire) ==
-      handled_execution_revocation_request_;
+  const bool revocation_current = execution_holds_->requestedRevocationsHandled();
   const bool feedback_continuity_current =
       applied_control_discontinuity_generation_valid &&
       !applied_control_discontinuity_generation_exhausted_ &&

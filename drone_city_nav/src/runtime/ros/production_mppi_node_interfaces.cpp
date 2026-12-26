@@ -13,6 +13,7 @@
 #include "mppi_controller_3d.hpp"
 #include "planning_cycle_coordinator_3d.hpp"
 #include "production_mppi_diagnostics.hpp"
+#include "production_mppi_execution_holds.hpp"
 #include "production_mppi_mission_flow.hpp"
 #include "production_mppi_node.hpp"
 #include "production_mppi_world_inputs.hpp"
@@ -44,7 +45,7 @@ void ProductionMppiNode::initializeRuntimeInterfaces(
               [this]() {
                 const auto input_lock = evidence_boundary_.input();
                 invalidateAppliedControlWitnessLocked();
-                requestExecutionRevocation(
+                execution_holds_->requestExecutionRevocation(
                     ProductionMppiExecutionReason::kUnavailableWorld);
               },
           .raw_world_committed =

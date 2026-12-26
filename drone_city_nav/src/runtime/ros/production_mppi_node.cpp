@@ -18,6 +18,8 @@
 #include "planning_cycle_coordinator_3d.hpp"
 #include "production_mppi_config_ros.hpp"
 #include "production_mppi_diagnostics.hpp"
+#include "production_mppi_execution_detail.hpp"
+#include "production_mppi_execution_holds.hpp"
 #include "production_mppi_mission_flow.hpp"
 #include "production_mppi_world_inputs.hpp"
 #include "production_route_pipeline_artifacts_3d.hpp"
@@ -200,6 +202,62 @@ ProductionMppiNode::ProductionMppiNode(const rclcpp::NodeOptions& options)
           createProducerInstanceId(kExecutionHorizonProducerDomain)},
       navigation_health_producer_instance_id_{
           createProducerInstanceId(kNavigationHealthProducerDomain)} {
+  execution_holds_ = std::make_unique<ProductionMppiExecutionHolds>(
+      config_, get_clock(), get_logger(), execution_horizon_producer_instance_id_,
+      ProductionMppiExecutionHoldsSources{
+          .evidence_boundary = evidence_boundary_,
+          .execution_supervisor = execution_supervisor_,
+          .execution_horizon_pub = execution_horizon_pub_,
+          .execution_horizon_sequence = execution_horizon_sequence_,
+          .latest_sensor_evidence = latest_sensor_evidence_,
+          .latest_sensor_evidence_identity_conflicted =
+              latest_sensor_evidence_identity_conflicted_,
+          .offboard_session_admission = offboard_session_admission_,
+          .offboard_session_receive_stamp_ns = offboard_session_receive_stamp_ns_,
+          .navigation_frame_reset_unresolved = navigation_frame_reset_unresolved_,
+          .last_planning_tick_period_ns = last_planning_tick_period_ns_,
+          .raw_world_snapshot =
+              [this]() { return world_inputs_->rawIngress().snapshot(); },
+          .make_execution_horizon =
+              [this](const ProductionMppiExecutionCycle& cycle,
+                     const std::int64_t valid_until_ns,
+                     const ProductionMppiExecutionMode mode,
+                     const ProductionMppiExecutionReason reason) {
+                return makeExecutionHorizon(cycle, valid_until_ns, mode, reason);
+              },
+          .commit_and_publish =
+              [this](const ProductionMppiExecutionCycle& cycle,
+                     const msg::MppiTrajectoryHorizon& horizon,
+                     ExecutionHorizonLeaseCandidate3D candidate) {
+                return commitAndPublishExecutionHorizon(cycle, horizon,
+                                                        std::move(candidate));
+              },
+          .retain_active_finite_path =
+              [this](const ProductionMppiExecutionCycle& cycle,
+                     const ProductionMppiExecutionReason reason,
+                     bool* const physically_rejected,
+                     bool* const resident_trajectory_clear) {
+                return retainActiveFinitePath(cycle, reason, physically_rejected,
+                                              resident_trajectory_clear);
+              },
+          .publish_stop_execution =
+              [this](const ProductionMppiExecutionCycle& cycle,
+                     const ProductionMppiExecutionReason reason,
+                     bool* const braking_path_blocked) {
+                return publishStopExecution(cycle, reason, braking_path_blocked);
+              },
+          .handle_physical_trajectory_collision =
+              [this](const std::uint64_t route_generation,
+                     const std::shared_ptr<const VersionedObservedRawWorld3D>&
+                         observed_raw_world,
+                     const std::string_view source,
+                     const ProductionMppiPhysicalTrajectoryAuthority authority) {
+                handlePhysicalTrajectoryCollision(route_generation, observed_raw_world,
+                                                  source, authority);
+              },
+          .record_applied_control_discontinuity_locked =
+              [this]() { recordAppliedControlDiscontinuityLocked(); },
+      });
   mission_flow_ = std::make_unique<ProductionMppiMissionFlow>(
       config_, get_clock(), get_logger(),
       create_publisher<msg::MissionWaypointAcknowledgement>(
@@ -216,11 +274,11 @@ ProductionMppiNode::ProductionMppiNode(const rclcpp::NodeOptions& options)
               [this]() { invalidateAppliedControlWitnessLocked(); },
           .revoke_execution_for_objective =
               [this]() {
-                requestExecutionRevocation(
+                execution_holds_->requestExecutionRevocation(
                     ProductionMppiExecutionReason::kNoExecutableHorizon);
               },
           .retire_goal_hold_for_successor_leg =
-              [this]() { retireGoalHoldForSuccessorLeg(); },
+              [this]() { execution_holds_->retireGoalHoldForSuccessorLeg(); },
           .release_route_for_objective =
               [this]() {
                 requestRouteRelease(RouteReleaseReason3D::kObjectiveChanged);

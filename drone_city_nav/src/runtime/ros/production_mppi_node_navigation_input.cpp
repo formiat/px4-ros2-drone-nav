@@ -8,6 +8,7 @@
 #include <limits>
 #include <numbers>
 
+#include "production_mppi_execution_holds.hpp"
 #include "production_mppi_node.hpp"
 #include "production_mppi_world_inputs.hpp"
 
@@ -104,7 +105,8 @@ void ProductionMppiNode::onLocalState(const AutopilotLocalState& message) {
       latest_prediction_error_ = {};
       invalidateAppliedControlWitnessLocked();
       if (angular_derivative.source_identity_conflict) {
-        requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+        execution_holds_->requestExecutionRevocation(
+            ProductionMppiExecutionReason::kUnavailableWorld);
       }
       RCLCPP_WARN_THROTTLE(
           get_logger(), *get_clock(), 1000,
@@ -126,7 +128,8 @@ void ProductionMppiNode::onLocalState(const AutopilotLocalState& message) {
         latest_prediction_error_ = {};
         invalidateAppliedControlWitnessLocked();
         if (navigation_was_valid) {
-          requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+          execution_holds_->requestExecutionRevocation(
+              ProductionMppiExecutionReason::kUnavailableWorld);
         }
       }
       RCLCPP_WARN_THROTTLE(
@@ -240,7 +243,8 @@ void ProductionMppiNode::onLocalState(const AutopilotLocalState& message) {
       navigation_revision_exhausted_ = true;
       navigation_.valid = false;
       invalidateAppliedControlWitnessLocked();
-      requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+      execution_holds_->requestExecutionRevocation(
+          ProductionMppiExecutionReason::kUnavailableWorld);
       return;
     }
     if (!authoritative_state_contract) {
@@ -256,7 +260,8 @@ void ProductionMppiNode::onLocalState(const AutopilotLocalState& message) {
       latest_prediction_error_ = {};
       if (execution_lineage_discontinuity) {
         invalidateAppliedControlWitnessLocked();
-        requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+        execution_holds_->requestExecutionRevocation(
+            ProductionMppiExecutionReason::kUnavailableWorld);
       }
       RCLCPP_WARN_THROTTLE(
           get_logger(), *get_clock(), 1000,
@@ -324,7 +329,8 @@ void ProductionMppiNode::onLocalState(const AutopilotLocalState& message) {
     latest_prediction_error_ = {};
     if (execution_lineage_discontinuity) {
       invalidateAppliedControlWitnessLocked();
-      requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+      execution_holds_->requestExecutionRevocation(
+          ProductionMppiExecutionReason::kUnavailableWorld);
     }
     if (previous_predicted_next_state_.has_value() &&
         previous_prediction_stamp_ns_ > 0 && navigation.valid) {

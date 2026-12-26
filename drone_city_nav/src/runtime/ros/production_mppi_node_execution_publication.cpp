@@ -15,7 +15,9 @@
 #include <utility>
 
 #include "planning_cycle_coordinator_3d.hpp"
-#include "production_mppi_node_execution_internal.hpp"
+#include "production_mppi_execution_detail.hpp"
+#include "production_mppi_execution_holds.hpp"
+#include "production_mppi_node.hpp"
 #include "production_mppi_world_inputs.hpp"
 
 namespace drone_city_nav {
@@ -374,8 +376,7 @@ ProductionMppiHorizonCommitStatus ProductionMppiNode::commitAndPublishExecutionH
                   .current_raw_age_ms = current_raw_age_ms,
                   .maximum_raw_age_ms = maximum_observation_age_ms,
                   .revocation_epoch_current =
-                      requested_execution_revocation_.load(std::memory_order_acquire) ==
-                      handled_execution_revocation_request_,
+                      execution_holds_->requestedRevocationsHandled(),
                   .objective_current =
                       navigationObjective() == cycle.evidence.objective,
                   .navigation_authoritative = navigation_.valid,
@@ -417,10 +418,12 @@ ProductionMppiHorizonCommitStatus ProductionMppiNode::commitAndPublishExecutionH
     case ExecutionHorizonRevocationRequest3D::kNone:
       break;
     case ExecutionHorizonRevocationRequest3D::kUnavailableWorld:
-      requestExecutionRevocation(ProductionMppiExecutionReason::kUnavailableWorld);
+      execution_holds_->requestExecutionRevocation(
+          ProductionMppiExecutionReason::kUnavailableWorld);
       break;
     case ExecutionHorizonRevocationRequest3D::kNoExecutableHorizon:
-      requestExecutionRevocation(ProductionMppiExecutionReason::kNoExecutableHorizon);
+      execution_holds_->requestExecutionRevocation(
+          ProductionMppiExecutionReason::kNoExecutableHorizon);
       break;
   }
   if (!committed.committed()) {

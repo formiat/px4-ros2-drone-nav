@@ -5,7 +5,9 @@
 #include <optional>
 #include <string_view>
 
-#include "production_mppi_node_execution_internal.hpp"
+#include "production_mppi_execution_detail.hpp"
+#include "production_mppi_execution_holds.hpp"
+#include "production_mppi_node.hpp"
 
 namespace drone_city_nav {
 

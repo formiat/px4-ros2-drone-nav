@@ -1,3 +1,5 @@
+#include "production_mppi_execution_holds.hpp"
+
 #include "drone_city_nav/execution_horizon_contract_ros.hpp"
 #include "drone_city_nav/mppi/mppi_control_sequence.hpp"
 
@@ -10,10 +12,9 @@
 #include <mutex>
 #include <optional>
 #include <string_view>
+#include <utility>
 
-#include "production_mppi_node_execution_internal.hpp"
-#include "production_mppi_node_planning_tick_rearm.hpp"
-#include "production_mppi_world_inputs.hpp"
+#include "production_mppi_execution_detail.hpp"
 
 namespace drone_city_nav {
 namespace {
@@ -38,20 +39,31 @@ failClosedExecutionReason(const ProductionMppiExecutionReason reason) noexcept {
 
 } // namespace
 
-ProductionMppiExecutionPublication ProductionMppiNode::publishPositionHold(
+ProductionMppiExecutionHolds::ProductionMppiExecutionHolds(
+    const ProductionMppiConfig& config, rclcpp::Clock::SharedPtr clock,
+    rclcpp::Logger logger, const std::uint64_t horizon_producer_instance_id,
+    ProductionMppiExecutionHoldsSources sources)
+    : config_{config},
+      clock_{std::move(clock)},
+      logger_{std::move(logger)},
+      horizon_producer_instance_id_{horizon_producer_instance_id},
+      sources_{std::move(sources)} {
+}
+
+ProductionMppiExecutionPublication ProductionMppiExecutionHolds::publishPositionHold(
     const ProductionMppiExecutionCycle& cycle, const Point3& hold_position,
     const ProductionMppiExecutionReason reason, const ExecutionHoldIntent3D intent) {
   ProductionMppiExecutionPublication& publication = cycle.publicationRef();
-  const auto evidence_lock = evidence_boundary_.evidenceWithLatestSensor();
-  const RawWorldIngressSnapshot3D world_input = world_inputs_->rawIngress().snapshot();
+  const auto evidence_lock = sources_.evidence_boundary.evidenceWithLatestSensor();
+  const RawWorldIngressSnapshot3D world_input = sources_.raw_world_snapshot();
   const std::shared_ptr<const VersionedObservedRawWorld3D> current_observed_raw_world =
       world_input.latest_raw_world != nullptr
           ? world_input.latest_raw_world->authoritativeOwner()
           : nullptr;
   const std::shared_ptr<const VersionedLatestSensorEvidence3D> current_lidar =
-      latest_sensor_evidence_.load(std::memory_order_acquire);
+      sources_.latest_sensor_evidence.load(std::memory_order_acquire);
   const ExecutionHoldPreparation3D prepared =
-      execution_supervisor_.prepareHold(ExecutionHoldRequest3D{
+      sources_.execution_supervisor.prepareHold(ExecutionHoldRequest3D{
           .intent = intent,
           .requested_position = hold_position,
           .cycle_source_plan = cycle.route.execution.source_snapshot,
@@ -66,13 +78,13 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPositionHold(
           .validation_now_ns = cycle.evidence.lidar_validation_now_ns,
           .raw_world_identity_conflicted = world_input.raw_world_identity_conflicted,
           .latest_sensor_identity_conflicted =
-              latest_sensor_evidence_identity_conflicted_.load(
+              sources_.latest_sensor_evidence_identity_conflicted.load(
                   std::memory_order_acquire),
       });
   if (!prepared.prepared() ||
       prepared.executionInput() != cycle.evidence.execution_input) {
     RCLCPP_WARN_THROTTLE(
-        get_logger(), *get_clock(), 1000,
+        logger_, *clock_, 1000,
         "EXECUTION_HOLD prepared=false stage=%s kind=%s transition=%.*s detail=%.*s",
         executionHoldPreparationStatus3DName(prepared.status),
         executionHoldPreparationKind3DName(prepared.kind),
@@ -86,7 +98,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPositionHold(
   }
   const Point3 owned_hold_position = prepared.position;
   if (!insideFlightEnvelope(owned_hold_position, config_.world.flight_envelope)) {
-    RCLCPP_ERROR(get_logger(),
+    RCLCPP_ERROR(logger_,
                  "EXECUTION_HORIZON rejected reason=hold_outside_flight_envelope "
                  "target_z=%.3f",
                  owned_hold_position.z);
@@ -109,7 +121,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPositionHold(
   if (!hold_valid_until_ns.has_value()) {
     return publication;
   }
-  msg::MppiTrajectoryHorizon horizon = makeExecutionHorizon(
+  msg::MppiTrajectoryHorizon horizon = sources_.make_execution_horizon(
       cycle, *hold_valid_until_ns, ProductionMppiExecutionMode::kPositionHold, reason);
   // A hold keeps the heading the vehicle has, but for two things it turns to.
   // The place of a body the memory read and no longer shows (K87): the
@@ -164,7 +176,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPositionHold(
   candidate.expected_authority = prepared.expected_authority;
   candidate.certification_plan = hold_expected;
   candidate.stationary_capture_rearm_intent = prepared.stationary_capture_rearm;
-  if (commitAndPublishExecutionHorizon(cycle, horizon, std::move(candidate)) !=
+  if (sources_.commit_and_publish(cycle, horizon, std::move(candidate)) !=
       ProductionMppiHorizonCommitStatus::kPublished) {
     return publication;
   }
@@ -194,7 +206,8 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishPositionHold(
   return publication;
 }
 
-ProductionMppiExecutionPublication ProductionMppiNode::publishNoExecutablePathHold(
+ProductionMppiExecutionPublication
+ProductionMppiExecutionHolds::publishNoExecutablePathHold(
     const ProductionMppiExecutionCycle& cycle,
     const ProductionMppiExecutionReason reason,
     const bool physical_candidate_rejection) {
@@ -231,7 +244,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishNoExecutablePathHo
         reason, cycle.controller.now_ns, /*physical_route_invalidation=*/true);
     if (completed.published) {
       RCLCPP_INFO(
-          get_logger(),
+          logger_,
           "STOP_EXECUTION completed=true speed_mps=%.2f position=(%.2f,%.2f,%.2f) "
           "action=revoke_and_hold_locally",
           std::hypot(std::hypot(cycle.evidence.exact_initial_state.vx,
@@ -255,7 +268,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishNoExecutablePathHo
         reason, cycle.controller.now_ns, /*physical_route_invalidation=*/true);
     if (finished.published) {
       RCLCPP_INFO(
-          get_logger(),
+          logger_,
           "GOAL_CAPTURE route_horizon_revoked=true action=hold_locally_and_rearm");
       return finished;
     }
@@ -266,8 +279,9 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishNoExecutablePathHo
   // would keep extending the lease the goal hold has to outlive.
   if (!mission_goal_hold) {
     if (std::optional<ProductionMppiExecutionPublication> retained =
-            retainActiveFinitePath(cycle, reason, &retention_physically_rejected,
-                                   &resident_trajectory_clear);
+            sources_.retain_active_finite_path(cycle, reason,
+                                               &retention_physically_rejected,
+                                               &resident_trajectory_clear);
         retained.has_value()) {
       return *retained;
     }
@@ -316,7 +330,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishNoExecutablePathHo
     // latched per route generation, as for a resident owner the selector
     // invalidated.
     if (physical_route_invalidation && cycle.route.execution.route != nullptr) {
-      handlePhysicalTrajectoryCollision(
+      sources_.handle_physical_trajectory_collision(
           cycle.route.execution.route->identity.generation,
           cycle.route.execution.lifecycle_observed_raw_world != nullptr
               ? cycle.route.execution.lifecycle_observed_raw_world
@@ -327,7 +341,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishNoExecutablePathHo
     }
     bool braking_path_blocked{false};
     ProductionMppiExecutionPublication stop =
-        publishStopExecution(cycle, reason, &braking_path_blocked);
+        sources_.publish_stop_execution(cycle, reason, &braking_path_blocked);
     if (stop.published || stop.resident_owner_continues) {
       return stop;
     }
@@ -372,7 +386,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishNoExecutablePathHo
     // A revocation hands a moving vehicle to the offboard's blind brake; what
     // led to it is recorded, because no stop line says so when none was tried.
     ++moving_revocations_;
-    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000,
+    RCLCPP_WARN_THROTTLE(logger_, *clock_, 1000,
                          "EXECUTION_REVOCATION moving=true reason=%s speed_mps=%.2f "
                          "physical_route_invalidation=%s path_claim_ended=%s "
                          "resident_trajectory_clear=%s total=%" PRIu64,
@@ -405,7 +419,8 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishNoExecutablePathHo
   // carrying it without a plan, so it is stopped along a validated trajectory
   // instead of being left to coast into the offboard's blind hold; a vehicle
   // already at rest is held where it is for the same reason.
-  ProductionMppiExecutionPublication stop = publishStopExecution(cycle, reason);
+  ProductionMppiExecutionPublication stop =
+      sources_.publish_stop_execution(cycle, reason, nullptr);
   if (stop.published || stop.resident_owner_continues) {
     return stop;
   }
@@ -413,9 +428,9 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishNoExecutablePathHo
   return rest_hold.published ? rest_hold : continuation;
 }
 
-ProductionMppiExecutionPublication
-ProductionMppiNode::publishRestHold(const ProductionMppiExecutionCycle& cycle,
-                                    const ProductionMppiExecutionReason reason) {
+ProductionMppiExecutionPublication ProductionMppiExecutionHolds::publishRestHold(
+    const ProductionMppiExecutionCycle& cycle,
+    const ProductionMppiExecutionReason reason) {
   if (!vehicleAtRest(cycle.evidence.exact_initial_state)) {
     return {};
   }
@@ -453,7 +468,7 @@ ProductionMppiNode::publishRestHold(const ProductionMppiExecutionCycle& cycle,
     hold = publishPositionHold(cycle, rest_position, reason, intent);
   }
   if (hold.published) {
-    RCLCPP_WARN(get_logger(),
+    RCLCPP_WARN(logger_,
                 "EXECUTION_HOLD rest=true reason=%s position=(%.2f,%.2f,%.2f) "
                 "action=hold_rest_position_instead_of_stale_horizon",
                 productionMppiExecutionReasonName(reason), rest_position.x,
@@ -462,9 +477,10 @@ ProductionMppiNode::publishRestHold(const ProductionMppiExecutionCycle& cycle,
   return hold;
 }
 
-bool ProductionMppiNode::residentHoldLeaseNearExpiry(const std::int64_t now_ns) const {
+bool ProductionMppiExecutionHolds::residentHoldLeaseNearExpiry(
+    const std::int64_t now_ns) const {
   const std::shared_ptr<const CommittedExecutionAuthority3D> authority =
-      execution_supervisor_.authority();
+      sources_.execution_supervisor.authority();
   if (authority == nullptr || !authority->valid() || !authority->owner().valid) {
     return true;
   }
@@ -473,11 +489,12 @@ bool ProductionMppiNode::residentHoldLeaseNearExpiry(const std::int64_t now_ns) 
   const std::int64_t nominal_margin_ns = static_cast<std::int64_t>(
       std::llround(2.0e9 / std::max(config_.planning.tick_rate_hz, 1.0)));
   const std::int64_t renewal_margin_ns =
-      std::max(nominal_margin_ns, 2 * last_planning_tick_period_ns_);
+      std::max(nominal_margin_ns, 2 * sources_.last_planning_tick_period_ns);
   return authority->owner().valid_until_ns - now_ns <= renewal_margin_ns;
 }
 
-ProductionMppiExecutionPublication ProductionMppiNode::residentOwnerContinuation(
+ProductionMppiExecutionPublication
+ProductionMppiExecutionHolds::residentOwnerContinuation(
     const ProductionMppiExecutionReason replacement_failure_reason,
     const std::int64_t now_ns,
     const ProductionMppiExecutionPublication& unpublished_revocation,
@@ -486,7 +503,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::residentOwnerContinuation
   // force by policy. Report that state honestly: the vehicle keeps executing
   // the resident planned horizon, nothing was revoked on the wire.
   const std::shared_ptr<const CommittedExecutionAuthority3D> authority =
-      execution_supervisor_.authority();
+      sources_.execution_supervisor.authority();
   if (authority == nullptr || !authority->valid()) {
     return unpublished_revocation;
   }
@@ -524,7 +541,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::residentOwnerContinuation
   continuation.terminal_rest_state = true;
   continuation.published = false;
   RCLCPP_INFO_THROTTLE(
-      get_logger(), *get_clock(), 1000,
+      logger_, *clock_, 1000,
       "EXECUTION_HORIZON resident_owner_continues=true sequence=%" PRIu64
       " replacement_failure=%s remaining_lease_ms=%.1f",
       owner.sequence, productionMppiExecutionReasonName(replacement_failure_reason),
@@ -532,7 +549,8 @@ ProductionMppiExecutionPublication ProductionMppiNode::residentOwnerContinuation
   return continuation;
 }
 
-ProductionMppiExecutionPublication ProductionMppiNode::publishExecutionRevocation(
+ProductionMppiExecutionPublication
+ProductionMppiExecutionHolds::publishExecutionRevocation(
     const ProductionMppiExecutionReason reason, const std::int64_t now_ns,
     const bool physical_route_invalidation) {
   ProductionMppiExecutionPublication publication;
@@ -543,15 +561,16 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishExecutionRevocatio
                                       .nonphysical_execution_revocation_enabled)) {
     return publication;
   }
-  if (!failClosedExecutionReason(reason) || execution_horizon_pub_ == nullptr ||
+  if (!failClosedExecutionReason(reason) || sources_.execution_horizon_pub == nullptr ||
       now_ns <= 0 ||
-      execution_horizon_sequence_ == std::numeric_limits<std::uint64_t>::max()) {
+      sources_.execution_horizon_sequence ==
+          std::numeric_limits<std::uint64_t>::max()) {
     return publication;
   }
 
-  const auto lock = evidence_boundary_.evidenceWithInput();
+  const auto lock = sources_.evidence_boundary.evidenceWithInput();
   const std::shared_ptr<const CommittedExecutionAuthority3D> expected_authority =
-      execution_supervisor_.authority();
+      sources_.execution_supervisor.authority();
   if (expected_authority == nullptr || !expected_authority->valid()) {
     return publication;
   }
@@ -583,7 +602,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishExecutionRevocatio
       transition.status != ExecutionRouteTransitionStatus3D::kNoChange) {
     const std::string_view transition_name =
         executionRouteTransitionStatus3DName(transition.status);
-    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000,
+    RCLCPP_WARN_THROTTLE(logger_, *clock_, 1000,
                          "EXECUTION_HORIZON revoked=false reason=%s "
                          "stage=plan_transition_refused transition=%.*s "
                          "action=stale_horizon_left_on_the_wire",
@@ -592,7 +611,7 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishExecutionRevocatio
                          transition_name.data());
     return publication;
   }
-  const std::int64_t publication_now_ns = get_clock()->now().nanoseconds();
+  const std::int64_t publication_now_ns = clock_->now().nanoseconds();
   // A revoked snapshot with no live horizon owner already represents the
   // requested tombstone. Do not emit a fresh transport sequence for every
   // duplicate callback; publish only while there is an owner to revoke.
@@ -600,33 +619,35 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishExecutionRevocatio
     return publication;
   }
   const bool current_session =
-      offboard_session_admission_.valid() &&
-      offboard_session_admission_.latest_source_stamp_ns > 0 &&
-      offboard_session_receive_stamp_ns_ > 0 &&
-      publication_now_ns >= offboard_session_admission_.latest_source_stamp_ns &&
-      publication_now_ns >= offboard_session_receive_stamp_ns_ &&
+      sources_.offboard_session_admission.valid() &&
+      sources_.offboard_session_admission.latest_source_stamp_ns > 0 &&
+      sources_.offboard_session_receive_stamp_ns > 0 &&
+      publication_now_ns >=
+          sources_.offboard_session_admission.latest_source_stamp_ns &&
+      publication_now_ns >= sources_.offboard_session_receive_stamp_ns &&
       static_cast<double>(publication_now_ns -
-                          offboard_session_admission_.latest_source_stamp_ns) *
+                          sources_.offboard_session_admission.latest_source_stamp_ns) *
               1.0e-6 <=
           config_.execution.maximum_control_feedback_age_ms &&
-      static_cast<double>(publication_now_ns - offboard_session_receive_stamp_ns_) *
+      static_cast<double>(publication_now_ns -
+                          sources_.offboard_session_receive_stamp_ns) *
               1.0e-6 <=
           config_.execution.maximum_control_feedback_age_ms;
   if (!current_session) {
     return publication;
   }
   const std::uint64_t target_offboard_instance_id =
-      offboard_session_admission_.current_producer_instance_id;
+      sources_.offboard_session_admission.current_producer_instance_id;
   if (target_offboard_instance_id == 0U) {
     return publication;
   }
 
   msg::MppiTrajectoryHorizon revocation;
-  revocation.header.stamp = now();
+  revocation.header.stamp = clock_->now();
   revocation.header.frame_id = config_.world.frame_id;
-  revocation.producer_instance_id = execution_horizon_producer_instance_id_;
+  revocation.producer_instance_id = horizon_producer_instance_id_;
   revocation.target_offboard_instance_id = target_offboard_instance_id;
-  revocation.sequence = execution_horizon_sequence_ + 1U;
+  revocation.sequence = sources_.execution_horizon_sequence + 1U;
   revocation.valid_from = production_mppi_execution_detail::timeFromNanoseconds(now_ns);
   revocation.valid_until = revocation.valid_from;
   revocation.execution_mode = msg::MppiTrajectoryHorizon::EXECUTION_MODE_REVOKED;
@@ -639,21 +660,22 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishExecutionRevocatio
   }
 
   const bool authority_cleared =
-      transition_required ? execution_supervisor_.commitDetachedTransition(
-                                expected_authority, transition) ==
-                                ExecutionRoutePublicationStatus3D::kPublished
-                          : execution_supervisor_.clearLeaseIfSame(expected_authority);
+      transition_required
+          ? sources_.execution_supervisor.commitDetachedTransition(expected_authority,
+                                                                   transition) ==
+                ExecutionRoutePublicationStatus3D::kPublished
+          : sources_.execution_supervisor.clearLeaseIfSame(expected_authority);
   if (!authority_cleared) {
     return publication;
   }
-  execution_horizon_sequence_ = revocation.sequence;
+  sources_.execution_horizon_sequence = revocation.sequence;
   if (expected_authority->control().valid) {
-    recordAppliedControlDiscontinuityLocked();
+    sources_.record_applied_control_discontinuity_locked();
   }
-  execution_horizon_pub_->publish(revocation);
+  sources_.execution_horizon_pub->publish(revocation);
   publication.published = true;
   RCLCPP_WARN_THROTTLE(
-      get_logger(), *get_clock(), 1000,
+      logger_, *clock_, 1000,
       "EXECUTION_HORIZON revoked=true snapshot_version=%" PRIu64 " owner_epoch=%" PRIu64
       " sequence=%" PRIu64 " reason=%s certified_route_preserved=%s",
       transition_required ? transition.next->version : expected->version,
@@ -664,11 +686,11 @@ ProductionMppiExecutionPublication ProductionMppiNode::publishExecutionRevocatio
   return publication;
 }
 
-void ProductionMppiNode::expireResidentOwner(const std::int64_t now_ns,
-                                             const bool retire_route) {
-  const auto lock = evidence_boundary_.evidenceWithInput();
+void ProductionMppiExecutionHolds::expireResidentOwner(const std::int64_t now_ns,
+                                                       const bool retire_route) {
+  const auto lock = sources_.evidence_boundary.evidenceWithInput();
   const std::shared_ptr<const CommittedExecutionAuthority3D> expected_authority =
-      execution_supervisor_.authority();
+      sources_.execution_supervisor.authority();
   if (expected_authority == nullptr || !expected_authority->valid()) {
     return;
   }
@@ -694,7 +716,7 @@ void ProductionMppiNode::expireResidentOwner(const std::int64_t now_ns,
       transition.status != ExecutionRouteTransitionStatus3D::kNoChange) {
     const std::string_view status_name =
         executionRouteTransitionStatus3DName(transition.status);
-    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000,
+    RCLCPP_WARN_THROTTLE(logger_, *clock_, 1000,
                          "EXECUTION_HORIZON owner_expired=true sequence=%" PRIu64
                          " plan_transition=rejected status=%.*s retire_route=%s",
                          owner.sequence, static_cast<int>(status_name.size()),
@@ -705,15 +727,16 @@ void ProductionMppiNode::expireResidentOwner(const std::int64_t now_ns,
       ExecutionRoutePublicationStatus3D::kPublished};
   bool authority_cleared{false};
   if (transition_required) {
-    publication_status =
-        execution_supervisor_.commitDetachedTransition(expected_authority, transition);
+    publication_status = sources_.execution_supervisor.commitDetachedTransition(
+        expected_authority, transition);
     authority_cleared =
         publication_status == ExecutionRoutePublicationStatus3D::kPublished;
   } else {
-    authority_cleared = execution_supervisor_.clearLeaseIfSame(expected_authority);
+    authority_cleared =
+        sources_.execution_supervisor.clearLeaseIfSame(expected_authority);
   }
   RCLCPP_INFO_THROTTLE(
-      get_logger(), *get_clock(), 1000,
+      logger_, *clock_, 1000,
       "EXECUTION_HORIZON owner_expired=true sequence=%" PRIu64
       " lease_age_ms=%.1f plan_transition=%s publication=%s "
       "authority_cleared=%s retire_route=%s",
@@ -723,14 +746,14 @@ void ProductionMppiNode::expireResidentOwner(const std::int64_t now_ns,
       authority_cleared ? "true" : "false", retire_route ? "true" : "false");
 }
 
-void ProductionMppiNode::retireGoalHoldForSuccessorLeg() {
+void ProductionMppiExecutionHolds::retireGoalHoldForSuccessorLeg() {
   // The completed leg's goal hold has served its purpose once the waypoint is
   // acknowledged. Left resident, it would be re-leased indefinitely and every
   // successor route would have to hand off from it under the hold-evidence
   // ordering; revoked here, the successor activates from an empty base.
-  const auto lock = evidence_boundary_.evidenceWithInput();
+  const auto lock = sources_.evidence_boundary.evidenceWithInput();
   const std::shared_ptr<const CommittedExecutionAuthority3D> expected_authority =
-      execution_supervisor_.authority();
+      sources_.execution_supervisor.authority();
   if (expected_authority == nullptr || !expected_authority->valid()) {
     return;
   }
@@ -744,17 +767,19 @@ void ProductionMppiNode::retireGoalHoldForSuccessorLeg() {
   if (!transition.applied()) {
     const std::string_view status_name =
         executionRouteTransitionStatus3DName(transition.status);
-    RCLCPP_WARN(get_logger(), "MISSION_GOAL_HOLD_RETIRED=false status=%.*s",
+    RCLCPP_WARN(logger_, "MISSION_GOAL_HOLD_RETIRED=false status=%.*s",
                 static_cast<int>(status_name.size()), status_name.data());
     return;
   }
   const ExecutionRoutePublicationStatus3D publication_status =
-      execution_supervisor_.commitDetachedTransition(expected_authority, transition);
-  RCLCPP_INFO(get_logger(), "MISSION_GOAL_HOLD_RETIRED=true publication=%s",
+      sources_.execution_supervisor.commitDetachedTransition(expected_authority,
+                                                             transition);
+  RCLCPP_INFO(logger_, "MISSION_GOAL_HOLD_RETIRED=true publication=%s",
               executionRoutePublicationStatus3DName(publication_status));
 }
 
-bool ProductionMppiNode::handleRequestedExecutionRevocation(const std::int64_t now_ns) {
+bool ProductionMppiExecutionHolds::handleRequestedExecutionRevocation(
+    const std::int64_t now_ns) {
   const std::uint64_t requested_revocation =
       requested_execution_revocation_.load(std::memory_order_acquire);
   if (!config_.planning.optional_constraints.nonphysical_execution_revocation_enabled) {
@@ -779,9 +804,9 @@ bool ProductionMppiNode::handleRequestedExecutionRevocation(const std::int64_t n
 
   bool revocation_already_satisfied{false};
   {
-    const auto lock = evidence_boundary_.evidenceWithInput();
+    const auto lock = sources_.evidence_boundary.evidenceWithInput();
     const std::shared_ptr<const CommittedExecutionAuthority3D> authority =
-        execution_supervisor_.authority();
+        sources_.execution_supervisor.authority();
     const std::shared_ptr<const ExecutionPlan3D> snapshot =
         authority != nullptr ? authority->plan() : nullptr;
     const bool snapshot_has_executable_authority =
@@ -797,7 +822,7 @@ bool ProductionMppiNode::handleRequestedExecutionRevocation(const std::int64_t n
   return true;
 }
 
-void ProductionMppiNode::publishFailClosedExecutionRevocation(
+void ProductionMppiExecutionHolds::publishFailClosedExecutionRevocation(
     const ProductionMppiExecutionReason reason, const std::int64_t now_ns) {
   // A frame the stack cannot repair (the autopilot's estimate reset beyond
   // K1's tolerance) is a physical discontinuity: the resident horizon was
@@ -809,15 +834,16 @@ void ProductionMppiNode::publishFailClosedExecutionRevocation(
   // 4.1 m/s after a 3.5 m one (the held-out worlds, roadmap item 33).
   bool frame_reset_unresolved{false};
   {
-    const auto lock = evidence_boundary_.input();
-    frame_reset_unresolved = navigation_frame_reset_unresolved_;
+    const auto lock = sources_.evidence_boundary.input();
+    frame_reset_unresolved = sources_.navigation_frame_reset_unresolved;
   }
   if (!executionRevocationAllowed(frame_reset_unresolved,
                                   config_.planning.optional_constraints
                                       .nonphysical_execution_revocation_enabled)) {
     return;
   }
-  const std::shared_ptr<const ExecutionPlan3D> snapshot = execution_supervisor_.plan();
+  const std::shared_ptr<const ExecutionPlan3D> snapshot =
+      sources_.execution_supervisor.plan();
   const bool authority_present =
       snapshot != nullptr &&
       (snapshot->phase() == ExecutionRoutePhase3D::kRevoked ||
@@ -829,7 +855,7 @@ void ProductionMppiNode::publishFailClosedExecutionRevocation(
   }
 }
 
-void ProductionMppiNode::requestExecutionRevocation(
+void ProductionMppiExecutionHolds::requestExecutionRevocation(
     const ProductionMppiExecutionReason reason) noexcept {
   if (!config_.planning.optional_constraints.nonphysical_execution_revocation_enabled ||
       !failClosedExecutionReason(reason)) {
@@ -850,10 +876,9 @@ void ProductionMppiNode::requestExecutionRevocation(
   }
 }
 
-ProductionMppiExecutionPublication
-ProductionMppiNode::publishExplicitHold(const ProductionMppiExecutionCycle& cycle,
-                                        const Point3& hold_position,
-                                        const ProductionMppiExecutionReason reason) {
+ProductionMppiExecutionPublication ProductionMppiExecutionHolds::publishExplicitHold(
+    const ProductionMppiExecutionCycle& cycle, const Point3& hold_position,
+    const ProductionMppiExecutionReason reason) {
   // The goal's hold pins the vehicle's measured rest on every lease: a hold
   // held to the position it pinned first could not be certified once the
   // vehicle had moved from it (r2729: 713 leases refused as stale, no capture

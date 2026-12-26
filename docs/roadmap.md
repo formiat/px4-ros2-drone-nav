@@ -8602,7 +8602,7 @@ verified here before anything is taken.
    revocations of a moving vehicle, at up to 15.1 m/s on the open sky
    (`tools/flight_sweep.py`); a refused stop that is not answered by the
    resident trajectory or a rest hold hands the moving vehicle to the
-   offboard's blind brake (`production_mppi_node_execution_holds.cpp`). To
+   offboard's blind brake (`production_mppi_execution_holds.cpp`). To
    do: reproduce in a test (theirs of `execution_supervisor_horizon_3d_test`
    and one of our own), measure on every kept flight what followed each
    refusal, name the cause of the refusals at the commit, choose the rule and

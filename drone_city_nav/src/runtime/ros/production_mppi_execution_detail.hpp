@@ -1,5 +1,9 @@
 #pragma once
 
+#include "drone_city_nav/execution_evidence_3d.hpp"
+#include "drone_city_nav/msg/mppi_trajectory_horizon.hpp"
+#include "drone_city_nav/types.hpp"
+
 #include <builtin_interfaces/msg/time.hpp>
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +12,6 @@
 #include <span>
 
 #include "execution_horizon_assembler_3d.hpp"
-#include "production_mppi_node.hpp"
 
 namespace drone_city_nav {
 
@@ -16,6 +19,10 @@ enum class ProductionMppiHorizonCommitStatus : std::uint8_t {
   kPublished,
   kRejected,
 };
+
+// A plan that owns nothing: revoked, with no route, execution, or hold left.
+[[nodiscard]] bool executionSnapshotRevokedEmpty(
+    const std::shared_ptr<const ExecutionPlan3D>& snapshot) noexcept;
 
 namespace production_mppi_execution_detail {
 
