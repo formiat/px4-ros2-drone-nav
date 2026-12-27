@@ -2,7 +2,9 @@
 # flight_without_gpu.sh RUN [FACTOR]: a short Urban flight on the lidar set in the dev image with no GPU, the simulator
 # rendering in software and the MPPI on its CPU engine at 256 rollouts, to a goal 12 m from the start (a point of a
 # kept flight's true path): the flight of CI's flight job (roadmap item 46), and the same on the workstation, where
-# CPUSET=0-3 confines it to a runner's four CPUs. FACTOR is the simulation's rate, 0.2 unless given. The flight is
+# CPUSET=0-3 confines it to a runner's four CPUs. FACTOR is the simulation's rate, 0.2 unless given. GOALS gives
+# other goals ("x,y,z;x,y,z": a second goal flies the goal's capture, its acknowledgement and the next leg, which no
+# replay of a record executes). The flight is
 # judged by R1 and R2 alone, the lines of the mission check that say them: no crash and no collision, the mission
 # complete, the true position at the goal's acknowledgement within its capture radius, the vehicle landed and
 # disarmed. The other lines are a full flight's (R3's floor, a scan with a miss, which the place by the start gives
@@ -28,7 +30,7 @@ docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --shm-size 8g "${cpus
   --env CAMERA_PROFILE=none --env NAVIGATION_SENSOR_PROFILE=lidar \
   --env IMPERFECTIONS=nominal --env IMPERFECTION_SEED="${run#r}" \
   --env MPPI_ENGINE=cpu --env MPPI_ROLLOUTS=256 --env REAL_TIME_FACTOR="$factor" --env SMOKE_DURATION_S=120 \
-  --env MISSION_GOALS_XYZ_M=10.012,27.595,12.398 \
+  --env "MISSION_GOALS_XYZ_M=${GOALS:-10.012,27.595,12.398}" \
   --env OBSERVED_3D_ROUTE_VOLUME_BOUNDS_M=3,20,6,8,32,16 --env RAW_SNAPSHOT_BOUNDS_M=3,20,6,8,32,16 \
   --volume "$(pwd):/workspace" --workdir /workspace "${IMAGE:-drone-gazebo-dev-rust:latest}" bash -c '
   export PATH=/usr/local/cuda/bin:$PATH LD_LIBRARY_PATH=/usr/local/cuda/lib64 &&
