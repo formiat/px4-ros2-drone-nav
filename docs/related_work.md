@@ -1324,6 +1324,52 @@ this project; nothing of them is built.
   its author the feedback he asks for on PX4's forum, or to offer the
   school an interview, is the owner's.
 
+## Read On 2026-12-26: A Camera Board That Runs The Estimator
+
+One thing the owner sent, read on its own pages; nothing of it is built or
+bought.
+
+- **TideSense** (`HumpbackLab/tidesense`; the notice in
+  [CircuitDigest](https://circuitdigest.com/news/tidesense-open-source-camera-boards-run-visual-inertial-odometry-onboard-for-gps-free-robots)
+  of 2026-12-23; about 570 stars, 269 commits, no release). Two open boards
+  that carry a visual-inertial estimator themselves. The stereo one: a
+  Sophgo SG2002 (a Cortex-A53 with a small tensor unit), two OV9281
+  global-shutter sensors 50 mm apart, an SC7U22 or LSM6DSO IMU; the Nano:
+  a HiSilicon Hi3516CV610 (a Cortex-A7), one OV9281. What is worth the
+  reading is the timing: every tenth interrupt of the IMU fires the frame
+  sync of both sensors, so a frame's exposure is a known IMU sample and no
+  stamp of software (20 or 20.8 frames a second beside 200 or 208 IMU
+  samples). On the stereo board SchurVINS or OpenVINS runs with a
+  correction at every frame and the IMU's prediction between; the tensor
+  unit can give a depth map of 320 x 200 beside it. It records the pair
+  with the IMU and exports EuRoC or a ROS bag, calibrates the pair and the
+  camera to the IMU from a browser tool, and reaches a computer as a
+  network device over USB; ROS 2 is optional. What it does not say: no
+  drift figure and no trajectory against a truth (the notice's own advice
+  is to record and compare before trusting it), no power, mass, price or
+  shop; the notice names MAVLink and the repository documents no message of
+  it. The licences: the boards' designs CC BY-NC-SA 4.0, the browser tool
+  GPL-3.0, SchurVINS and OpenVINS GPL-3.0, the repository's own code not
+  stated.
+  What bears on this project. (1) The trigger is the plain form of what
+  roadmap item 27 asks of real sensors, the sensors' synchronisation: one
+  clock, the exposure tied to the IMU's sample, with no microcontroller hub
+  beside. (2) As the recorder of roadmap item 51 (recordings of our own
+  before a vehicle exists) it has the right timing and the wrong geometry:
+  50 mm of baseline is a quarter of the simulated pair's 0.20 m, so its
+  depth serves the estimator and not the braking contract
+  ([hardware_builds.md](hardware_builds.md), the cameras' table, where the
+  D435i's 50 mm is refused for that), and it cannot be bought by a price
+  list today. (3) An estimator on the camera's own processor takes its
+  share off the onboard computer, which is what a product's bill of
+  materials wants; the cost is an estimator that is not ours, with no
+  figures, under GPL. By the licence rule below nothing is taken from it
+  but the idea of the trigger: a design that is non-commercial cannot go
+  into a product, and GPL code is not taken. If a board is ever in hand,
+  the measurement is the one made for OpenVINS on 2026-10-27
+  ([localization.md](localization.md), K50): its recording through our
+  estimator and its estimator's trajectory beside ours.
+
 ## The Licence Rule
 
 This project is MIT. Code may be taken, with its copyright notice kept, from

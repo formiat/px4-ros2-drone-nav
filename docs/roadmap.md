@@ -1132,6 +1132,9 @@ command retraces the trail.
    frames, IMU and time-of-flight samples from one clock, the infrared strobe
    on the exposure; first PX4's own camera trigger (to be read in its
    documentation), then a microcontroller hub; an FPGA only for raw video.
+   An open board that ties both sensors' exposure to every tenth interrupt
+   of its IMU, with no hub, is described in
+   [related_work.md](related_work.md) (read on 2026-12-26).
 5. The vehicle model: every constant is fitted to the x500 in Gazebo
    (accelerations, lags, the body, the rotor drag 0.106, the yaw-rate lead
    marked to fit again); a real frame is identified by hand first. The
