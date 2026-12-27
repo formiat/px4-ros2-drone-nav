@@ -313,15 +313,16 @@ constexpr double kRenewalPromiseLimitS{
 
 MppiSpeedPolicyConfig measuredSensorContract(const MppiSpeedPolicyConfig& configured,
                                              const MppiSpeedPolicyInput& input,
-                                             double& frame_range_m,
-                                             double& frame_share) {
+                                             double& frame_range_m, double& frame_share,
+                                             bool& open_sky_promise) {
   MppiSpeedPolicyConfig config = configured;
   SensorBrakingContract3D& contract = config.sensor_braking_contract;
   // Under a sky the frame saw open the promise is the open sky's (K75, K88):
   // the obstacles of the promised size to the sensor's whole range. Under a
   // roof, or with no fresh frame to say, the voxel's range stands.
-  if (input.sky_open &&
-      configured.open_sky_detection_range_m > contract.guaranteed_detection_range_m) {
+  open_sky_promise = input.sky_open && configured.open_sky_detection_range_m >
+                                           contract.guaranteed_detection_range_m;
+  if (open_sky_promise) {
     contract.guaranteed_detection_range_m = configured.open_sky_detection_range_m;
   }
   frame_range_m = contract.guaranteed_detection_range_m;
@@ -415,8 +416,9 @@ MppiSpeedPolicyResult evaluateMppiSpeedPolicy(const MppiSpeedPolicyConfig& confi
                                               const MppiSpeedPolicyInput& input) {
   validateConfig(configured);
   MppiSpeedPolicyResult result;
-  const MppiSpeedPolicyConfig config = measuredSensorContract(
-      configured, input, result.sensor_frame_range_m, result.sensor_frame_share);
+  const MppiSpeedPolicyConfig config =
+      measuredSensorContract(configured, input, result.sensor_frame_range_m,
+                             result.sensor_frame_share, result.open_sky_promise);
   result.sensor_measured_range_m =
       config.sensor_braking_contract.guaranteed_detection_range_m;
   result.sensor_evidence_age_s = config.sensor_braking_contract.maximum_evidence_age_s;
@@ -430,6 +432,9 @@ MppiSpeedPolicyResult evaluateMppiSpeedPolicy(const MppiSpeedPolicyConfig& confi
   result.terminal_goal_limit_enabled = input.terminal_goal_limit_enabled;
   const Vec3 braking_direction = motionDirection(input);
   const MppiSpeedPolicyConfig along_motion = alongMotion(config, braking_direction);
+  result.vertical_braking =
+      along_motion.stopping_capability.maximum_commanded_horizontal_deceleration_mps2 <
+      config.stopping_capability.maximum_commanded_horizontal_deceleration_mps2;
   // The laws that stop the vehicle short of evidence, or of the end of what
   // was certified, owe the lag of the loop behind a falling reference. The
   // goal and the turn ahead do not: arriving late at their speed meets

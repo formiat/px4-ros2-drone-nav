@@ -45,7 +45,7 @@ def read_index(path: Path) -> dict[str, dict]:
             elif words[0] == "value":
                 items.append(("value", words[1]))
             elif words[0] == "track":
-                items.append(("track", words[1], words[2], words[3] if len(words) > 3 else ""))
+                items.append(("track", words[1], words[2], words[3]))
             elif words[0] == "shared":
                 items.append(("shared", words[1]))
         rules[cells[1]] = {"kind": cells[2], "items": items, "signature": cells[5]}
@@ -117,13 +117,11 @@ def read_flight(job: tuple[str, str, dict]) -> dict:
         tests = []
         for rule, item in track:
             key, op, value = item[1], item[2], item[3]
-            if op == "present":
-                tests.append((rule, f'"{key}":', None))
-            elif op == "==":
+            if op == "==":
                 literal = value if value in ("true", "false") or NUMBER.fullmatch(value) else f'"{value}"'
                 tests.append((rule, f'"{key}":{literal}', None))
             else:
-                tests.append((rule, f'"{key}":', float(value)))
+                tests.append((rule, f'"{key}":', (op, float(value))))
         with record.open(encoding="utf-8", errors="replace") as stream:
             for line in stream:
                 ticks += 1
@@ -134,12 +132,12 @@ def read_flight(job: tuple[str, str, dict]) -> dict:
                     if at < 0:
                         continue
                     if beyond is None:
-                        end = line[at + len(needle):at + len(needle) + 1]
-                        if needle.endswith(":") or end in (",", "}"):
+                        if line[at + len(needle):at + len(needle) + 1] in (",", "}"):
                             acted[rule] = acted.get(rule, 0) + 1
                     else:
                         number = NUMBER.match(line[at + len(needle):])
-                        if number and float(number.group(0)) > beyond:
+                        if number and (float(number.group(0)) > beyond[1] if beyond[0] == ">"
+                                       else float(number.group(0)) < beyond[1]):
                             acted[rule] = acted.get(rule, 0) + 1
     sensor, world = "?", "?"
     try:

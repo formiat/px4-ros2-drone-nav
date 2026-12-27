@@ -250,6 +250,13 @@ struct MppiSpeedPolicyResult {
   // The column the vertical motion sweeps bounded the clearance's limit
   // under what the horizon alone gave (specification K69).
   bool vertical_column_limited{false};
+  // The stopping laws were charged less deceleration than level flight has:
+  // the motion is steep enough for the vertical axis to bound the stop
+  // (specification K68).
+  bool vertical_braking{false};
+  // The contract took the open sky's promise in place of the voxel's range
+  // (specification K75).
+  bool open_sky_promise{false};
   double maximum_preview_curvature_1pm{0.0};
   double target_lookahead_m{0.0};
   // The forward sensor is blind along the motion and nothing is observed

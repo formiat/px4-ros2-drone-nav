@@ -203,6 +203,9 @@ private:
       tof_ring_nearest_m_{};
   [[nodiscard]] TofRingRanges freshTofRingRanges() const;
   std::int64_t yaw_rate_lead_ns_{0};
+  // The setpoints handed a yaw rate other than their own sample's: the lead
+  // changed what the autopilot was given (specification K17).
+  std::uint64_t led_yaw_rate_setpoints_{0U};
   std::string rviz_drone_follow_parent_frame_{"gazebo_map"};
   bool gazebo_aligned_rviz_axes_swapped_{true};
   std::string rviz_drone_follow_frame_{"drone_follow"};

@@ -62,6 +62,10 @@ struct ExecutedHorizonClearance3D {
   // The sweeps whose clearance was read off the occupied voxels themselves
   // where the field's bound read a contact (specification K130).
   std::size_t voxel_readings{0U};
+  // The constrained samples whose body's clearance was the least half a metre
+  // lower or higher than the estimate puts the body, under what it reads
+  // there (specification K27).
+  std::size_t height_error_readings{0U};
 
   [[nodiscard]] bool constrained() const noexcept {
     return available && !constrained_samples.empty();

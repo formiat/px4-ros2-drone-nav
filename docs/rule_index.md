@@ -22,15 +22,15 @@ event.
 | `value TOKEN` | any log line carries a field whose value is TOKEN |
 | `track key == value` | a tick of the tick record carries the field with that value |
 | `track key > number` | a tick carries the numeric field beyond the number |
-| `track key present` | the tick record carries the field: a standing law of every tick |
+| `track key < number` | a tick carries the numeric field under the number |
 | `shared Kn` | the rule refines the law of Kn and is seen by Kn's signature |
 
-A signature that stands in every flight of its sensor set (a status line's first field, a field of every tick)
-marks a standing law: the rule acts wherever its computation runs. `tools/rule_activity.py` counts the
-signatures over the kept flights; the column **Flights** is its count on the date under the table: "N of M"
-where M flights' records carry the signature's line or field and the rule acted in N of them (a signature added
-later than a flight is absent from it), a bare N for a line that the event alone prints, of all the flights
-read.
+No signature stands in every tick. A law that runs in every tick is counted where it changed what the tick
+did: the frame's share under one, the promise over its floor, a reading the height's error bounded.
+`tools/rule_activity.py` counts the signatures over the kept flights; the column **Flights** is its count on the
+date under the table: "N of M" where M flights' records carry the signature's line or field and the rule acted
+in N of them (a signature added later than a flight is absent from it), a bare N for a line that the event alone
+prints, of all the flights read.
 
 | Rule | Kind | Code | Test | Signature | Flights | Note |
 |---|---|---|---|---|---|---|
@@ -42,7 +42,7 @@ read.
 | K13 | execution | `drone_city_nav/src/visual_inertial_odometry.cpp` (`judgeDeadReckoning`) | `drone_city_nav/tests/visual_inertial_odometry_test.cpp` | `log VISUAL_INERTIAL_ODOMETRY_DEAD_RECKONING started=true` | 272 | |
 | K5 | tool | `drone_city_nav/config/urban_circuit_practice_01_point_to_point_scenario.json` | `scripts/tests/test_urban_point_to_point_scenario_contract.py` | - | - | a scenario's number; the goal outside the location is a scenario's value, flown on the owner's word alone |
 | K16 | execution | `drone_city_nav/src/goal_reachability_proof_3d.cpp` (`proveGoalUnreachable3D`) | `drone_city_nav/tests/goal_reachability_proof_3d_test.cpp` | `log GOAL_REACHABILITY_PROOF verdict=*` | 909 | |
-| K17 | execution | `drone_city_nav/include/drone_city_nav/px4_offboard_setpoint_io.hpp` (`buildVelocityTrajectorySetpoint`); `drone_city_nav/src/mppi_offboard_node.cpp` (`yaw_rate_lead_ns_`) | `drone_city_nav/tests/px4_offboard_setpoint_io_test.cpp` | `track commanded_yaw_rate present` | 953 of 953 | |
+| K17 | execution | `drone_city_nav/include/drone_city_nav/px4_offboard_setpoint_io.hpp` (`buildVelocityTrajectorySetpoint`); `drone_city_nav/src/mppi_offboard_node.cpp` (`yaw_rate_lead_ns_`) | `drone_city_nav/tests/px4_offboard_setpoint_io_test.cpp` | `field OFFBOARD_PLANNED_HORIZON_APPLIED led_yaw_rate_setpoints > 0` | - | the lead changed the rate handed to the autopilot |
 | K18 | execution | `drone_city_nav/src/mppi_speed_policy.cpp` (`kContactDepartureSpeedMps`) | `drone_city_nav/tests/mppi_speed_policy_test.cpp` | `track limiter == clearance` | 946 of 953 | |
 | K19 | execution | `drone_city_nav/src/mppi_offboard_node_horizon.cpp` (`publishDeadReckoningLandingSetpoint`); `drone_city_nav/include/drone_city_nav/dead_reckoning_landing.hpp` (`DeadReckoningLanding`) | `drone_city_nav/tests/dead_reckoning_landing_test.cpp` | `log DEAD_RECKONING_LANDING descending=true` | 59 | |
 | K20 | execution | `drone_city_nav/src/mission_monitor_node_return.cpp` (`publishReturnObjective`); `drone_city_nav/include/drone_city_nav/return_trail.hpp` (`ReturnTrail`) | `drone_city_nav/tests/return_trail_test.cpp` | `log RETURN_TRAIL objective=*` | 163 | |
@@ -94,14 +94,14 @@ read.
 | K65 | execution | `drone_city_nav/src/obstacle_memory_3d_moving.cpp` (`followMoving`) | `drone_city_nav/tests/obstacle_memory_3d_moving_test.cpp` | `field LIDAR3D_MEMORY moving_hits > 0` | 444 of 444 | |
 | K66 | execution | `drone_city_nav/include/drone_city_nav/moving_body_tracker_3d.hpp` (`MovingBody3D`); `drone_city_nav/src/mppi_speed_policy.cpp` (`moving_body_limit_mps`) | `drone_city_nav/tests/moving_body_tracker_3d_test.cpp` | `field LIDAR3D_MEMORY followed_bodies > 0`; `track limiter == moving_body` | 54 of 956 | |
 | K67 | tool | `tools/survey_map.py` | `scripts/tests/test_survey_map.py` | - | - | a tool's artifact |
-| K68 | execution | `drone_city_nav/src/mppi_speed_policy.cpp` (`alongMotion`) | `drone_city_nav/tests/mppi_speed_policy_test.cpp` | `track limiter present` | 953 of 953 | a standing law: counted where a stopping law binds |
+| K68 | execution | `drone_city_nav/src/mppi_speed_policy.cpp` (`alongMotion`) | `drone_city_nav/tests/mppi_speed_policy_test.cpp` | `track vertical_braking == true` | - | |
 | K69 | execution | `drone_city_nav/src/mppi_speed_policy.cpp` (`vertical_column_limited`) | `drone_city_nav/tests/mppi_speed_policy_test.cpp` | `track column_limited == true` | 11 of 11 | |
 | K70 | execution | `drone_city_nav/src/lidar_inertial_odometry.cpp` (`minimum_information_per_point`) | `drone_city_nav/tests/lidar_inertial_odometry_test.cpp` | `field LIDAR_INERTIAL_ODOMETRY degenerate_axes > 0` | 45 of 452 | |
 | K71 | execution | `drone_city_nav/src/obstacle_memory_3d_worker.cpp` (`OBSTACLE_MEMORY_PRIOR`) | `scripts/tests/test_survey_map.py` | `log OBSTACLE_MEMORY_PRIOR` | 11 | |
 | K72 | execution | `drone_city_nav/src/obstacle_memory_3d.cpp` (`heldSurface`) | `drone_city_nav/tests/obstacle_memory_3d_test.cpp` | `field LIDAR3D_MEMORY rays_ended_at_surface > 0` | 5 of 11 | no field counts the rays ended at a held surface |
 | K73 | document | `tools/view_flight.sh` | `scripts/tests/test_view_flight.py` | - | - | a tool's choice |
 | K74 | execution | `drone_city_nav/include/drone_city_nav/executed_horizon_clearance_3d.hpp` (`ExecutedHorizonClearance3D`); `drone_city_nav/src/mppi_speed_policy.cpp` (`unobserved_frontier_limit_mps`) | `drone_city_nav/tests/executed_horizon_clearance_3d_test.cpp` | `track limiter == unobserved_frontier` | 246 of 953 | |
-| K75 | execution | `drone_city_nav/src/mppi_speed_policy.cpp` (`measuredSensorContract`); `drone_city_nav/launch/sensor_profile.py` (`LIDAR_OBSERVABILITY`) | `scripts/tests/test_open_sky_scenario.py` | `track sensor_measured_range_m present` | 953 of 953 | |
+| K75 | execution | `drone_city_nav/src/mppi_speed_policy.cpp` (`measuredSensorContract`); `drone_city_nav/launch/sensor_profile.py` (`LIDAR_OBSERVABILITY`) | `scripts/tests/test_open_sky_scenario.py` | `track open_sky_promise == true` | - | the open sky's promise taken |
 | K76 | execution | `drone_city_nav/src/persistent_dstar_lite_planner_3d_overflight.cpp` (`highestObservedObstacleZM`); `drone_city_nav/src/persistent_dstar_lite_planner_3d_update.cpp` (`holdOverflight`) | `drone_city_nav/tests/persistent_dstar_lite_planner_3d_overflight_test.cpp` | `log PERSISTENT_PLANNER3D source=overflight` | 48 of 967 | the planner's line does not say that its candidate is the leg over the seen |
 | K77 | execution | `drone_city_nav/include/drone_city_nav/autopilot_state.hpp` (`autopilotFrameReset`); `drone_city_nav/src/runtime/ros/production_mppi_node_navigation_input.cpp` (`resolveFrameResetByRawWorld`) | `drone_city_nav/tests/px4_autopilot_adapter_test.cpp` | `log LIDAR3D_FRAME_RESET`; `log LOCAL_POSITION frame_reset_resolved=true` | 7 | |
 | K78 | execution | `drone_city_nav/src/mppi_speed_policy.cpp` (`evaluateMppiSpeedPolicy`) | `drone_city_nav/tests/mppi_speed_policy_test.cpp` | `track limiter == route_endpoint` | 859 of 953 | a standing law of the endpoint's limiter; not told apart from the endpoint's other bounds |
@@ -114,7 +114,7 @@ read.
 | K86 | execution | `drone_city_nav/src/runtime/ros/production_mppi_node_execution_stop.cpp` (`publishStopExecution`) | `drone_city_nav/tests/execution_supervisor_stop_3d_test.cpp` | `log STOP_EXECUTION published=false` | 932 of 954 | |
 | K87 | execution | `drone_city_nav/include/drone_city_nav/moving_body_tracker_3d.hpp` (`MovingBody3D`); `drone_city_nav/include/drone_city_nav/mppi/mppi_control_sequence.hpp` (`gazeRestHeading`) | `drone_city_nav/tests/moving_body_tracker_3d_test.cpp` | `track gaze_rule == body` | 341 of 953 | |
 | K88 | execution | `drone_city_nav/include/drone_city_nav/latest_sensor_obstacle_scan.hpp` (`LatestSensorObstacleScanBuildResult`); `drone_city_nav/src/latest_sensor_obstacle_scan_ros.cpp` (`sky_open`) | `scripts/tests/test_open_sky_scenario.py` | `log LIDAR3D_CURRENT_SCAN sky_open=true` | 18 of 441 | |
-| K89 | execution | `drone_city_nav/include/drone_city_nav/horizon_renewal_promise.hpp` (`HorizonRenewalPromise`); `drone_city_nav/src/mppi_offboard_node.cpp` (`HORIZON_RENEWAL`) | `drone_city_nav/tests/execution_horizon_contract_ros_test.cpp` | `track renewal_promise_s present`; `log HORIZON_RENEWAL overdue=true` | 438 of 438 | |
+| K89 | execution | `drone_city_nav/include/drone_city_nav/horizon_renewal_promise.hpp` (`HorizonRenewalPromise`); `drone_city_nav/src/mppi_offboard_node.cpp` (`HORIZON_RENEWAL`) | `drone_city_nav/tests/execution_horizon_contract_ros_test.cpp` | `track renewal_promise_s > 0.2`; `log HORIZON_RENEWAL overdue=true` | - | the promise over its floor, charged as latency |
 | K98 | execution | `drone_city_nav/src/mppi_offboard_node.cpp` (`unavailable_path_braking_acceleration_mps2_`); `drone_city_nav/include/drone_city_nav/px4_offboard_setpoint_io.hpp` (`buildTurningPositionTrajectorySetpoint`) | `drone_city_nav/tests/px4_offboard_setpoint_io_test.cpp` | `log FINITE_EXECUTION_PATH unavailable=true` | 893 | |
 | K99 | execution | `drone_city_nav/include/drone_city_nav/local_hold_pin.hpp` (`RestAnchor`); `drone_city_nav/src/mppi_offboard_node_horizon.cpp` (`restPlace`) | `drone_city_nav/tests/local_hold_pin_test.cpp` | `log REST_ANCHOR kept=true` | 1 | |
 | K100 | execution | `drone_city_nav/src/mppi/mppi_control_sequence.cpp` (`buildGuideDirectedSeed`) | `drone_city_nav/tests/mppi_control_sequence_test.cpp` | `track control_selection == route_directed_candidate` | 953 of 953 | the seed's bound is in no record (tools/reference_overspeed.py reads its effect) |
@@ -160,10 +160,10 @@ read.
 | K92 | execution | `drone_city_nav/src/stereo_loop_closure.cpp` (`VIO_LOOP_CLOSURE`) | `drone_city_nav/tests/stereo_loop_closure_test.cpp` | `log VIO_LOOP_CLOSURE outcome=*` | 129 | |
 | K93 | document | `tools/lio/closure_gates.cpp`; `tools/estimate_error.py` | - | - | - | a measured statement |
 | K50 | document | - | - | - | - | references measured on recordings |
-| K27 | execution | `drone_city_nav/src/executed_horizon_clearance_3d.cpp`; `drone_city_nav/include/drone_city_nav/executed_horizon_clearance_3d.hpp` (`ConstrainedHorizonSample3D`) | `drone_city_nav/tests/executed_horizon_clearance_3d_test.cpp` | `track constrained_body_clearance_m present` | 260 of 260 | the owner's row |
+| K27 | execution | `drone_city_nav/src/executed_horizon_clearance_3d.cpp`; `drone_city_nav/include/drone_city_nav/executed_horizon_clearance_3d.hpp` (`ConstrainedHorizonSample3D`) | `drone_city_nav/tests/executed_horizon_clearance_3d_test.cpp` | `track height_error_readings > 0` | - | the owner's row; the body half a metre lower or higher bounded the clearance |
 | K7 | document | `drone_city_nav/include/drone_city_nav/stereo_void_frame.hpp` | `drone_city_nav/tests/stereo_void_frame_test.cpp` | - | - | a measured figure |
 | K8 | execution | `drone_city_nav/src/visual_inertial_odometry_node_class.hpp` (`maximum_unaided_ns_`) | `drone_city_nav/tests/visual_inertial_odometry_test.cpp` | `log VISUAL_INERTIAL_ODOMETRY healthy=false` | 519 | |
-| K9 | execution | `drone_city_nav/src/mppi_speed_policy.cpp` (`measuredSensorContract`); `drone_city_nav/src/stereo_depth_node_match.cpp` (`sensorFrameShare`) | `drone_city_nav/tests/sensor_braking_contract_3d_test.cpp` | `track sensor_frame_range_m present` | 730 of 730 | |
+| K9 | execution | `drone_city_nav/src/mppi_speed_policy.cpp` (`measuredSensorContract`); `drone_city_nav/src/stereo_depth_node_match.cpp` (`sensorFrameShare`) | `drone_city_nav/tests/sensor_braking_contract_3d_test.cpp` | `track sensor_frame_share < 1` | - | the frame took something off the configured range |
 | K10 | document | `drone_city_nav/config/urban_mvp.yaml` | `drone_city_nav/tests/obstacle_memory_3d_test.cpp` | - | - | a switch that stays off (`decayed_total=0` in `LIDAR3D_MEMORY`) |
 
 Counted on 2026-12-26 over 968 kept flights (404 of them counted flights).

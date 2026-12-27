@@ -80,7 +80,8 @@ class RuleIndexTest(unittest.TestCase):
                     elif words[0] == "value":
                         self.assertIn(f'"{words[1]}"', text, item)
                     elif words[0] == "track":
-                        self.assertIn(words[2], ("==", ">", "present"), item)
+                        self.assertIn(words[2], ("==", ">", "<"), item)
+                        self.assertEqual(4, len(words), item)
                         self.assertIn(f'\\"{words[1]}\\":', track, item)
                     elif words[0] == "shared":
                         other = table.get(words[1])

@@ -124,13 +124,17 @@ bodyFootprint(const SweptFootprintConfig& footprint) {
                                     const std::span<const float> esdf_m,
                                     const ObservedOccupancyGrid3D* const occupied,
                                     const Point3& first, const Point3& second,
-                                    const SweptFootprintConfig& body) {
+                                    const SweptFootprintConfig& body,
+                                    std::size_t& height_error_readings) {
   const double resolution_m = static_cast<double>(grid.resolution_m);
   const double error_m =
       resolution_m > 0.0
           ? std::ceil(kEstimateVerticalErrorM / resolution_m - 1.0e-9) * resolution_m
           : kEstimateVerticalErrorM;
   double clearance_m = std::numeric_limits<double>::infinity();
+  // The clearance where the estimate puts the body: the first of the three.
+  double unshifted_m = std::numeric_limits<double>::infinity();
+  bool unshifted{true};
   for (const double shift_m : {0.0, -error_m, error_m}) {
     const Point3 shifted_first{first.x, first.y, first.z + shift_m};
     const Point3 shifted_second{second.x, second.y, second.z + shift_m};
@@ -142,7 +146,12 @@ bodyFootprint(const SweptFootprintConfig& footprint) {
                    sweptClearanceM(grid, occupied, shifted_first, shifted_second, body,
                                    clearance.evidence.minimum_known_clearance_m));
     }
+    if (unshifted) {
+      unshifted_m = clearance_m;
+      unshifted = false;
+    }
   }
+  height_error_readings += clearance_m < unshifted_m ? 1U : 0U;
   return clearance_m;
 }
 
@@ -285,8 +294,8 @@ ExecutedHorizonClearance3D measureExecutedHorizonClearance3D(
         result.constrained_samples.push_back(ConstrainedHorizonSample3D{
             .distance_m = travelled_m,
             .clearance_m = clearance_m,
-            .body_clearance_m =
-                bodyClearanceM(grid, esdf_m, occupied, first, second, body)});
+            .body_clearance_m = bodyClearanceM(grid, esdf_m, occupied, first, second,
+                                               body, result.height_error_readings)});
       }
     }
     travelled_m += segmentLength(first, second);
@@ -329,8 +338,9 @@ measureRouteClearance3D(const std::span<const RouteSample3D> route,
         result.constrained_samples.push_back(ConstrainedHorizonSample3D{
             .distance_m = std::max(0.0, previous_station_m - from_station_m),
             .clearance_m = clearance_m,
-            .body_clearance_m = bodyClearanceM(grid, esdf_m, occupied, previous,
-                                               sample.position, body)});
+            .body_clearance_m =
+                bodyClearanceM(grid, esdf_m, occupied, previous, sample.position, body,
+                               result.height_error_readings)});
       }
     }
     if (sample.station_m >= end_station_m) {
@@ -377,8 +387,8 @@ ExecutedHorizonClearance3D measureVerticalMotionClearance3D(
       result.constrained_samples.push_back(ConstrainedHorizonSample3D{
           .distance_m = travelled_m,
           .clearance_m = clearance_m,
-          .body_clearance_m =
-              bodyClearanceM(grid, esdf_m, occupied, first, second, body)});
+          .body_clearance_m = bodyClearanceM(grid, esdf_m, occupied, first, second,
+                                             body, result.height_error_readings)});
     }
   }
   return result;

@@ -557,9 +557,15 @@ void ProductionMppiDiagnostics::process(
           << (speed_policy.reference_speed_rise_limited ? "true" : "false")
           << ",\"column_limited\":"
           << (speed_policy.vertical_column_limited ? "true" : "false")
+          << ",\"vertical_braking\":"
+          << (speed_policy.vertical_braking ? "true" : "false")
           << ",\"voxel_readings\":"
           << (snapshot.executed_horizon_clearance.has_value()
                   ? snapshot.executed_horizon_clearance->voxel_readings
+                  : 0U)
+          << ",\"height_error_readings\":"
+          << (snapshot.executed_horizon_clearance.has_value()
+                  ? snapshot.executed_horizon_clearance->height_error_readings
                   : 0U)
           << ",\"limits\":{\"sensor_braking\":"
           << finiteOrNegative(speed_policy.sensor_braking_limit_mps)
@@ -585,6 +591,11 @@ void ProductionMppiDiagnostics::process(
           // offboard's dark hold's (K19).
           << ",\"sensor_frame_range_m\":"
           << finiteOrNegative(speed_policy.sensor_frame_range_m)
+          // The share of the configured range that frame grants (K9), one
+          // where the frame takes nothing off it.
+          << ",\"sensor_frame_share\":" << speed_policy.sensor_frame_share
+          << ",\"open_sky_promise\":"
+          << (speed_policy.open_sky_promise ? "true" : "false")
           << ",\"sensor_evidence_age_s\":"
           << finiteOrNegative(speed_policy.sensor_evidence_age_s)
           << ",\"renewal_promise_s\":" << speed_policy.renewal_promise_s

@@ -405,6 +405,10 @@ bool MppiOffboardNode::publishHorizonSetpoint() {
   const double map_yaw_rate =
       interpolate(horizon.points[rate.lower_index].yaw_rate_radps,
                   horizon.points[rate.upper_index].yaw_rate_radps, rate.ratio());
+  led_yaw_rate_setpoints_ +=
+      map_yaw_rate != interpolate(first.yaw_rate_radps, second.yaw_rate_radps, ratio)
+          ? 1U
+          : 0U;
   const double map_yaw_acceleration =
       interpolate(first.yaw_acceleration_radps2, second.yaw_acceleration_radps2, ratio);
   setpoint_pub_->publish(buildMppiPathTrajectorySetpoint(
@@ -417,10 +421,11 @@ bool MppiOffboardNode::publishHorizonSetpoint() {
                                 msg::MppiControlFeedback::EXECUTION_MODE_PLANNED);
   RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000,
                        "OFFBOARD_PLANNED_HORIZON_APPLIED producer=%" PRIu64
-                       " sequence=%" PRIu64 " %s",
+                       " sequence=%" PRIu64 " %s led_yaw_rate_setpoints=%" PRIu64,
                        horizon_admission_.current_producer_instance_id,
                        horizon_admission_.current_sequence,
-                       transportLatencyFields(horizon_delivery_ms_).c_str());
+                       transportLatencyFields(horizon_delivery_ms_).c_str(),
+                       led_yaw_rate_setpoints_);
   return true;
 }
 

@@ -103,6 +103,12 @@ TEST(MppiSpeedPolicyTest, ADescentTowardAFloorIsBrakedByTheVerticalDeceleration)
   const MppiSpeedPolicyResult level = evaluateMppiSpeedPolicy(config, input);
   EXPECT_GT(level.clearance_limit_mps, 3.5);
   EXPECT_LT(descent.clearance_limit_mps, level.clearance_limit_mps);
+  // The rule's signature: the stop was charged less than level flight has
+  // where the motion is steep, and never in level flight or a shallow climb.
+  EXPECT_TRUE(descent.vertical_braking);
+  EXPECT_FALSE(level.vertical_braking);
+  input.state.vz = 0.3F;
+  EXPECT_FALSE(evaluateMppiSpeedPolicy(config, input).vertical_braking);
 }
 
 // A descent is bound by the column under it whatever the horizon says: the
@@ -1105,9 +1111,12 @@ TEST(MppiSpeedPolicyTest, TheOpenSkysPromiseStandsOnlyOnATickWhoseFrameSawTheSky
   const MppiSpeedPolicyResult roofed = evaluateMppiSpeedPolicy(config, input);
   EXPECT_DOUBLE_EQ(roofed.sensor_measured_range_m, 14.0);
 
+  EXPECT_FALSE(roofed.open_sky_promise);
+
   input.sky_open = true;
   const MppiSpeedPolicyResult open = evaluateMppiSpeedPolicy(config, input);
   EXPECT_DOUBLE_EQ(open.sensor_measured_range_m, 35.0);
+  EXPECT_TRUE(open.open_sky_promise);
   EXPECT_GT(open.sensor_braking_limit_mps, roofed.sensor_braking_limit_mps + 3.0);
 
   input.sky_open = false;
@@ -1116,8 +1125,9 @@ TEST(MppiSpeedPolicyTest, TheOpenSkysPromiseStandsOnlyOnATickWhoseFrameSawTheSky
 
   config.open_sky_detection_range_m = 0.0;
   input.sky_open = true;
-  EXPECT_DOUBLE_EQ(evaluateMppiSpeedPolicy(config, input).sensor_measured_range_m,
-                   14.0);
+  const MppiSpeedPolicyResult no_promise = evaluateMppiSpeedPolicy(config, input);
+  EXPECT_DOUBLE_EQ(no_promise.sensor_measured_range_m, 14.0);
+  EXPECT_FALSE(no_promise.open_sky_promise);
 }
 
 TEST(MppiSpeedPolicyTest, ALateRenewalPromiseIsLatencyAndPastItsLimitRest) {

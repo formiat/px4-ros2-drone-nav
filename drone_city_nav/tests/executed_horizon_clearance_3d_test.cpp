@@ -329,6 +329,8 @@ TEST(ExecutedHorizonClearance3DTest, TheBodyClearanceCarriesTheEstimatesVertical
   for (const ConstrainedHorizonSample3D& sample : clearance.constrained_samples) {
     EXPECT_NEAR(sample.body_clearance_m, sample.clearance_m - 0.5, 0.13);
   }
+  // Every one of them is a reading the error bounded: the rule's signature.
+  EXPECT_EQ(clearance.height_error_readings, clearance.constrained_samples.size());
   // Against a wall beside the motion the error takes nothing.
   SweptFootprintConfig wall_footprint = pointFootprint();
   wall_footprint.radius_m = 0.4;
@@ -345,6 +347,7 @@ TEST(ExecutedHorizonClearance3DTest, TheBodyClearanceCarriesTheEstimatesVertical
   for (const ConstrainedHorizonSample3D& sample : wall.constrained_samples) {
     EXPECT_DOUBLE_EQ(sample.body_clearance_m, sample.clearance_m);
   }
+  EXPECT_EQ(wall.height_error_readings, 0U);
 }
 
 TEST(ExecutedHorizonClearance3DTest, MemoryAnswersHowFarAMotionWasObserved) {

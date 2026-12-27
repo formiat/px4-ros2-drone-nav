@@ -22,7 +22,7 @@ INDEX = """| Rule | Kind | Code | Test | Signature | Flights | Note |
 | K3 | execution | `a.cpp` | `a_test.cpp` | `value endpoint_exceeded` | - | |
 | K4 | execution | `a.cpp` | `a_test.cpp` | `track limiter == clearance` | - | |
 | K5 | execution | `a.cpp` | `a_test.cpp` | `track readings > 0` | - | |
-| K6 | execution | `a.cpp` | `a_test.cpp` | `track margin present` | - | |
+| K6 | execution | `a.cpp` | `a_test.cpp` | `track share < 1` | - | |
 | K7 | execution | `a.cpp` | `a_test.cpp` | `shared K2` | - | |
 | K8 | document | `a.cpp` | `a_test.cpp` | - | - | |
 """
@@ -51,7 +51,7 @@ class RuleActivityTest(unittest.TestCase):
     def test_every_form_is_met_by_its_record(self) -> None:
         flight = self.flight(
             ["GATE state=open_wide held count=1", "STATUS dropped=3 kept=9", "ROUTE status=endpoint_exceeded"],
-            [{"limiter": "clearance", "readings": 2, "margin": 0.4}])
+            [{"limiter": "clearance", "readings": 2, "share": 0.4}])
         self.assertEqual(flight["acted"], {"K1": 1, "K2": 1, "K3": 1, "K4": 1, "K5": 1, "K6": 1})
         self.assertEqual((flight["set"], flight["world"], flight["counted"]),
                          ("lidar", "urban_circuit_practice_01", True))
@@ -59,10 +59,10 @@ class RuleActivityTest(unittest.TestCase):
     def test_a_record_that_does_not_meet_the_signature_is_readable_and_not_acted(self) -> None:
         flight = self.flight(
             ["GATE state=shut held", "GATE state=open", "STATUS dropped=0 kept=9", "ROUTE status=endpoint"],
-            [{"limiter": "clearance_route", "readings": 0}])
+            [{"limiter": "clearance_route", "readings": 0, "share": 1}])
         self.assertEqual(flight["acted"], {})
         # The lines and the fields stood in the flight's records: the rule could have been seen there.
-        self.assertEqual(flight["readable"], {"K1", "K2", "K4", "K5"})
+        self.assertEqual(flight["readable"], {"K1", "K2", "K4", "K5", "K6"})
 
     def test_a_flight_of_an_older_code_shows_neither(self) -> None:
         flight = self.flight(["STATUS kept=9"], [{"limiter": "cruise"}])
