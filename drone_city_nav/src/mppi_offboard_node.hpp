@@ -183,6 +183,8 @@ private:
   std::optional<AutopilotLocalState> last_local_state_;
   std::int64_t last_local_state_receive_ns_{0};
   RestAnchor rest_anchor_;
+  // The estimate under a vehicle that stands before its flight (K136).
+  RestingEstimate resting_estimate_;
   bool rest_commanded_{false};
   std::uint64_t unavailable_path_hold_retreat_us_{0U};
   std::optional<rclcpp::Time> takeoff_complete_stamp_;

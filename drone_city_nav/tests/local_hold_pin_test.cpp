@@ -134,4 +134,27 @@ TEST(RestAnchor, ARunOfRestCommandsKeepsItsFirstPlace) {
   EXPECT_DOUBLE_EQ(after.z, 5.95);
 }
 
+TEST(RestingEstimate, AnEstimateThatStandsIsNeverMoving) {
+  RestingEstimate estimate;
+  // A sound start: 0.00 to 0.02 m/s on the pad, and the tolerance itself.
+  EXPECT_FALSE(estimate.moving(0, 0.0));
+  EXPECT_FALSE(estimate.moving(20'000'000, 0.02));
+  EXPECT_FALSE(estimate.moving(40'000'000, kStationaryExecutionHoldSpeedToleranceMps));
+}
+
+TEST(RestingEstimate, AnEstimateThatMovedHasToStandForASecond) {
+  RestingEstimate estimate;
+  // The estimate leaves the pad at 0.5 to 0.8 m/s with the vehicle standing.
+  EXPECT_TRUE(estimate.moving(1'000'000'000, 0.5));
+  EXPECT_TRUE(estimate.moving(1'020'000'000, 0.8));
+  // A speed that crosses nought on its way back is not an estimate at rest.
+  EXPECT_TRUE(estimate.moving(1'500'000'000, 0.0));
+  EXPECT_TRUE(estimate.moving(2'019'000'000, 0.1));
+  EXPECT_FALSE(estimate.moving(2'020'000'000, 0.1));
+  // It moves again: the second starts anew.
+  EXPECT_TRUE(estimate.moving(2'040'000'000, 0.3));
+  EXPECT_TRUE(estimate.moving(3'000'000'000, 0.0));
+  EXPECT_FALSE(estimate.moving(3'040'000'000, 0.0));
+}
+
 } // namespace drone_city_nav

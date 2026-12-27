@@ -4,6 +4,7 @@
 #include "drone_city_nav/types.hpp"
 
 #include <cmath>
+#include <cstdint>
 #include <optional>
 
 namespace drone_city_nav {
@@ -148,6 +149,31 @@ public:
 
 private:
   std::optional<Point3> anchor_;
+};
+
+// Whether the estimate moves under a vehicle that stands (specification
+// K136). A disarmed vehicle does not move by itself: an estimate that reads a
+// speed there is wrong, and a flight begun on it lifts the vehicle off a
+// place it is not at. A lidar estimate that took a level the autopilot had
+// lost on its pad left the pad at 0.5 to 0.8 m/s with the vehicle standing,
+// the vehicle was armed on it and put a rotor on the ground 2.3 s after the
+// liftoff (the flight of CI's run 51920862486; 0.00 to 0.02 m/s at a sound
+// start). The estimate is moving above the stationary tolerance, and for a
+// second after it last was: it has to stand, not to cross nought.
+class RestingEstimate final {
+public:
+  // One control tick of a disarmed vehicle before its flight.
+  [[nodiscard]] bool moving(const std::int64_t now_ns,
+                            const double speed_mps) noexcept {
+    constexpr std::int64_t kStoodForNs{1'000'000'000};
+    if (speed_mps > kStationaryExecutionHoldSpeedToleranceMps) {
+      moved_ns_ = now_ns;
+    }
+    return moved_ns_.has_value() && now_ns - *moved_ns_ < kStoodForNs;
+  }
+
+private:
+  std::optional<std::int64_t> moved_ns_;
 };
 
 } // namespace drone_city_nav

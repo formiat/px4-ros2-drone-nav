@@ -429,6 +429,18 @@ void MppiOffboardNode::controlTick() {
     publishUnavailableControlFeedback();
     return;
   }
+  // Specification K136: no stream before a flight while the estimate moves
+  // under a vehicle that stands. The autopilot takes offboard only with the
+  // stream, so the pilot cannot start the flight until the estimate stands
+  // (K29: the stack arms nothing and refuses nothing itself).
+  if (!armed && !in_control_seen_ && position_valid_ &&
+      resting_estimate_.moving(now().nanoseconds(), currentSpeedMps())) {
+    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000,
+                         "PRE_ARM_HOLD estimate_moving=true speed_mps=%.2f",
+                         currentSpeedMps());
+    publishUnavailableControlFeedback();
+    return;
+  }
   const bool takeoff_hovered =
       takeoff_complete_stamp_.has_value() &&
       (now() - *takeoff_complete_stamp_).seconds() >= takeoff_hover_s_;
