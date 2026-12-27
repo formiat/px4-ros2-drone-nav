@@ -1331,7 +1331,9 @@ bought.
 
 - **TideSense** (`HumpbackLab/tidesense`; the notice in
   [CircuitDigest](https://circuitdigest.com/news/tidesense-open-source-camera-boards-run-visual-inertial-odometry-onboard-for-gps-free-robots)
-  of 2026-12-23; about 570 stars, 269 commits, no release). Two open boards
+  of 2026-12-23; about 570 stars, 269 commits, no release; corrected on
+  2026-12-27 from the repository's own pages, the maker's shop and its
+  post, at the owner's word). Two open boards
   that carry a visual-inertial estimator themselves. The stereo one: a
   Sophgo SG2002 (a Cortex-A53 with a small tensor unit), two OV9281
   global-shutter sensors 50 mm apart, an SC7U22 or LSM6DSO IMU; the Nano:
@@ -1344,11 +1346,23 @@ bought.
   unit can give a depth map of 320 x 200 beside it. It records the pair
   with the IMU and exports EuRoC or a ROS bag, calibrates the pair and the
   camera to the IMU from a browser tool, and reaches a computer as a
-  network device over USB; ROS 2 is optional. What it does not say: no
-  drift figure and no trajectory against a truth (the notice's own advice
-  is to record and compare before trusting it), no power, mass, price or
-  shop; the notice names MAVLink and the repository documents no message of
-  it. The licences: the boards' designs CC BY-NC-SA 4.0, the browser tool
+  network device over USB; ROS 2 is optional. To an autopilot it speaks
+  MAVLink 2: `ODOMETRY` on a UART (the board's U10), corrected poses at
+  about 20 Hz or IMU-predicted ones with a velocity, the output paused when
+  tracking is lost; for PX4 the README asks for the FRD frame and for
+  `listener vehicle_visual_odometry` read with the propellers off before
+  any fusion (`scripts/schurvins/README.md`). The maker's shop lists the
+  stereo board at $89 and the Nano at $69 (shop.humpbacklab.com; both read
+  sold out on 2026-12-27, the owner's reading: the shop's front page shows
+  the prices and no stock). A drift figure exists, of one kind: a walk
+  through an office and back, 133 m by the estimator's own count, ended
+  1.02 m from its origin (0.77 percent), and several such walks 0.5 to 0.9
+  percent
+  ([the maker's post](https://humpbacklab.com/en/blog/posts/tidesense-vio-office-drift-test.html)):
+  the end point alone, the return to the start by eye, no reference
+  trajectory and no path length but the estimator's. What it still does not
+  say: no trajectory against a truth (the notice's own advice is to record
+  and compare before trusting it), no power and no mass. The licences: the boards' designs CC BY-NC-SA 4.0, the browser tool
   GPL-3.0, SchurVINS and OpenVINS GPL-3.0, the repository's own code not
   stated.
   What bears on this project. (1) The trigger is the plain form of what
@@ -1360,10 +1374,15 @@ bought.
   depth serves the estimator and not the braking contract
   ([hardware_builds.md](hardware_builds.md), the cameras' table, where the
   D435i's 50 mm is refused for that), and it cannot be bought by a price
-  list today. (3) An estimator on the camera's own processor takes its
-  share off the onboard computer, which is what a product's bill of
-  materials wants; the cost is an estimator that is not ours, with no
-  figures, under GPL. By the licence rule below nothing is taken from it
+  list today (sold out). (3) An estimator on the camera's own processor,
+  at $89 with the pair and the IMU, takes its share off the onboard
+  computer and reaches PX4 by the message the autopilot already fuses,
+  which is what a product's bill of materials wants; the cost is an
+  estimator that is not ours, under GPL, whose one published figure is an
+  end-point drift of 0.5 to 0.9 percent of an indoor walk with no
+  reference: the order of the half percent of the path our stereo
+  estimate's sigma carries (specification K95), and not yet a measurement
+  one can stand on. By the licence rule below nothing is taken from it
   but the idea of the trigger: a design that is non-commercial cannot go
   into a product, and GPL code is not taken. If a board is ever in hand,
   the measurement is the one made for OpenVINS on 2026-10-27
