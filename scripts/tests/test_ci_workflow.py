@@ -158,6 +158,16 @@ class CiWorkflowTest(unittest.TestCase):
         self.assertIn('gh run list --workflow CI --commit "$(git rev-parse HEAD)"', check)
         self.assertIn('expect "the CI run of HEAD on GitHub ended in success" ci_green', check)
         self.assertIn('expect "the last gate is green (log/tools/gate_flag.txt reads X=0)" gate_green', check)
+        # A flag left by an earlier gate satisfied the check on a tree no gate had seen: the gate writes the tree it
+        # judged before its flag, and the check compares it with the tree that stands.
+        self.assertIn('expect "the last gate judged the tree that stands (log/tools/gate_tree.txt)" gate_on_this_tree',
+                      check)
+        gate = (REPOSITORY / "tools/gates.sh").read_text(encoding="utf-8")
+        # Every way of the gate (the replay, the documents refused, the documents, the whole) leaves its verdict so.
+        self.assertEqual(4, gate.count("log/tools/gate_flag.tmp\n") + gate.count("log/tools/gate_flag.tmp; "))
+        self.assertIn("./tools/tree_hash.sh > log/tools/gate_tree.txt; mv log/tools/gate_flag.tmp "
+                      "log/tools/gate_flag.txt", gate)
+        self.assertNotIn("> /workspace/log/tools/gate_flag.txt", gate)
         process = (REPOSITORY / "docs/release_process.md").read_text(encoding="utf-8")
         self.assertIn('gh run list --workflow CI --commit "$(git rev-parse HEAD)"', process)
         self.assertIn("./tools/gates.sh --replay", process)

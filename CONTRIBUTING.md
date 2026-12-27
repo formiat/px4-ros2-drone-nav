@@ -77,6 +77,7 @@ Every commit is made with the whole gate green (specification A5):
 ```bash
 ./tools/gates.sh                 # detached; returns at once
 cat log/tools/gate_flag.txt      # "X=0" is green; output in log/tools/gate_all.log
+cat log/tools/gate_tree.txt      # the tree it judged: ./tools/tree_hash.sh prints the tree that stands
 ```
 
 It runs `make format`, `make build`, `make test`, `make test-scripts` and

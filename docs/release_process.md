@@ -46,7 +46,9 @@ After them only the release records (step 4) change, so the flights are
 flights of the released code. Check before flying:
 
 - `main`, the tree clean, the last gate green (`log/tools/gate_flag.txt`
-  reads `X=0`), `grep -c "this commit" docs/specification.md` reads 0.
+  reads `X=0`) and judged on this tree (`log/tools/gate_tree.txt` reads what
+  `./tools/tree_hash.sh` prints), `grep -c "this commit"
+  docs/specification.md` reads 0.
 - CI is green in both places ([`testing.md`](testing.md), "Continuous
   Integration"). On the workstation: the whole gate (`./tools/gates.sh`,
   which runs what CI's x86-64 job runs, with the GPU's tests the runners
@@ -119,7 +121,9 @@ Then `tools/release_check.sh X.Y.Z` reads every one of them, the tag's
 absence, the last gate's verdict and the `CI` run of the commit it stands on
 (on GitHub, ended in success), and prints a line per check; the commit waits
 for every line to read `OK`. The gate is the full one (`./tools/gates.sh`, `package.xml` is
-not Markdown), `X=0` in `log/tools/gate_flag.txt`; then the commit, with
+not Markdown), `X=0` in `log/tools/gate_flag.txt`; the check compares the
+tree that gate judged (`log/tools/gate_tree.txt`) with the tree that stands,
+so a flag left by an earlier gate does not pass; then the commit, with
 explicit paths.
 
 ## 5. Tag, Push, Publish (The Owner's Word)

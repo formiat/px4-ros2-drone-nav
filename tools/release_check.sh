@@ -3,9 +3,9 @@
 # release_check.sh X.Y.Z [--published]: every place a release's version lives, read before the release commit
 # (docs/release_process.md step 4): the package version, the citation file's, the changelog section, the readme's
 # current release, no roadmap item left "Not yet in a release", no specification row left unstamped, the evidence
-# folder with its .keep, the tree clean on main, the last gate green and the CI run of HEAD on GitHub ended in
-# success, the tag absent; with --published, the tag on HEAD and on origin and the GitHub release page present with
-# the changelog entry's text. Prints one line a check, OK or FAIL, and exits non-zero on any FAIL.
+# folder with its .keep, the tree clean on main, the last gate green on the tree that stands and the CI run of HEAD
+# on GitHub ended in success, the tag absent; with --published, the tag on HEAD and on origin and the GitHub release
+# page present with the changelog entry's text. Prints one line a check, OK or FAIL, and exits non-zero on any FAIL.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 version=${1:-}
@@ -21,6 +21,8 @@ evidence_kept() { [ -d "$folder" ] && [ -f "$folder/.keep" ]; }
 on_main() { [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ]; }
 tree_clean() { [ -z "$(git status --short)" ]; }
 gate_green() { grep -qx 'X=0' log/tools/gate_flag.txt 2>/dev/null; }
+# The flag says nothing of what it judged: a flag left by an earlier gate stood for a tree no gate had seen.
+gate_on_this_tree() { [ "$(cat log/tools/gate_tree.txt 2>/dev/null)" = "$(./tools/tree_hash.sh)" ]; }
 # The CI workflow's run of HEAD on GitHub: none (the commit is not on origin), in progress or failed are all a FAIL.
 ci_green() {
   [ "$(gh run list --workflow CI --commit "$(git rev-parse HEAD)" --limit 1 --json conclusion -q '.[0].conclusion' 2>/dev/null)" = "success" ]
@@ -45,6 +47,7 @@ expect "docs/specification.md has no row left stamped 'this commit'" no_line "th
 expect "$folder/ exists with .keep" evidence_kept
 expect "on main" on_main
 expect "the last gate is green (log/tools/gate_flag.txt reads X=0)" gate_green
+expect "the last gate judged the tree that stands (log/tools/gate_tree.txt)" gate_on_this_tree
 expect "the CI run of HEAD on GitHub ended in success" ci_green
 if [ "$published" -eq 0 ]; then
   expect "the tree is clean" tree_clean
