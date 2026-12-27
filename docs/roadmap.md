@@ -148,7 +148,7 @@ the replay tools); (D) item 44's safety filter, after the cut, inside which
 it stands; (E) item 47's following of a target, after the station; (F)
 items 57 and 58 with item 41's references for the lidar, on a release's
 records. Version 1.0 needs B, C, D and F. A is done, and v0.11.0 shipped on
-2026-12-25. Placed on 2026-12-25 (the owner's word): (G) item 15's rework
+2026-12-25; B's work is recorded in items 46 and 52 (2026-12-25 and 26). Placed on 2026-12-25 (the owner's word): (G) item 15's rework
 with item 56's second echelon, the onboard cooperative coordination, in
 Rust, after C. The goal ports the agent and the referee first, proven on a
 record, then flies the shared frame, the link model, the intent and the
@@ -164,12 +164,15 @@ those items; the rest are proposals.
   a GPU runner" reworded as a short flight on the CPU engine of the MPPI in a
   slowed simulation on a free runner, since no free runner has a GPU and a
   runner of the owner's own would execute the code of others' pull requests.
-  Whether the sensors render there at all is not measured.
+  Whether the sensors render there at all is not measured. (Measured and
+  built on 2026-12-25, item 46's record: the lidar renders, the stereo pair
+  does not.)
 - Item 52: the node cut by meaning is a refactoring the replay guards (the
   outputs on the kept bags have to stay). The ablation as written, one rule
   off at a time on the held-out worlds, is hundreds of series for 126 rules;
   its cheap form is to count in the kept flights' logs which rules never
-  acted and to fly without those alone.
+  acted and to fly without those alone. (Done on 2026-12-26, item 52's
+  record: the node is cut, and no rule read as one that never acted.)
 - Item 44: the safety filter's measurement over the kept flights is offline
   and decides whether it is built; the safety area is built in the
   simulator and flown (2026-12-22, K131), checked by the flight supervisor
@@ -3615,6 +3618,65 @@ of it the transport's own. None lost or reordered a message beyond its
 schedule. They were then rewritten in Rust by item 56's order (the IMU relay
 0.09 ms and 2 percent of a core; specification A16). The node's cut and the
 ablation of the K rules stand as they were.
+
+**The node's cut, the rule index and the count of the rules that act,
+2026-12-26** (the goal of 2026-12-18 on CI and the code's hygiene, part 2;
+`df2f34e3` to `f12aa412`). Not yet in a release (after v0.11.0). The item is
+met in the owner's wording of 2026-12-18; it is recurring and keeps its
+place.
+
+- **The node is cut by meaning.** The four subsystems the register's row
+  named are classes of their own in their own files, each given the node's
+  state it needs as references and calling back through functions, none
+  including a header of the node: the diagnostics and their formats
+  (`ProductionMppiDiagnostics`, `df2f34e3`), the world's inputs and the
+  distance fields (`ProductionMppiWorldInputs`, `b3cc70a4`), the flow of the
+  mission's goals (`ProductionMppiMissionFlow`, `67ac0078`), the holds and
+  their leases (`ProductionMppiExecutionHolds`, `8d30ab43`). The node keeps
+  the ROS boundary and the planning tick: 21 sources and 7605 non-blank
+  lines where it was 32 and 11 571, and no `_internal` or `_impl` header
+  opens its state. The condition held at every cut: both kept records
+  replayed to the base's poses (0.016 and 0.023 m at p95) and the base's
+  tick (13.8 and 11.1 ms at p95 on a quiet host; beside another load on the
+  same GPU the tick reads 16 to 19 ms with nothing changed, which is why
+  `tools/replay_when_quiet.sh` exists). The branches no record executes were
+  executed apart: the static map by a replay with the map on, the objective's
+  channel by a replay with an objective published by hand, the goal's capture
+  and the change of leg by a short flight to two goals with no GPU. Urban
+  five and five after the last cut: no failed line (r5887 to r5896, 1.473
+  and 2.376 m/s).
+- **The rules are in order** ([rule_index.md](rule_index.md)): one row for
+  each of the 130 rows K of the specification, with its kind (execution 98,
+  document 22, acceptance 6, tool 4), its place in the code, its test and
+  its signature in a flight's records, kept by a script test. Every rule of
+  execution has a signature: 85 were in the records already, 13 got a
+  counter in their node's status line, a field of the tick record or a line
+  (`d97f29a3`, `632c5caa`, `e4455189`, `b685ac68`). No rule was found absent
+  from the code; one row of the specification (K25) had lost its ID's cell
+  and was put right. Urban five and five on the signatures: no failed line
+  (r5898 to r5907, 1.409 and 2.369 m/s).
+- **The ablation in the owner's wording: no rule is removed.**
+  `tools/rule_activity.py` counted every signature over the 968 kept flights
+  (404 of them counted by a series or a kept mission check): 96 of the 98
+  rules of execution acted in a flight, 87 in a counted one. The eleven that
+  read nought among the counted flights: the battery's, the light's and the
+  fault ladder's (K11, K12, K14, K19, K28, K32), which hold a rare case and
+  acted in the flights that carry it; smoke's and the dark hall's (K38, K44,
+  K46), whose scenarios are flown outside a series; the external PX4 mode
+  (K91), a switch no kept flight sets; the heading by the magnetometer
+  (K133), whose signature is a day old and whose flights since carry no
+  field. None is a rule whose condition could arise and that did not act, so
+  none was switched off in a flight and none removed. Not verified by a kept
+  flight: K91 and K133. What the count cannot say: a standing law's
+  signature is in every tick, so its count says the code ran, not that the
+  rule changed an outcome; an ablation of those is the flights the owner's
+  wording set aside.
+- **Found on the way.** A short flight of CI crashed at liftoff on the
+  second cut's commit, and the cut had no part in it: the simulated
+  autopilot, starved of CPU, lost its level on the pad and the lidar
+  estimate followed it. Such a flight is void since (specification A18,
+  `39566ced`), and the register carries the row on a stack that arms on an
+  estimate moving on the pad.
 
 **The gate's verdict tied to what it judged** (an idea from
 `fujitatomoya/ros2-agent-kit`'s evidence ledger, [related_work.md](related_work.md);

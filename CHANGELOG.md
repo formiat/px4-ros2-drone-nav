@@ -6,6 +6,32 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **`production_mppi_node` is cut by meaning** (roadmap item 52; the register's row on the node). Four subsystems
+  that were parts of one class in thirty-two files are classes of their own in their own files, none of which
+  includes a header of the node: the diagnostics and their formats (`ProductionMppiDiagnostics`), the world's
+  inputs and the distance fields (`ProductionMppiWorldInputs`), the flow of the mission's goals
+  (`ProductionMppiMissionFlow`) and the holds with their leases (`ProductionMppiExecutionHolds`). The node is the
+  ROS boundary and the planning tick: 21 sources and 7605 lines where it was 32 and 11 571. No parameter, threshold
+  or log line changed; both replay records read the base's poses and tick after each cut, and Urban five and five
+  flew without a failed line (r5887 to r5896).
+- **A rule index** ([`docs/rule_index.md`](docs/rule_index.md); item 52, the owner's "put the rules in order" of
+  2026-12-18): one row for every rule K of the specification with its kind, where it is in the code, the test
+  that holds it and the signature a flight's records show when it acts; a script test keeps it. Every rule of
+  execution has a signature, thirteen of them new in the logs: `drag_readings`, `fast_drag_readings` and
+  `height_priors` in `VISUAL_INERTIAL_ODOMETRY`; `outside_level_scans`, `outside_height_scans` and
+  `outside_heading_scans` in `LIDAR_INERTIAL_ODOMETRY`; `lone_dropped` in `STEREO_DEPTH`; `grazed_kept` and
+  `rays_ended_at_surface` in `LIDAR3D_MEMORY`; `nodes_placed_vertically` and `nodes_moved` in
+  `PERSISTENT_PLANNER3D stage=complete`; `column_limited` and `voxel_readings` in the tick record; the offboard's
+  line `REST_ANCHOR kept=true`. Counters and lines alone; Urban five and five flew on them without a failed line
+  (r5898 to r5907).
+- **The rules that act, counted** (`tools/rule_activity.py`; item 52's ablation in the owner's wording of
+  2026-12-18). Over the 968 kept flights, of the 98 rules of execution 96 acted in a flight and 87 in a flight a
+  series counted; the eleven that read nought among the counted flights are rules of the battery, the light and
+  the fault ladder, of smoke and of the dark hall (scenarios flown outside a series), a switch no kept flight sets
+  (K91) and a signature a day old (K133). None could have acted and did not: no rule is removed.
+- `tools/replay_when_quiet.sh` replays a record when nobody else loads the host's CPU and GPU, for a reading of the
+  planner's tick; `tools/flight_without_gpu.sh` takes other goals (`GOALS`), and a flight to two goals executes
+  the goal's capture and the change of leg, which a replay does not.
 - **A flight whose simulated autopilot lost its level on the pad is void** (specification A18). On a host that
   gives the autopilot's process too little CPU its attitude drifts at rest, the lidar estimator follows it off the
   pad, and a vehicle that still arms lifts on that estimate: a short flight of CI met the staging area at liftoff

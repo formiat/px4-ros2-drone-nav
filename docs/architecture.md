@@ -116,6 +116,19 @@ Gazebo contact involving the drone
 
 This node has no direct PX4 command publisher.
 
+The node is the ROS boundary and the planning tick. Four subsystems of it are classes of their own in
+`drone_city_nav/src/runtime/ros/`, each built with references to the state of the node it needs and with the
+functions it calls back, and none including a header of the node (roadmap item 52):
+
+- `ProductionMppiDiagnostics` (`production_mppi_diagnostics*.cpp`): the tick record, the summary and event lines
+  and their formats, the RViz outputs;
+- `ProductionMppiWorldInputs` (`production_mppi_world_inputs*.cpp`): the raw world's ingress, the static and the
+  observed distance fields, the sensor evidence;
+- `ProductionMppiMissionFlow` (`production_mppi_mission_flow.cpp`): the mission's goals in their order, the
+  objective's channel, the goal's capture and its acknowledgement;
+- `ProductionMppiExecutionHolds` (`production_mppi_execution_holds.cpp`): the holds and their leases, the
+  revocation that fails closed.
+
 The multi-vehicle launch loads every production planner as a ROS 2 component in
 one multithreaded component container. Each component retains independent
 vehicle state, route lifecycle, worker pool, CUDA stream, ESDF, and MPPI nominal
