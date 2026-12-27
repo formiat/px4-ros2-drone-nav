@@ -6,6 +6,23 @@ release names the asset tags it was validated with.
 
 ## Unreleased
 
+- **No flight is begun on an estimate that moves under a vehicle that stands** (specification K136; the
+  register's row on the stack arming on such an estimate). While the vehicle is disarmed before its flight and
+  the autopilot's local position reads a speed over 0.25 m/s, and for a second after, the offboard gives the
+  autopilot no stream: the autopilot takes offboard only with one, so the pilot's start waits until the estimate
+  stands (`PRE_ARM_HOLD estimate_moving=true`). The stack still arms nothing (K29). Not flown yet: its flights are
+  owed (a start on a host short of CPU, Urban five and five).
+- **Six standing laws are counted where they change a tick** (the rule index; K9, K17, K27, K68, K75, K89). Their
+  signatures stood in every tick and said only that the code ran. New in the tick record: `sensor_frame_share`
+  (K9: under one where the frame took something off the range), `height_error_readings` (K27: the body half a
+  metre lower or higher bounded the clearance), `vertical_braking` (K68: the stop charged less than level flight
+  has), `open_sky_promise` (K75); in the offboard's line `OFFBOARD_PLANNED_HORIZON_APPLIED` the counter
+  `led_yaw_rate_setpoints` (K17); K89 is read by its promise over the floor of 0.2 s. `tools/rule_activity.py`
+  reads `track key < number` and no longer `track key present`. Counters and flags alone.
+- **The gate's verdict names the tree it judged** (roadmap item 52). `tools/gates.sh` writes
+  `log/tools/gate_tree.txt` (`tools/tree_hash.sh`: the working tree's git tree hash) before its flag in each of
+  its ways, and `tools/release_check.sh` fails where that tree is not the one that stands: a flag left by an
+  earlier gate no longer passes for a tree no gate has seen.
 - **`production_mppi_node` is cut by meaning** (roadmap item 52; the register's row on the node). Four subsystems
   that were parts of one class in thirty-two files are classes of their own in their own files, none of which
   includes a header of the node: the diagnostics and their formats (`ProductionMppiDiagnostics`), the world's

@@ -3681,9 +3681,37 @@ place.
   `39566ced`), and the register carries the row on a stack that arms on an
   estimate moving on the pad.
 
+**After it, 2026-12-27** (the owner's word of 2026-12-26; not yet in a
+release, after v0.11.0). Three things the record above left:
+
+- **The standing laws are counted where they change a tick.** Six rules
+  (K9, K17, K27, K68, K75, K89) had signatures that stood in every tick, so
+  their count said the code ran and not that the rule decided. Each has a
+  signature of its own event now: the frame's share under one, the yaw rate
+  handed other than its sample's, a clearance the height's error bounded, a
+  stop charged less than level flight has, the open sky's promise taken, the
+  renewal promise over its floor. Their first count is owed with the flights
+  below.
+- **No flight is begun on an estimate that moves on the pad** (specification
+  K136, the register's first option): the offboard withholds its stream from
+  a disarmed vehicle whose estimate reads a speed, and the autopilot takes
+  offboard only with the stream. What the register keeps: the time between
+  the arming and the liftoff, and the external mode.
+- **The gate's verdict names its tree** (the idea below, built).
+
+Owed and not flown on 2026-12-27, to be flown with the next goal's flights
+(the owner's word of the same day: one series for these and the safety
+filter of item 44): a start on a host short of CPU for K136, a flight in the
+external mode and a tunnel flight on the lidar with the camera block for the
+two rules no kept flight verifies (K91, K133), Urban five and five, and the
+count of the rules again.
+
 **The gate's verdict tied to what it judged** (an idea from
 `fujitatomoya/ros2-agent-kit`'s evidence ledger, [related_work.md](related_work.md);
-recorded on 2026-12-18, not built). `log/tools/gate_flag.txt` reads `X=0`
+recorded on 2026-12-18; **built on 2026-12-27**: `tools/tree_hash.sh`,
+`log/tools/gate_tree.txt` written by every way of `tools/gates.sh` before its
+flag, and `tools/release_check.sh`'s line "the last gate judged the tree
+that stands"; not yet in a release, after v0.11.0). `log/tools/gate_flag.txt` read `X=0`
 and nothing else: it does not say which tree was green, so a flag left by an
 earlier gate satisfies `tools/release_check.sh`'s "the last gate is green"
 on a tree no gate has seen, and an agent that reads the flag after a
