@@ -3278,6 +3278,12 @@ is this repository's own, and no code of theirs is taken. Nothing is built.
   open ground (item 63's world), the picture a police drone gives, and the
   top of an object in the inspection ([missions.md](missions.md), the
   inspection's limits).
+- *What motion in the picture can add* (read on 2026-12-29): a detector of
+  what moves, on the picture alone, is a second witness for a target that
+  crosses the view and not the first one for a target followed from
+  behind; here the background's motion would come from the range and the
+  pose and not from a fit ([related_work.md](related_work.md), "Read On
+  2026-12-29").
 
 **A warehouse's stock count as a mission** (the owner's idea of
 2026-12-19): item 65, a proposal with its stages; how the products do it is

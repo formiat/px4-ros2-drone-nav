@@ -1389,6 +1389,75 @@ bought.
   ([localization.md](localization.md), K50): its recording through our
   estimator and its estimator's trajectory beside ours.
 
+## Read On 2026-12-29: A Detector Of What Moves, From A Camera That Moves
+
+One thing shown to the owner privately: the manual of a commercial library,
+its source sold under a licence, that finds moving objects in the video of a
+moving camera, such as one on an aircraft. By the owner's word it is not
+named here and only the approach is kept: nothing of it is taken, built or
+bought, and no figure of its own is quoted.
+
+- **How it is laid out.** It works on the picture alone, on the CPU, with
+  no network and no GPU, on a gray frame scaled to one width for which
+  every threshold is tuned.
+  1. A dense optical flow gives every pixel its motion between two frames;
+     a patch with little texture takes the motion of its neighbours.
+  2. The background's motion is a smooth surface fitted to that flow (a
+     polynomial of the place in the picture). A textured place weighs more
+     in the fit, and a place that does not move with the surface loses its
+     weight, so an object does not pull the surface to itself. The surface
+     is subtracted.
+  3. What is left is believed only where two more witnesses agree. The
+     frame pair before shows the same motion at the same place of the
+     scene: an object moves alike through many pairs, the flow's errors
+     change from pair to pair. And the two frames themselves fit better
+     when moved by the measured motion than by the background's.
+  4. The residual is joined into blobs by like motion, and a tracker
+     follows each thing by its picture and not by its blobs, so a blob the
+     flow made up on the background does not move a track.
+  5. A track becomes an object on evidence gathered over a few frames, and
+     a blob counts for less where the picture around it is full of
+     residual, since there the residual does not tell an object from the
+     background.
+  6. A second channel finds what the flow cannot follow, an object smaller
+     than a flow patch that moves by more than its own size between two
+     frames: the frames are compared directly after the background's
+     motion, and the spot something has left is paired with the spot it
+     has come to.
+  7. Parts of the carrier that stand still in the picture are found and
+     left out.
+- **How it is measured.** Its quality bench draws objects of a known motion
+  on the user's own videos and compares the detector's mask and boxes with
+  them. Its speed bench makes one artificial video, the same pixels on
+  every computer, which a checksum says. The result does not depend on the
+  number of threads.
+
+What bears on this project, for the following of a target (roadmap item
+47). (1) A smooth surface is the background of a view from a height, where
+the ground is one surface. This stack flies low between walls, where the
+background's motion breaks at every edge of depth. It has what a detector
+on the picture alone has not: the range of every pixel of the pair and the
+vehicle's pose, so the background's motion can be predicted from geometry
+and need not be fitted; a detector of motion here would subtract that
+prediction. (2) The forward view of the following's first stage is the
+hard case for any detector of this kind: a target that walks along the
+camera's axis, ahead of the vehicle that follows it, hardly moves in the
+picture against the background at its range. What tells it is its heat
+(the thermal core) or its range changing as the walls' does not (the pair,
+the lidar). Motion in the picture is then a second witness, for a target
+that crosses the view, and not the first one. (3) Worth keeping as ideas
+for the day a detector of the target is built: evidence over several
+frames before an object is declared (the hysteresis item 47 asks of "it
+moves"), the discount where the surroundings are full of residual, and
+above all the bench: objects of a known motion drawn on frames of our own
+flights measure a detector before any flight, which is the order this
+project spends its flights in. (4) Such a detector is tried on the
+camera's own frames, never on a video rendered for a viewer: the inset of
+the vehicle's view in ours repeats two frames of three (read on the video
+of r3840, 2026-12-29), and a detector that compares frame pairs sees
+motion, none, none. By the licence rule below nothing but the ideas is
+taken.
+
 ## The Licence Rule
 
 This project is MIT. Code may be taken, with its copyright notice kept, from
