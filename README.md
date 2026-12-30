@@ -10,9 +10,10 @@ GNSS, no lidar, no map). On the left the unlit hall and the frame of the
 vehicle's camera; on the right what the vehicle knows, the obstacle memory it
 builds, and where it goes, its route.
 
-This repository is a ROS 2 workspace for a PX4/Gazebo drone navigation stack.
-The main package is `drone_city_nav`, an ament CMake package built with
-`colcon`.
+This repository is an open-source autonomous navigation stack for quadcopters
+(quadrotor UAVs) on PX4 and ROS 2: the algorithms that localize the drone, map
+its surroundings, plan a path and avoid obstacles without GPS. The main
+package is `drone_city_nav`, an ament CMake package built with `colcon`.
 
 An autonomous UAV, a PX4 quadrotor in offboard mode, navigates GNSS-denied
 indoor and underground spaces with no prior map. It localizes by stereo
@@ -211,7 +212,8 @@ Key pages:
 - `tools/README.md` (the scripts the acceptance flights are launched and
   read with)
 
-**Keywords:** UAV, drone, quadrotor, multirotor, PX4, ROS 2, Gazebo, SITL,
+**Keywords:** UAV, drone, quadcopter, quadrotor, multirotor, open source, PX4,
+ROS 2, Gazebo, SITL,
 autonomous navigation, GNSS-denied, GPS-denied, indoor navigation,
 visual-inertial odometry (VIO), MSCKF, stereo depth, lidar-inertial odometry
 (LIO), SLAM, relocalization, EKF, occupancy mapping, ESDF, path planning,

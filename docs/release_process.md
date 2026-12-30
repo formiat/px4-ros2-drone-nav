@@ -142,6 +142,16 @@ it is waited for and has to end in success, as step 2's did. After the page
 exists, `tools/release_check.sh X.Y.Z --published` reads the tag, the page,
 that the page's text begins with the entry, and that run.
 
+A release of data (the replay gate's records, the environment's assets) is
+a storage and no release of the code. It is published as a pre-release and
+never as the latest (`gh release create <tag> --prerelease --latest=false`),
+so that GitHub's "Latest" and a reader of the releases' list both name the
+code. Zenodo archives every release the repository publishes as a version
+under the project's DOI, and that DOI resolves to the newest version: the
+repository's switch on Zenodo is turned off before a data release and on
+again after it (the owner's account). Whether Zenodo leaves a pre-release
+out by itself is not known; until it is, the switch is the rule.
+
 ## 6. After
 
 - The memory and the journal of the session record the release (the
@@ -164,3 +174,4 @@ that the page's text begins with the entry, and that run.
 | v0.7.0 | nine stereo attempts voided by the real-time factor at night, the cause never found | the host read before the series (step 2); the attempts listed in the entry |
 | v0.5.0, v0.6.0 | the roadmap's "Not yet in a release" lines found one by one by hand | `release_check.sh`: no such line may remain |
 | after v0.8.0 | CI's first three runs on GitHub red for three days, unread (a home the runner's user could not write; tests that assumed 16 CPUs) | step 2: the run of the commit read before the series; `release_check.sh`: the `CI` run of HEAD ended in success |
+| after v0.11.0 | the replay records published as an ordinary release (`replay-bags-v1`): Zenodo archived it as the project's newest version, so the project's DOI and a reader of the last published release named it and not v0.11.0 (found on 2026-12-30) | step 5: a data release is a pre-release with Zenodo's switch off |
