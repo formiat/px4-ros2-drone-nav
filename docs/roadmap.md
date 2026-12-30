@@ -4513,17 +4513,17 @@ was checked that day:
   the reviews of other projects, so that an assistant does not give a plan
   for a built function, and states three rules (simulation only, the
   container scripts, the specification as the source of numbers).
-- The site: Google's verification file and an IndexNow key stand in the
-  site's source, and the site is added to the Search Console as a URL-prefix
-  property.
+- The site: Google's and Bing's verification files and an IndexNow key
+  stand in the site's source, and the site is added to the Search Console
+  (a URL-prefix property) and to Bing's Webmaster Tools.
 - The replay records' release is marked a pre-release
   ([release_process.md](release_process.md), step 5).
 
 **Left of it:** the Search Console's verification and the sitemap's
-submission, and the pages handed over by IndexNow, both of which wait for
+submission, and the pages handed over by IndexNow, which wait for
 the site's build (GitHub's Actions were degraded that evening and the build
-stood in the queue); Bing's Webmaster Tools, which import a verified site
-from the Search Console (an account of the owner's); the project's DOI,
+stood in the queue), and the same two steps in Bing's Webmaster Tools; the
+project's DOI,
 which names the data release as the newest version until the next code
 release or until Zenodo's support removes that record (the owner's
 request); a post for the current release on ROS Discourse, where the old one
