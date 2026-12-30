@@ -4465,6 +4465,45 @@ proposed, against the repository's rule that its documentation is in
 English, so the owner's to decide. The short clip at the README's head (step
 4) was added the same day.
 
+**Read on 2026-12-30** (the owner's question: an assistant and a web search,
+asked by the essence and not by the name, did not give the project). What
+was checked that day:
+
+- A web search in English by the stack's terms ("GNSS-denied", "PX4",
+  "ROS 2", "stereo", "MPPI", "Gazebo") gives the README first, then the ROS
+  Discourse post and the DeepWiki page (the search tool the agent has; the
+  index behind it is not known). The copies it reads are old: a README that
+  names v0.5.0, the post of v0.2.1.
+- An assistant that does not search answers from its training set, which
+  ends months before the answer; the repository is of September 2026. No
+  vendor takes a site or a project for training: OpenAI's data-partnership
+  form reads "not accepting submissions", and both OpenAI's and Anthropic's
+  pages on their crawlers describe opting out alone (a crawler for training,
+  one for the search index, one for a user's own request, each its own name
+  in `robots.txt`). A project is learned from the public web, and found by
+  the search an assistant runs.
+- Software Heritage does not hold the repository (its API: origin not
+  found). The open code corpora models are trained on are built from that
+  archive; its "Save Code Now" form takes a public repository's address.
+- Context7, the index coding assistants read documentation from, does not
+  hold it either; its form takes a public repository's address.
+- The site's `robots.txt` lies at the project's path, where no crawler
+  reads it: the host's root answers 404, so everything is allowed, and the
+  `Sitemap:` line is never seen. The sitemap (55 pages) reaches an engine
+  only when it is submitted: Google's Search Console (a URL-prefix property,
+  verified by a tag in the page's head) and Bing's Webmaster Tools, whose
+  index ChatGPT's search is reported to draw on (third-party sources;
+  OpenAI names no provider).
+- Nothing about the project is written in Russian or Chinese, so a query
+  in those languages has nothing to find.
+
+Proposed, each an outward step and so the owner's: the two forms (Software
+Heritage, Context7); the site verified and its sitemap submitted in both
+consoles (the owner's accounts; the tag is one line of the site's head);
+a post for the current release on ROS Discourse, where the old one still
+answers; an article in Russian; the technical report (item 58), which is
+what an assistant cites.
+
 Never: stars bought or exchanged, automated posting, pull requests to lists
 the project does not belong in.
 
