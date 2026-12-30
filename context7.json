@@ -1,0 +1,25 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "PX4 ROS 2 Drone Navigation",
+  "description": "Open-source autonomous navigation stack for quadcopters on PX4 and ROS 2: GPS-denied flight with no prior map, stereo VIO or lidar-inertial odometry, 3D mapping, D* Lite path planning, GPU MPPI obstacle avoidance. Simulation only (PX4 SITL, Gazebo Harmonic).",
+  "folders": ["docs"],
+  "excludeFiles": [
+    "roadmap.md",
+    "related_work.md",
+    "forks.md",
+    "technical_debt.md",
+    "design_questions.md",
+    "environment_candidates.md",
+    "illumination_options.md",
+    "navigation_architecture_remediation.md",
+    "autonomous_development.md",
+    "goal_writing.md",
+    "release_process.md",
+    "cpp_best_practices.md"
+  ],
+  "rules": [
+    "The stack has flown in simulation only; it is not validated for real aircraft.",
+    "Build, test and run it through the container scripts in scripts/, not with ad-hoc CMake commands.",
+    "docs/specification.md is the authoritative source of requirements, invariants and numbers."
+  ]
+}

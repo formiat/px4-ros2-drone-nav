@@ -4497,12 +4497,38 @@ was checked that day:
 - Nothing about the project is written in Russian or Chinese, so a query
   in those languages has nothing to find.
 
-Proposed, each an outward step and so the owner's: the two forms (Software
-Heritage, Context7); the site verified and its sitemap submitted in both
-consoles (the owner's accounts; the tag is one line of the site's head);
-a post for the current release on ROS Discourse, where the old one still
-answers; an article in Russian; the technical report (item 58), which is
-what an assistant cites.
+**Done on 2026-12-30**, at the owner's word and in the owner's accounts:
+
+- The words a plain query is made of. "Quadcopter", "algorithm" and "open
+  source" did not stand in the README once, and a search by them did not
+  give the project: its opening now says what the repository is in those
+  words, and its keywords carry them. The repository's description on
+  GitHub says the same, and the topic `quadcopter` took the place of
+  `model-predictive-control` (GitHub allows twenty).
+- Software Heritage: the "Save Code Now" request is accepted (request
+  2820711).
+- Context7: the repository is submitted and being parsed
+  (`/formiat/px4-ros2-drone-nav`). `context7.json` at the repository's root
+  keeps its index to `docs/` without the plans, the registers of debt and
+  the reviews of other projects, so that an assistant does not give a plan
+  for a built function, and states three rules (simulation only, the
+  container scripts, the specification as the source of numbers).
+- The site: Google's verification file and an IndexNow key stand in the
+  site's source, and the site is added to the Search Console as a URL-prefix
+  property.
+- The replay records' release is marked a pre-release
+  ([release_process.md](release_process.md), step 5).
+
+**Left of it:** the Search Console's verification and the sitemap's
+submission, and the pages handed over by IndexNow, both of which wait for
+the site's build (GitHub's Actions were degraded that evening and the build
+stood in the queue); Bing's Webmaster Tools, which import a verified site
+from the Search Console (an account of the owner's); the project's DOI,
+which names the data release as the newest version until the next code
+release or until Zenodo's support removes that record (the owner's
+request); a post for the current release on ROS Discourse, where the old one
+still answers; an article in Russian; the technical report (item 58), which
+is what an assistant cites.
 
 Never: stars bought or exchanged, automated posting, pull requests to lists
 the project does not belong in.
