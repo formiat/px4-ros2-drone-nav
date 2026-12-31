@@ -466,6 +466,21 @@ is for. The parameters of each class are stated with their source, the
 channel's delivery latency, loss and partition are logged per message, and
 the mission check reports them per flight.
 
+**Read on 2026-12-31: a relay between vehicles** (the owner's question,
+whether a cheap Wi-Fi repeater would serve as one;
+[related_work.md](related_work.md), "Read On 2026-12-31: A Relay Between
+Vehicles"). Nothing is bought: a repeater of a home network repeats one
+network set beforehand on one radio at 2.4 GHz, and a fleet needs a mesh
+that rebuilds itself as the vehicles move. What it says for this stage: the
+teams of DARPA SubT report a throughput halved at every hop and a mesh that
+heals in one to ten seconds, which are the figures the mesh class of this
+model is to be set against; a relay that flies pays for its place with its
+battery, where theirs stood or drove; and the hardware is chosen by what
+the model shows is needed (the hops, the rate, the time to heal), after
+stage 2 has made the message fit a radio of the telemetry class. The safety
+of a vehicle does not depend on the link: a relay betters the exchange, and
+a vehicle that loses it still avoids and returns by itself (item 44).
+
 ### Stage 2: An Intent That Fits The Channel
 
 The intent shrinks to what the channels carry: position, velocity, the

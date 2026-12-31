@@ -1489,6 +1489,46 @@ the author's name into a repository that is read widely, and would not
 link to this project. A pull request and a comment are the owner's to send;
 proposed, not begun, and behind the posts on PX4's forum and ROS Discourse.
 
+## Read On 2026-12-31: A Relay Between Vehicles
+
+The owner's question, with a review of its own: would a cheap "Wireless-N
+WiFi Repeater" (the WR03 kind) serve as a relay between vehicles. The
+review's sources are named by it and were not opened here; what it marks as
+its own estimate is marked so below.
+
+- **The device does not serve.** It repeats one network set beforehand,
+  where vehicles that move need the route "who through whom" to change in
+  flight; it has one radio for both directions, so every hop about halves
+  the rate; it works at 2.4 GHz alone, which many transmitters of drones
+  use (the review's estimate); it is fed from a wall socket; its working
+  range is 0 to 40 degrees Celsius; and its firmware is closed, with
+  OpenWrt's support for the model unknown and a like device carrying 2 MB
+  of flash, too little for it (the estimate again).
+- **How the teams of DARPA SubT did it** (their papers, by the review):
+
+  | Team | The network | What came of it |
+  |---|---|---|
+  | CSIRO Data61 | nodes dropped by the robots, Ubiquiti UniFi Mesh access points (2.4 and 5 GHz) on their own power | the drop and the unfolding worked; the throughput halved at every hop |
+  | CERBERUS (the final's winner) | a 5.8 GHz network of ground robots and dropped nodes | the drones were clients of the network and relayed nothing |
+  | Colorado (third) | ordinary 802.11 hardware on ath9k chips, a node up to about 1000 dollars | batman-adv healed the link in about 10 s, meshmerize in about 1 s, at no more than about 10 Mbit/s |
+
+  The network there was held by nodes that stand or drive; a relay that
+  flies spends its battery on hovering (the review's remark).
+- **What would serve, when vehicles exist.** For a map and video, a small
+  router or board with OpenWrt and a mesh protocol (802.11s or batman-adv),
+  better at 5 GHz and with two radios, one to the neighbours and one to its
+  own clients, the model checked in OpenWrt's table of devices before it is
+  bought. For commands, positions and intents, no Wi-Fi at all: a radio of
+  the 900 MHz class, the frequencies a country allows read first.
+
+What bears on this project. Roadmap item 15's stage 1, the link model, is
+where this goes, with the figures above for its mesh class; its stage 2
+comes before any hardware, since a message of about 200 bytes one to five
+times a second fits a telemetry radio's 100 kbit/s for some twelve
+vehicles by the payload alone, and today's exchange does not fit it; the
+relay as a mission (item 47, after the fleet layer of item 48) is placed by
+what the model shows. Nothing is bought and nothing is built on this.
+
 ## The Licence Rule
 
 This project is MIT. Code may be taken, with its copyright notice kept, from
