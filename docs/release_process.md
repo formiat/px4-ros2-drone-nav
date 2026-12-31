@@ -70,7 +70,9 @@ flights of the released code. Check before flying:
   whose run failed are not counted. What fails on a runner and not here is a
   defect of the code or of the job, and three runs stood red from
   2026-11-25 to 2026-11-28 because nobody looked. A commit that is not on
-  `origin` has no run: the push is the owner's word, asked for here.
+  `origin` has no run: it is pushed, a plain push of `main` (a push is made
+  when the work needs it and the task implies one; the owner, 2026-12-31).
+  The tag and the release page stay the owner's word (step 5).
 - The host is quiet: nothing of weight besides the flights (v0.7.0 lost nine
   attempts of a night to the real-time factor with no visible foreign
   process; `tools/fly_until_valid.sh` reads the host before each attempt).

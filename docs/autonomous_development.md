@@ -63,8 +63,8 @@ and 2026-10-30 are the examples, kept by the owner outside the repository.
   Success (numbers with thresholds, files that must exist, lines that must
   appear). A stage that does not reduce to a success criterion is not a stage.
 - The goal is the agent's alone and about itself only: no step, choice,
-  upload or approval of the owner's inside it; what is the owner's (push,
-  tag, release, purchase) appears only as a prohibition. Nothing about what
+  upload or approval of the owner's inside it; what is the owner's (a tag,
+  a release, a purchase) appears only as a prohibition. Nothing about what
   follows the goal, no proposal to archive it; the file is never edited,
   renamed or moved by the agent once written.
 - The time guides are budgets against over-running, not reasons to stop:
@@ -279,9 +279,12 @@ a `.keep` file; the weekly pruning deletes the rest.
   alone (the self-containment check compiles every header under `src/`, so a
   header with an external include breaks the onboard image, 2026-10-30).
 - Git: `git add` by explicit file paths only, never `-A`, `.`, `-u`, a
-  directory or `commit -a`; no amend, squash, branches or trailers; never
-  push, tag or release; one commit per finished change with a message that
-  says what and why in the project's words.
+  directory or `commit -a`; no amend, squash, branches or trailers; never a
+  tag or a release; one commit per finished change with a message that
+  says what and why in the project's words. A push is made when the work
+  needs it and the task implies one (the owner, 2026-12-31): a plain push
+  of the working branch, with nothing in the air, the tree clean and the
+  last gate green on it.
 - Tests follow the change: a unit test for a law, a script test for a
   contract (a whitelist, a manifest, a document's wording the tools rely on),
   a parity test for a second implementation of the same model.

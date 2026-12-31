@@ -50,7 +50,7 @@ file a part in a folder beside it.
    - The goal is the agent's alone: no stage, sub-step, checklist line,
      success line or definition of "done" may depend on the owner doing,
      choosing, sending, uploading, reviewing or commanding anything. An
-     action reserved for the owner (push, tag, release, a purchase, a post)
+     action reserved for the owner (a tag, a release, a purchase, a post)
      is outside the goal and appears only as a prohibition; the goal ends
      with the last thing the agent can do alone (drafts in a named folder,
      every candidate measured, the table written). A choice the owner wants
@@ -90,8 +90,8 @@ file a part in a folder beside it.
    journals and the key documents"; previous goals named "for reference
    only". No line about what follows the goal.
 2. **Main rule banner**: the one constraint whose violation is irreversible
-   or outward-facing (only local work, nothing pushed, nothing published,
-   remote systems read-only, the production default untouched). Always
+   or outward-facing (nothing published, no tag and no release, remote
+   systems read-only, the production default untouched). Always
    present, even when it repeats a standing rule.
 3. **Why**: in plain words, what is broken or missing, what the owner gets at
    the end, what each check catches that the tests do not. A reader who knows
@@ -106,7 +106,10 @@ file a part in a folder beside it.
 6. **What is true on the date (verified)**: the facts from step 2 with
    `path:line`, hashes, numbers, data paths, what the environment has and
    lacks. This is the part that saves the most time after a compaction.
-7. **Hard limits**: the forbidden list (push, tags, releases, branches,
+7. **Hard limits**: the push rule (a push is allowed when the work needs
+   it and the task implies one, the owner's rule of 2026-12-31: the goal
+   names the branch, the points at which it pushes and the plain form, no
+   force and no tags); the forbidden list (tags, releases, branches,
    amend and squash, subagents, pattern kills, `git add` by directory or
    `-A`, trailers, the owner's own processes and configurations, heavy
    processes beside a measurement, cache cleaning); the hardware rule (batch
@@ -154,7 +157,8 @@ file a part in a folder beside it.
     criterion met or its closure written, by the agent's own work, never
     "waits for the owner") and of "blocked" (what to record, the options with
     a recommendation, what not to do instead); the report's sections (per
-    stage what was done and the commits, not pushed; the new entities with
+    stage what was done and the commits, which are pushed and which stayed
+    local; the new entities with
     the requirement for each; what was not verified and why; the time per
     stage); the two lists that are never left out, the deviations from the
     original statement (each as required / why not / done / why so, or
