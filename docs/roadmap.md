@@ -154,6 +154,17 @@ Rust, after C. The goal ports the agent and the referee first, proven on a
 record, then flies the shared frame, the link model, the intent and the
 separation under the channel's failures; the item's stage 5 is not in it.
 
+**Placed on 2026-12-31** (the owner's word: the works are planned and
+written as goals, none is begun): (H) item 66, the stack as a PX4 mode for
+a vehicle of one's own; (I) item 61's libraries. Neither stands in what 1.0
+needs. Recommended and not decided: H before I (the author of the two
+statements: the demand for a ready PX4 mode is the largest the records
+name, the stack is nearest to it, and it yields the figures a post on PX4's
+forum needs), and F out of its turn, for the report an assistant cites (the
+agent, 2026-12-31). The same day the owner moved the flights the goal of
+2026-12-25 left owed (item 52, "After it, 2026-12-27") from D's goal into
+F's.
+
 **The partly done items, read for what would finish each** (the owner's
 discussion of 2026-12-08, read again on 2026-12-18). The rewordings of items
 44, 46 and 52 below were approved by the owner on 2026-12-18 and stand in
@@ -4410,6 +4421,24 @@ vehicle asks; not begun.
 **Stage 0:** the cut measured: which headers leave with the planner, and
 what of the stack has to be untied from them.
 
+**The goal is written** (2026-12-31, on the owner's statement; not begun).
+Its stages: the cut measured, with a table here; the geometry and the D\*
+Lite moved, proven by the routes on recorded updates of the map being the
+same bit for bit before and after, and the search no slower than its
+measured spread; the MPPI moved the same way, or not moved with the reason
+and the figures written here, which is an allowed end of that stage; each
+library built by a stranger's hands (a clean `ubuntu:24.04` with no ROS, a
+fresh clone, an example through `find_package`, its unit tests) and by a
+job of CI; a README a library with an example of thirty lines, a picture
+made by a script, measured figures and its own version. Read for the
+goal's facts on `a15f8f8e`: the planner is 20 files and 8846 lines with 10
+headers of the project beside it and none of ROS, OpenCV or Eigen; the
+files with "mppi" in their names take 105 other headers of the project.
+The mode for a vehicle of one's own, which the paragraph above proposed as
+a face of this item, is item 66. How a library is shown, first the picture
+and then the code: [related_work.md](related_work.md), "Read On
+2026-12-31".
+
 ## 62. Being Found: Catalogues, A Citation, A Documentation Site
 
 **Type:** engineering, an independent recurring workstream; the owner's
@@ -4829,6 +4858,62 @@ To be decided by the owner: whether the item is opened, and whether before
 or after the search by heat; whether the aisle's width is a goal of its own
 (the narrow aisles of the products) or the mission is accepted on wide
 aisles first; the reading camera.
+
+## 66. The Stack As A PX4 Mode For A Vehicle Of One's Own
+
+**Type:** product and credibility; the owner's statement of 2026-12-31, on
+the demand read on 2026-12-20 ([related_work.md](related_work.md), "Open
+Problems Read On 2026-12-20", the first of five; item 61, "The demand").
+Planned, the goal written, not begun. Not in 1.0.
+
+PX4 has withdrawn its own obstacle avoidance, its forum knows no maintained
+open project for ROS 2, and its guide points at external modes written on
+ROS 2. This stack is such a mode (K91), and nobody with a vehicle of their
+own can take it: it is tied to the project's model (`x500_lidar_3d`), to
+that model's sensors and to the estimators those sensors feed. What a
+vehicle's owner would take is the mode with one page of instruction: from a
+PX4 vehicle with a depth camera or a 3D lidar to a flight to a point round
+the obstacles.
+
+- **What is added, and no more** (the owner's statement): an input for a
+  depth image; a localization profile that takes the autopilot's position
+  as it is, wherever the autopilot has it from; one file that describes a
+  vehicle (its size, its sensors' mounts, their topics, its speed limits).
+- **What is not touched:** K29, I1, I2, I5 and the braking contract; the
+  speed follows from the sensor's range. The default stays offboard, and
+  the stereo set's two goals off through the mode (the register's row on
+  K91) are not this item's.
+- **Where it is proven.** There is no real vehicle, so in the simulator on
+  vehicles that are not the project's: PX4's stock `x500_depth` (a depth
+  camera) and, since PX4 v1.17 has no stock model with a 3D lidar (read on
+  2026-12-31: `x500_lidar_2d` is one plane, `x500_lidar_front` one beam),
+  its stock `x500` with the project's lidar.
+- **The risk named first.** One camera with a narrow view does not see
+  sideways, up or down, and unknown space is traversable (I1). If that
+  brings a contact, no law is softened: the least set of sensors that
+  flies is measured and written. "Not with one such camera; this is what
+  it takes" is a result.
+- **Stages:** the gap measured on a stranger's path, on paper and in a
+  clean directory; the gap closed, proven on a record before any flight; a
+  ladder through the mode on both vehicles (the takeoff and the mode's
+  entry, a point in the open, a point behind an obstacle, Urban); the
+  acceptance, five Urban flights on each with the GPU and three on each on
+  the CPU engine, with the speed, the clearance and the load written; the
+  page, in English, that says first that no real vehicle has flown the
+  stack and orders the first checks (no propellers, an empty field, nobody
+  near, a pilot with a transmitter and a kill switch); the page executed
+  to the letter in a clean directory, the time to the first flight taken
+  and every place of guessing repaired; a draft of a post for PX4's forum,
+  not sent.
+- **Verified versions:** PX4 v1.17 and ROS 2 Jazzy; of any other the page
+  says "not verified".
+
+### Measurement And Completion
+
+Done when both vehicles have flown the acceptance through the mode with no
+contact and every goal by R2, the page has been executed to the letter with
+its time written, and what one camera cannot do is written with its
+numbers. A real vehicle is not this item's: item 27's blocks stand.
 
 ## Completed
 

@@ -1458,6 +1458,37 @@ of r3840, 2026-12-29), and a detector that compares frame pairs sees
 motion, none, none. By the licence rule below nothing but the ideas is
 taken.
 
+## Read On 2026-12-31: A Teaching Collection Of Robotics Algorithms
+
+`AtsushiSakai/PythonRobotics`, sent by the owner with a review of its own
+(the repository read there at `ef64608`; checked here the same day on
+GitHub: 31283 stars, a `DStarLite` directory under its path planning, no
+file with "mppi" in its name, no issue or pull request that names MPPI).
+Plain Python with an animation beside every algorithm, written for a reader
+who meets the idea for the first time; MIT by the review's reading.
+
+- **What it has beside this stack.** A D\* Lite on a flat grid, written
+  close to the paper's pseudocode, where this one is persistent on a 3D
+  lattice and repairs its route as the map changes; a distance map on a
+  plane where this stack keeps a 3D field; an EKF, a particle filter and
+  ICP, and no visual-inertial odometry; one example for a drone, a flight
+  along a given trajectory; no MPPI at all, which is this stack's local
+  planner.
+- **Nothing is taken into the stack:** it teaches, and it is not built to
+  fly.
+
+What bears on this project. (1) The way it is shown: first the picture,
+then the code. Roadmap item 61's libraries are to be shown so, a picture or
+an animation made by a script beside an example of thirty lines, and so is
+a post about the stack. (2) What it lacks is what this project knows best,
+and its rules say how an example is offered: an issue first, the code once
+the issue is supported; Python alone, no new dependency, readable before
+fast, an animation in matplotlib, a test and a page, one algorithm a pull
+request. An MPPI example there would be written anew in Python, would carry
+the author's name into a repository that is read widely, and would not
+link to this project. A pull request and a comment are the owner's to send;
+proposed, not begun, and behind the posts on PX4's forum and ROS Discourse.
+
 ## The Licence Rule
 
 This project is MIT. Code may be taken, with its copyright notice kept, from
