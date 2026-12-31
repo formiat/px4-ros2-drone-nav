@@ -4507,28 +4507,32 @@ was checked that day:
   `model-predictive-control` (GitHub allows twenty).
 - Software Heritage: the "Save Code Now" request is accepted (request
   2820711).
-- Context7: the repository is submitted and being parsed
-  (`/formiat/px4-ros2-drone-nav`). `context7.json` at the repository's root
-  keeps its index to `docs/` without the plans, the registers of debt and
-  the reviews of other projects, so that an assistant does not give a plan
-  for a built function, and states three rules (simulation only, the
-  container scripts, the specification as the source of numbers).
+- Context7: the repository is submitted and claimed for the owner's
+  account (`/formiat/px4-ros2-drone-nav`), and its settings are read from
+  `context7.json` at the repository's root, which keeps the index to `docs/`
+  without the plans, the registers of debt and the reviews of other
+  projects, so that an assistant does not give a plan for a built function,
+  and states three rules (simulation only, the container scripts, the
+  specification as the source of numbers). The first index was of the whole
+  repository; a refresh is the owner's alone, and "what agents read" has to
+  be switched to the file in the library's settings.
 - The site: Google's and Bing's verification files and an IndexNow key
-  stand in the site's source, and the site is added to the Search Console
-  (a URL-prefix property) and to Bing's Webmaster Tools.
+  stand in the site's source. The site is verified in the Search Console (a
+  URL-prefix property) and in Bing's Webmaster Tools, `sitemap.xml` is
+  submitted in both, and its 55 pages are handed over by IndexNow (answered
+  202). GitHub's Actions were degraded that evening: the site's build stood
+  in the queue for hours, and the consoles were finished after it.
 - The replay records' release is marked a pre-release
   ([release_process.md](release_process.md), step 5).
 
-**Left of it:** the Search Console's verification and the sitemap's
-submission, and the pages handed over by IndexNow, which wait for
-the site's build (GitHub's Actions were degraded that evening and the build
-stood in the queue), and the same two steps in Bing's Webmaster Tools; the
-project's DOI,
-which names the data release as the newest version until the next code
-release or until Zenodo's support removes that record (the owner's
-request); a post for the current release on ROS Discourse, where the old one
-still answers; an article in Russian; the technical report (item 58), which
-is what an assistant cites.
+**Left of it:** the sitemap's first reading in both consoles (the Search
+Console showed "Couldn't fetch" in the minute after the submission, Bing
+"Processing"), to be read with the weekly review; the project's DOI, which
+names the data release as the newest version until the next code release or
+until Zenodo's support removes that record (the owner's request); a post for
+the current release on ROS Discourse, where the old one still answers; an
+article in Russian; the technical report (item 58), which is what an
+assistant cites.
 
 Never: stars bought or exchanged, automated posting, pull requests to lists
 the project does not belong in.
