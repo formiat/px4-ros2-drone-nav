@@ -4525,9 +4525,25 @@ was checked that day:
 - The replay records' release is marked a pre-release
   ([release_process.md](release_process.md), step 5).
 
-**Left of it:** the sitemap's first reading in both consoles (the Search
-Console showed "Couldn't fetch" in the minute after the submission, Bing
-"Processing"), to be read with the weekly review; the project's DOI, which
+**Read on 2026-12-31**, a day after. Every page of the site showed the
+project's description under its title, and the front page's title was the
+project's name with that whole description: each page of `docs/` now
+carries a description of its own and the front page's title a tagline
+(`tools/docs_site.py`), and Google's verification file is out of the
+sitemap, which names 55 pages again. The Search Console knows the front
+page ("URL is on Google") and none of the pages of `docs/` it was asked
+about ("URL is unknown to Google"); indexing is requested for the front
+page and four pages (the overview, the missions, the localization, the
+guide's first). Its sitemap still reads "Couldn't fetch" with no reason
+given, after a second submission too; the file itself answers 200 as
+`application/xml` to Google's crawler, is well-formed and names only the
+property's pages. Context7's index is of `docs/` alone, without the
+excluded documents. Software Heritage's request is still scheduled.
+
+**Left of it:** the sitemap's status in the Search Console, to be read with
+the weekly review (if it stays "Couldn't fetch" for a week, the cause is to
+be looked for, not waited out) and its first reading in Bing's console;
+the project's DOI, which
 names the data release as the newest version until the next code release or
 until Zenodo's support removes that record (the owner's request); a post for
 the current release on ROS Discourse, where the old one still answers; an
