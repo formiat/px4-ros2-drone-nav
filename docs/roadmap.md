@@ -4228,7 +4228,22 @@ The report's source sits under `docs/report/` with the scripts that make its
 tables, every number reproducible by a command in the repository. The
 submission is the owner's.
 
-To be decided by the owner: arXiv alone or a venue after it, and which.
+**The owner's decision of 2026-12-31.** No endorser is at hand, and since
+2026-01-21 arXiv asks an endorsement of everyone who submits to a section
+for the first time, an institution's address no longer standing for one
+(arXiv's blog and accounts of it; its help pages are read again when
+submitting). The report therefore goes first, as a PDF, to Zenodo or to
+TechRxiv: on Zenodo as a record of its own, a report, and not as a version
+of the software's record, whose DOI names its newest version (item 62, the
+data release). arXiv stays for the day an endorser is found, and JOSS comes
+later, as written above. Read the same day of arXiv's rule on a text made
+with a model (the statement of its computer science chair of May 2026, by
+accounts of it): every author answers for the whole text, and clear signs
+of a model's output left unchecked bring a year's ban; so the owner reads
+the report whole and opens every reference before it leaves, wherever it
+goes. Zenodo's and TechRxiv's own rules are not read yet.
+
+Still the owner's to decide: which of the two, and a venue after it.
 
 ## 59. The Ground Station
 
