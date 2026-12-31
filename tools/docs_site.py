@@ -5,7 +5,9 @@
 
 OUT receives what GitHub Pages' Jekyll builds: every Markdown page of docs/ where it stands with the pictures
 beside them, the README as index.md, a _config.yml (the theme, the sitemap plugin, the site's address) and llms.txt, the index for assistants
-that read a site (llmstxt.org: a title, a summary, a link a page with its first sentence). A link that stays
+that read a site (llmstxt.org: a title, a summary, a link a page with its first sentence). A page of docs/ carries
+its own description, which a search engine shows under its title; the front page's title is the project's name
+with a tagline. A link that stays
 inside docs/ is left as it is, and the site's builder turns it into the page's address; a link that leaves docs/
 (a script, a tool, the changelog) would lead nowhere on the site and becomes that file's address in the
 repository. Every page carries the path of the file it was rendered from, and the layout's "Improve this page"
@@ -16,9 +18,11 @@ The repository and the site's address are arguments, so a fork builds its own si
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
+import textwrap
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -57,6 +61,10 @@ LAYOUT = """<!DOCTYPE html>
 </html>
 """
 EXTERNAL = ("http://", "https://", "mailto:", "#")
+# The front page's title beside the project's name, in the words the project is searched by (roadmap item 62).
+TAGLINE = "Open-source autonomous quadcopter navigation without GPS"
+# A search engine's verification file is served and is no page of the site: it stays out of the sitemap.
+VERIFICATION = "google*.html"
 
 
 def rewritten(text: str, page: Path, repository: str) -> str:
@@ -82,24 +90,45 @@ def rewritten(text: str, page: Path, repository: str) -> str:
     return LINK.sub(replace, text)
 
 
-def with_source(text: str, source: Path) -> str:
-    """The page with the path of the file it comes from, for the layout's link."""
-    return f"---\nsource_path: {source.relative_to(REPO).as_posix()}\n---\n{text}"
+def with_source(text: str, source: Path, description: str = "") -> str:
+    """The page with the path of the file it comes from, for the layout's link, and its description if it has one."""
+    front = f"source_path: {source.relative_to(REPO).as_posix()}\n"
+    if description:
+        front += f"description: {json.dumps(description, ensure_ascii=False)}\n"
+    return f"---\n{front}---\n{text}"
+
+
+def first_paragraph(text: str) -> str:
+    """A page's first paragraph of prose on one line, without its links' targets and its marks. What stands in a
+    code fence is no prose."""
+    paragraph: list[str] = []
+    fenced = False
+    for line in text.splitlines():
+        if line.startswith("```"):
+            fenced = not fenced
+        if fenced or line.startswith(("#", "|", "```", "[!", "- ", "* ", ">")) or not line.strip():
+            if paragraph:
+                break
+            continue
+        paragraph.append(line.strip())
+    return re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", " ".join(paragraph)).replace("`", "").replace("**", "")
 
 
 def title_and_sentence(text: str) -> tuple[str, str]:
     """A page's first heading and the first sentence of its first paragraph, on one line."""
     title = next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), "")
-    paragraph: list[str] = []
-    for line in text.splitlines():
-        if line.startswith(("#", "|", "```", "[!", "- ", "* ", ">")) or not line.strip():
-            if paragraph:
-                break
-            continue
-        paragraph.append(line.strip())
-    plain = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", " ".join(paragraph)).replace("`", "").replace("**", "")
-    sentence = re.split(r"(?<=[.:;])\s", plain, maxsplit=1)[0].rstrip(":;")
+    sentence = re.split(r"(?<=[.:;])\s", first_paragraph(text), maxsplit=1)[0].rstrip(":;")
     return title, sentence
+
+
+def page_description(text: str) -> str:
+    """What a search engine shows under a page's title: its first sentence, or, where that sentence is short (under
+    50 characters) or breaks off at a colon, the first paragraph up to 160 characters."""
+    paragraph = first_paragraph(text)
+    sentence = re.split(r"(?<=[.:;])\s", paragraph, maxsplit=1)[0]
+    if len(sentence) >= 50 and sentence.endswith("."):
+        return sentence
+    return textwrap.shorten(paragraph, 160, placeholder=" ...")
 
 
 def main() -> None:
@@ -120,7 +149,8 @@ def main() -> None:
         text = page.read_text(encoding="utf-8")
         target = out / page.relative_to(DOCS)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(with_source(rewritten(text, page, arguments.repository), page), encoding="utf-8")
+        target.write_text(with_source(rewritten(text, page, arguments.repository), page, page_description(text)),
+                          encoding="utf-8")
         title, sentence = title_and_sentence(text)
         entries.append((page.relative_to(DOCS).with_suffix(".html").as_posix(), title, sentence))
 
@@ -142,6 +172,7 @@ def main() -> None:
 
     (out / "_config.yml").write_text(
         f"title: {name}\n"
+        f"tagline: {TAGLINE}\n"
         f"description: >-\n  {description.split('. ')[0]}.\n"
         f"url: {site.rsplit('/', 1)[0] if site.count('/') > 2 else site}\n"
         f"baseurl: {'/' + site.rsplit('/', 1)[1] if site.count('/') > 2 else ''}\n"
@@ -149,7 +180,9 @@ def main() -> None:
         "plugins:\n  - jekyll-sitemap\n  - jekyll-relative-links\n  - jekyll-optional-front-matter\n"
         "  - jekyll-titles-from-headings\n"
         "relative_links:\n  enabled: true\n  collections: false\n"
-        "titles_from_headings:\n  strip_title: false\n",
+        "titles_from_headings:\n  strip_title: false\n"
+        + "".join(f"defaults:\n  - scope:\n      path: {json.dumps(found.name)}\n    values:\n      sitemap: false\n"
+                  for found in sorted(DOCS.glob(VERIFICATION))),
         encoding="utf-8",
     )
 
