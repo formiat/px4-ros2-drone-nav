@@ -130,7 +130,9 @@ class CiWorkflowTest(unittest.TestCase):
         self.assertNotIn("cache-to", image["with"])
         # The flight's step is bounded, and its records are kept whatever it ends in.
         flight = next(step for step in job["steps"] if step.get("name") == "The flight")
-        self.assertEqual(16, flight["timeout-minutes"])
+        # Two whole windows of a flight at 0.2 (685 s each on a runner) and a margin: a void flight takes its
+        # whole window, and the flight after it must still fit.
+        self.assertEqual(26, flight["timeout-minutes"])
         self.assertEqual(90, job["timeout-minutes"])
         # A void flight (specification A18) is flown once more, and nothing else is.
         self.assertEqual(["./tools/flight_without_gpu.sh r1 0.2 && exit 0", "[[ $? -eq 2 ]] || exit 1",

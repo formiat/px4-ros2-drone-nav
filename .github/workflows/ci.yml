@@ -208,9 +208,11 @@ jobs:
           --runtime-map-mode no-static
           --scenario drone_city_nav/config/urban_circuit_practice_01_point_to_point_scenario.json'
       # A flight the check calls void (specification A18: a runner short of CPU leaves the simulated autopilot
-      # without its level on the pad) is flown once more; a second void, or a failure, fails the job.
+      # without its level on the pad) is flown once more; a second void, or a failure, fails the job. A void flight
+      # does not end early: it takes its whole window, 685 s on a runner (run 53052613398, where the bound of 16
+      # minutes then cut the second flight off after 288 s). The bound holds two whole windows and a margin.
       - name: The flight
-        timeout-minutes: 16
+        timeout-minutes: 26
         run: |
           ./tools/flight_without_gpu.sh r1 0.2 && exit 0
           [[ $? -eq 2 ]] || exit 1
