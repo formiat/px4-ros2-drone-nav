@@ -1170,6 +1170,14 @@ command retraces the trail.
    a record; onboard logs without rotation; the bag without setpoints and
    commands; crash detection rests on Gazebo's contacts, and the trial's
    referee shares a class with the mission's logic.
+7. Remote ID (read on 2027-01-01, [related_work.md](related_work.md),
+   "Remote ID"): before a flight outdoors the rule of the country it is
+   flown in is read, and where it asks for Remote ID a module is chosen
+   from those PX4's guide names; the module is the autopilot's, and the
+   stack does not change. One question stands open and is answered before
+   the first such flight: a module broadcasts a position, and this stack
+   flies without GNSS, so what is broadcast then, and whether the rule
+   admits it, is not known.
 
 ### The arm64 Build (block 2, weighed on 2026-10-13)
 

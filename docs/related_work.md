@@ -336,6 +336,29 @@ this project; "take" is a proposal, nothing of it is built.
   aircraft's report is the same message from one that never yields. Take, as
   a proposal for after 1.0: an adapter from such reports to that intent in
   the simulator; the receiver is hardware (item 27).
+- **Remote ID (Open Drone ID).** An unmanned aircraft broadcasts its
+  identity, position, height, velocity and its operator's place over Wi-Fi
+  or Bluetooth; PX4's guide names Japan, the USA and the EU as requiring
+  it. Read on 2027-01-01 with the owner's review of a product, Z-SCAN MINI
+  (Zing Drone Solutions; a handheld receiver, proprietary, 1000 USD by the
+  review, which read the maker's pages and not the article that named it;
+  it hears only what broadcasts, and the format is open, with free
+  applications and receivers on an ESP32). Opened here: PX4's guide and
+  14 CFR 89.310 and 89.320. A receiver is a second source for the adapter
+  proposed for ADS-B In above, and a coarse one: the rule asks for at least
+  one message a second and a position within 100 feet of the truth at 95
+  percent (150 feet for the aircraft's altitude), a GNSS position at that,
+  so it warns and does not separate, and says little in a tunnel or a
+  building; a vehicle that is not heard stays unknown, which is item 15's
+  rule for a silent vehicle. Between the fleet's own vehicles it is not
+  needed: their exchange of intent is finer and more frequent. The
+  transmitter is hardware (roadmap item 27): PX4 takes a module over
+  MAVLink from v1.14 and over DroneCAN on its main branch, marked
+  experimental (Cube ID, BlueMark Db201 and Db202mav, Holybro's module;
+  ArduRemoteID is the open firmware the last three carry), and
+  `COM_ARM_ODID` sets the arming check and the failsafe for a missing one.
+  The stack does not change for it: the module talks to the autopilot.
+  Nothing is bought and no code is written.
 - **SkaiAlly** (skaially.ai; India; proprietary): by its page onboard
   navigation, obstacle avoidance and precision landing, flight without GNSS
   "proven in simulation", a swarm commanded from one station "in
