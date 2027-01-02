@@ -11,7 +11,9 @@
 # none) and are printed, not judged. It accepts nothing: the acceptance stays on the workstation's GPU.
 # A flight the mission check calls void (specification A15 and A18: the simulated autopilot left, lost its IMU
 # stream, or lost its level on the pad before the stack gave it anything, which a host short of CPU does to it) is
-# no verdict on the stack: the script says FLIGHT VOID and returns 2, and CI's job flies once more.
+# no verdict on the stack: the script says FLIGHT VOID and returns 2, and CI's job starts again. A start whose
+# autopilot has lost its level is known from the first half second of its records: the flight is stopped there, a
+# few minutes in, and not flown through its window (685 s on a runner).
 # The flight's output goes to log/tools/run_RUN.log, its records to log/runs/RUN/.
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -36,7 +38,52 @@ docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --shm-size 8g "${cpus
   export PATH=/usr/local/cuda/bin:$PATH LD_LIBRARY_PATH=/usr/local/cuda/lib64 &&
   git config --global --add safe.directory /workspace &&
   source /opt/ros/jazzy/setup.bash && source /opt/px4_msgs_ws/install/setup.bash &&
-  source /opt/ros_rust/local_setup.bash && make sim-urban-point-to-point-headless' > "log/tools/run_$run.log" 2>&1
+  source /opt/ros_rust/local_setup.bash && make sim-urban-point-to-point-headless' > "log/tools/run_$run.log" 2>&1 &
+flight=$!
+# The mission check's own measure (A18), read as soon as both records hold twice its window.
+level=
+while [[ -z "$level" ]] && kill -0 "$flight" 2>/dev/null; do
+  sleep 5
+  level=$(python3 -I - "log/runs/$run" <<'PYTHON'
+import importlib.util
+import pathlib
+import sys
+
+spec = importlib.util.spec_from_file_location("autopilot_rest_level", "scripts/autopilot_rest_level.py")
+check = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check)
+run = pathlib.Path(sys.argv[1])
+
+
+def span_s(name: str) -> float:
+    stamps = []
+    try:
+        for line in (run / name).read_text(encoding="utf-8").splitlines():
+            try:
+                stamps.append(float(line.split(",")[0]))
+            except ValueError:
+                continue
+    except OSError:
+        return 0.0
+    return stamps[-1] - stamps[0] if len(stamps) > 1 else 0.0
+
+
+if min(span_s("px4_attitude.csv"), span_s("gz_pose.csv")) > 2.0 * check.AUTOPILOT_REST_WINDOW_S:
+    tilt = check.autopilot_tilt_off_truth_at_rest_deg(run)
+    void = tilt is not None and tilt > check.AUTOPILOT_REST_TILT_LIMIT_DEG
+    print(f"{tilt:.1f} void" if void else "level")
+PYTHON
+  )
+done
+if [[ "$level" == *void ]]; then
+  ./scripts/cleanup_sim_processes.sh > /dev/null 2>&1 || true
+  wait "$flight" 2>/dev/null
+  echo "VOID: autopilot's level is ${level% void} deg off the truth on the pad before the stack's first estimates;" \
+    "the flight is stopped and started again" | tee -a "log/tools/run_$run.log"
+  echo "FLIGHT VOID"
+  exit 2
+fi
+wait "$flight"
 grep -E '^(OK|FAIL|NOTE|VOID): ' "log/tools/run_$run.log"
 if grep -q '^VOID: ' "log/tools/run_$run.log"; then
   echo "FLIGHT VOID"

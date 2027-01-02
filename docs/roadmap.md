@@ -2803,6 +2803,23 @@ built).
   lists are what it would be generated from, and Dependabot's alerts (on
   since 2026-12-18) read the same lock files.
 
+**The flight's starts, 2027-01-02.** From 2026-12-31 the runners left the
+simulated autopilot without its level on the pad (specification A18) in
+five first flights of eight, where one of thirteen had been so before, and
+two runs failed by it: one lost its second flight to the step's bound
+after a void flight of 685 s, one was void twice. A void start is now read
+at its first records and stopped there, and the job starts again, eight
+starts at most (`tools/flight_without_gpu.sh`, the measure in
+`scripts/autopilot_rest_level.py`): 134 s for a void start against 685.
+Why the runners do it more often than before is not found: nothing in the
+flight's code changed over those days. On the workstation the same four
+CPUs gave three void starts of three and then two flights of two that
+passed, the same hour, so the cause is the load at the start and not the
+commit; a CPU reserved for the autopilot's process did not cure it (four
+starts: 42.1, 4.8, 13.8 and 0.12 degrees) and was not kept. What would
+cure it is the autopilot's level taken again once the vehicle stands, which
+is the register's row on the estimator's outside level.
+
 ## 47. Mission Modules On One Core
 
 **Type:** product, general (the owner's discussion of 2026-11-10; an answer
@@ -4606,6 +4623,11 @@ given, after a second submission too; the file itself answers 200 as
 `application/xml` to Google's crawler, is well-formed and names only the
 property's pages. Context7's index is of `docs/` alone, without the
 excluded documents. Software Heritage's request is still scheduled.
+
+**Google's notice of 2027-01-02** (to the site's owner): its systems began
+to collect impressions for the site on 2026-12-31, "pages from your website
+are now appearing in Google search results for some queries". The queries
+and the pages are in the Search Console's performance report.
 
 **Left of it:** the sitemap's status in the Search Console, to be read with
 the weekly review (if it stays "Couldn't fetch" for a week, the cause is to

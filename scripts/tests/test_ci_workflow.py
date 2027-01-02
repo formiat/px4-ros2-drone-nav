@@ -122,7 +122,7 @@ class CiWorkflowTest(unittest.TestCase):
         order = [next(index for index, run in enumerate(runs) if text in run) for text in (
             "./scripts/setup_px4_autopilot.sh", "make -C /workspace/external/PX4-Autopilot px4_sitl", "make build",
             "scripts/prepare_environment_simulation.py --environment urban_circuit_practice_01",
-            "./tools/flight_without_gpu.sh r1 0.2")]
+            './tools/flight_without_gpu.sh "r${start}" 0.2')]
         self.assertEqual(sorted(order), order)
         # The image comes from the x86-64 job's layer cache, which this job does not write.
         image = next(step for step in job["steps"] if step.get("name") == "The dev image")
@@ -130,18 +130,19 @@ class CiWorkflowTest(unittest.TestCase):
         self.assertNotIn("cache-to", image["with"])
         # The flight's step is bounded, and its records are kept whatever it ends in.
         flight = next(step for step in job["steps"] if step.get("name") == "The flight")
-        # Two whole windows of a flight at 0.2 (685 s each on a runner) and a margin: a void flight takes its
-        # whole window, and the flight after it must still fit.
-        self.assertEqual(26, flight["timeout-minutes"])
+        # Eight starts and a margin: a void start is stopped at its first records, about three minutes in, and a
+        # flight that passes takes about five.
+        self.assertEqual(36, flight["timeout-minutes"])
         self.assertEqual(90, job["timeout-minutes"])
-        # A void flight (specification A18) is flown once more, and nothing else is.
-        self.assertEqual(["./tools/flight_without_gpu.sh r1 0.2 && exit 0", "[[ $? -eq 2 ]] || exit 1",
-                          "./tools/flight_without_gpu.sh r2 0.2"], flight["run"].strip().split("\n"))
+        # A void start (specification A18) is started again, eight starts at most; a failure ends the job at once.
+        self.assertEqual(["for start in 1 2 3 4 5 6 7 8; do",
+                          '  ./tools/flight_without_gpu.sh "r${start}" 0.2 && exit 0', "  [[ $? -eq 2 ]] || exit 1",
+                          "done", "exit 1"], flight["run"].strip().split("\n"))
         records = next(step for step in job["steps"] if step.get("name") == "The flight's records")
         self.assertEqual("always()", records["if"])
-        self.assertIn("log/tools/run_r[12].log", records["with"]["path"])
+        self.assertIn("log/tools/run_r[1-8].log", records["with"]["path"])
         # The records that say why a flight was void: the autopilot's level and the estimate beside the truth.
-        self.assertIn("log/runs/r[12]/px4_attitude.csv", records["with"]["path"])
+        self.assertIn("log/runs/r[1-8]/px4_attitude.csv", records["with"]["path"])
         # The flight has no GPU: the CPU engine, the lidar set, and a verdict by R1 and R2 alone.
         tool = (REPOSITORY / "tools/flight_without_gpu.sh").read_text(encoding="utf-8")
         self.assertIn("--env MPPI_ENGINE=cpu --env MPPI_ROLLOUTS=256", tool)
@@ -150,6 +151,13 @@ class CiWorkflowTest(unittest.TestCase):
         for line in ("OK: no crash was reported", "OK: mission monitor verifies complete flight",
                      "from the goal at its acknowledgement", "OK: the vehicle landed and disarmed"):
             self.assertIn(line, tool)
+        # A start without the autopilot's level is told by the mission check's own measure, read on the standard
+        # library alone (a runner's Python has no more), and stopped there.
+        self.assertIn('"scripts/autopilot_rest_level.py"', tool)
+        self.assertIn("check.autopilot_tilt_off_truth_at_rest_deg(run)", tool)
+        level = (REPOSITORY / "scripts/autopilot_rest_level.py").read_text(encoding="utf-8")
+        self.assertEqual({"__future__", "csv", "math", "pathlib"},
+                         set(re.findall(r"^(?:from|import) ([\w.]+)", level, flags=re.MULTILINE)))
         # A void flight is told from a failed one by the script's status.
         self.assertIn("echo \"FLIGHT VOID\"\n  exit 2", tool)
 

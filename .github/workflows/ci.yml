@@ -207,30 +207,33 @@ jobs:
           python3 scripts/prepare_environment_simulation.py --environment urban_circuit_practice_01
           --runtime-map-mode no-static
           --scenario drone_city_nav/config/urban_circuit_practice_01_point_to_point_scenario.json'
-      # A flight the check calls void (specification A18: a runner short of CPU leaves the simulated autopilot
-      # without its level on the pad) is flown once more; a second void, or a failure, fails the job. A void flight
-      # does not end early: it takes its whole window, 685 s on a runner (run 53052613398, where the bound of 16
-      # minutes then cut the second flight off after 288 s). The bound holds two whole windows and a margin.
+      # A start the check calls void (specification A18: a runner leaves the simulated autopilot without its level
+      # on the pad) is stopped at its first records and started again, eight starts at most; a failure fails the
+      # job. On the runners five first flights of eight were void from 2026-12-31 to 2027-01-02, and two in a row
+      # failed run 53236909206. A void start costs about three minutes and a flight that passes about five: the
+      # bound holds eight starts and a margin.
       - name: The flight
-        timeout-minutes: 26
+        timeout-minutes: 36
         run: |
-          ./tools/flight_without_gpu.sh r1 0.2 && exit 0
-          [[ $? -eq 2 ]] || exit 1
-          ./tools/flight_without_gpu.sh r2 0.2
+          for start in 1 2 3 4 5 6 7 8; do
+            ./tools/flight_without_gpu.sh "r${start}" 0.2 && exit 0
+            [[ $? -eq 2 ]] || exit 1
+          done
+          exit 1
       - name: The flight's records
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flight
           path: |
-            log/tools/run_r[12].log
-            log/runs/r[12]/ros_drone_nav.log
-            log/runs/r[12]/gz_drone_nav.log
-            log/runs/r[12]/px4_drone_nav.log
-            log/runs/r[12]/manifest.json
-            log/runs/r[12]/gz_pose.csv
-            log/runs/r[12]/px4_attitude.csv
-            log/runs/r[12]/lio_estimate.csv
+            log/tools/run_r[1-8].log
+            log/runs/r[1-8]/ros_drone_nav.log
+            log/runs/r[1-8]/gz_drone_nav.log
+            log/runs/r[1-8]/px4_drone_nav.log
+            log/runs/r[1-8]/manifest.json
+            log/runs/r[1-8]/gz_pose.csv
+            log/runs/r[1-8]/px4_attitude.csv
+            log/runs/r[1-8]/lio_estimate.csv
           if-no-files-found: warn
 
   arm64:
